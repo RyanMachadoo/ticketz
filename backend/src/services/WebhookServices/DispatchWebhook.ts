@@ -91,15 +91,42 @@ const recordDelivery = async (
   }
 };
 
+// Campos que NUNCA podem sair do sistema (ex.: o "user" do ticket vem com o
+// hash da senha; conexões guardam tokens). Removidos em qualquer nível.
+const SENSITIVE_KEYS = new Set([
+  "passwordHash",
+  "password",
+  "tokenVersion",
+  "token",
+  "apiKey",
+  "secret",
+  "session",
+  "evohubToken",
+  "accessToken",
+  "refreshToken"
+]);
+
+const redact = (value: any, depth = 0): any => {
+  if (depth > 12 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(v => redact(v, depth + 1));
+  const out: any = {};
+  Object.keys(value).forEach(key => {
+    if (!SENSITIVE_KEYS.has(key)) out[key] = redact(value[key], depth + 1);
+  });
+  return out;
+};
+
 const toPlain = (entity: any): any => {
+  let plain: any;
   try {
-    if (entity && typeof entity.toJSON === "function") {
-      return entity.toJSON();
-    }
-    return JSON.parse(JSON.stringify(entity));
+    plain =
+      entity && typeof entity.toJSON === "function"
+        ? entity.toJSON()
+        : JSON.parse(JSON.stringify(entity));
   } catch (err) {
-    return entity;
+    plain = entity;
   }
+  return redact(plain);
 };
 
 /**

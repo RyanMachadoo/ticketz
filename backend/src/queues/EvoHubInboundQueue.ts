@@ -96,8 +96,14 @@ function extractContent(msg: any): {
   }
 }
 
-evoHubInboundQueue.process(async job => {
-  const { whatsappId, payload } = job.data as EvoHubInboundJob;
+/**
+ * Processa um envelope do EvoHub (mensagens recebidas + status). Usado pela
+ * fila e também direto pelo controller quando o Redis/fila está indisponível.
+ */
+export async function processEvoHubPayload(
+  data: EvoHubInboundJob
+): Promise<void> {
+  const { whatsappId, payload } = data;
 
   const whatsapp = await Whatsapp.findByPk(whatsappId);
   if (!whatsapp) {
@@ -279,6 +285,25 @@ evoHubInboundQueue.process(async job => {
       }
     }
   }
+}
+
+evoHubInboundQueue.process(async job =>
+  processEvoHubPayload(job.data as EvoHubInboundJob)
+);
+
+// Sem estes handlers, um job que falha (ex.: erro de banco) some em silêncio
+// depois das tentativas — e a mensagem não aparece no ticketz sem nenhum log.
+evoHubInboundQueue.on("failed", (job, err) => {
+  logger.error(
+    `[EvoHub] FALHA ao processar evento da conexão ${
+      job?.data?.whatsappId
+    } (tentativa ${job?.attemptsMade}/${job?.opts?.attempts}): ${
+      err?.message
+    }`
+  );
+});
+evoHubInboundQueue.on("error", err => {
+  logger.error(`[EvoHub] erro na fila de entrada (Redis?): ${err?.message}`);
 });
 
 logger.info("[EvoHub] fila de entrada registrada");
