@@ -54,6 +54,11 @@ export const WEBHOOK_EVENTS = [
   { value: "ticket.closed", labelKey: "ticketClosed" },
   { value: "ctwa.lead", labelKey: "ctwaLead" },
   { value: "lead.handoff", labelKey: "leadHandoff" },
+  { value: "deal.created", labelKey: "dealCreated" },
+  { value: "deal.stage_changed", labelKey: "dealStageChanged" },
+  { value: "deal.won", labelKey: "dealWon" },
+  { value: "deal.lost", labelKey: "dealLost" },
+  { value: "flow.custom", labelKey: "flowCustom" },
   { value: "agent.custom", labelKey: "agentCustom" }
 ];
 

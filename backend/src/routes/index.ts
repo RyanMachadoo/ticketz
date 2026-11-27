@@ -43,6 +43,9 @@ import aiTraceRoutes from "./aiTraceRoutes";
 import estoqueRoutes from "./estoqueRoutes";
 import ctwaRoutes from "./ctwaRoutes";
 import automationRoutes from "./automationRoutes";
+import metricsRoutes from "./metricsRoutes";
+import crmRoutes from "./crmRoutes";
+import flowRoutes from "./flowRoutes";
 
 const routes = Router();
 
@@ -58,6 +61,9 @@ routes.use(aiTraceRoutes);
 routes.use(estoqueRoutes);
 routes.use(ctwaRoutes);
 routes.use(automationRoutes);
+routes.use(metricsRoutes);
+routes.use(crmRoutes);
+routes.use(flowRoutes);
 routes.use(contactRoutes);
 routes.use(ticketRoutes);
 routes.use(buildCaptureExtensionRoutes);

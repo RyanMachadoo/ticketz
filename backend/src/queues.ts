@@ -27,6 +27,7 @@ import Setting from "./models/Setting";
 import { parseToMilliseconds } from "./helpers/parseToMilliseconds";
 import { startCampaignQueues } from "./queues/campaign";
 import { startAutomationQueue } from "./queues/AutomationQueue";
+import { startFlowQueue } from "./queues/FlowQueue";
 import { clearRepeatableJobsFromQueues } from "./queues/repeatableJobs";
 import OutOfTicketMessage from "./models/OutOfTicketMessages";
 import { getJidOf } from "./services/WbotServices/getJidOf";
@@ -648,6 +649,10 @@ export async function startQueueProcess() {
 
   startAutomationQueue().then(() => {
     logger.info("Automation processing functions started");
+  });
+
+  startFlowQueue().then(() => {
+    logger.info("Flow processing functions started");
   });
 
   messageQueue.process("SendMessage", handleSendMessage);

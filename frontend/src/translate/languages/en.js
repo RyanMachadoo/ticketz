@@ -518,6 +518,641 @@ const messages = {
           unblocked: "Sending released."
         }
       },
+      metrics: {
+        title: "CRM metrics",
+        refresh: "Refresh",
+        export: "Export Excel",
+        tabs: {
+          funnels: "Pipelines",
+          flows: "Flows"
+        },
+        units: {
+          days: "days"
+        },
+        presets: {
+          thisMonth: "This month",
+          lastMonth: "Last month",
+          last30: "Last 30 days",
+          last90: "Last 90 days",
+          thisYear: "This year",
+          custom: "Custom"
+        },
+        filters: {
+          period: "Period",
+          from: "From",
+          to: "To",
+          pipeline: "Pipeline",
+          allPipelines: "All pipelines",
+          activity: "Activity",
+          cohort: "Cohort",
+          modeHelp: "Activity: what happened in the period (wins and losses closed in the period, stage entries). Cohort: only deals CREATED in the period and how far they got today.",
+          stuck: "Stuck for",
+          stuckDays: "{{days}}+ days"
+        },
+        crm: {
+          tiles: {
+            created: "New deals",
+            cohortCreated: "Cohort deals",
+            won: "Won",
+            lost: "Lost",
+            winRate: "Win rate",
+            avgTicket: "Average ticket",
+            cycle: "Cycle to win",
+            openNow: "Open today",
+            stuck: "Stuck {{days}}+ days"
+          },
+          help: {
+            winRate: "Won ÷ (won + lost).",
+            cycle: "Average time from deal creation to win.",
+            openNow: "Today's status, regardless of the period."
+          },
+          funnel: {
+            title: "Funnel by stage",
+            overall: "Overall conversion",
+            activityHint: "Entered = deals that entered the stage in the period. Advanced = of those, how many reached a later stage (or won) until today.",
+            cohortHint: "Reached = cohort deals that reached the stage or a later one. Advanced = reached the next one."
+          },
+          pipelines: {
+            title: "By pipeline",
+            hint: "Pick a pipeline (click the row or use the filter) to see conversion by stage."
+          },
+          users: {
+            title: "By owner"
+          },
+          sources: {
+            title: "By source"
+          },
+          lost: {
+            title: "Lost reasons",
+            empty: "No losses in the period.",
+            noReason: "No reason"
+          },
+          stuck: {
+            title: "Deals stuck for {{days}}+ days",
+            hint: "Open without changing stage. Click to open the deal.",
+            limited: "Showing the {{shown}} oldest of {{total}}. The Excel file has every deal in the filter.",
+            empty: "No stuck deals."
+          },
+          cols: {
+            stage: "Stage",
+            entered: "Entered",
+            reached: "Reached",
+            advanced: "Advanced",
+            conversion: "Conversion",
+            avgDays: "Average time",
+            openNow: "Open now",
+            openValue: "Open value",
+            stuck: "Stuck {{days}}+ d",
+            pipeline: "Pipeline",
+            created: "New",
+            won: "Won",
+            lost: "Lost",
+            winRate: "Win rate",
+            wonValue: "Won value",
+            user: "Owner",
+            open: "Open",
+            source: "Source",
+            deal: "Deal",
+            value: "Value",
+            daysInStage: "In stage"
+          },
+          noOwner: "No owner",
+          empty: "No data in the period."
+        },
+        flows: {
+          tiles: {
+            started: "Runs started",
+            completed: "Completed",
+            failed: "Failed",
+            ofFinished: "of finished",
+            inProgress: "In progress",
+            messages: "Messages sent",
+            delivered: "Delivered",
+            read: "Read",
+            responseRate: "Response rate",
+            failedMessages: "Failed messages"
+          },
+          help: {
+            delivered: "Includes read ones. Status reported by Meta."
+          },
+          table: {
+            title: "By flow",
+            hint: "Runs started in the period (tests excluded). Click to see metrics by block."
+          },
+          cols: {
+            flow: "Flow",
+            started: "Started",
+            completed: "Completed",
+            inProgress: "In progress",
+            failed: "Failed",
+            messages: "Messages",
+            delivered: "Delivered",
+            read: "Read",
+            answers: "Answers",
+            responseTime: "Response time",
+            error: "Error",
+            count: "Times",
+            flows: "Flows"
+          },
+          answersTooltip: "{{answered}} answered out of {{asked}} questions; {{timeout}} without reply in time",
+          errors: {
+            title: "Most common errors",
+            hint: "Final failures (after retries).",
+            empty: "No errors in the period."
+          },
+          empty: "No active or executed flow in the period."
+        },
+        flow: {
+          hint: "Numbers for the published version, runs started in the period (tests excluded).",
+          noGraph: "Flow without published blocks.",
+          selectHint: "Click a block to see details.",
+          reached: "Passed",
+          errors: "With error",
+          waitingNow: "Waiting now",
+          outputs: "Outputs taken",
+          delivery: "Delivery",
+          sent: "Sent",
+          delivered: "Delivered",
+          read: "Read",
+          failed: "Failed",
+          topErrors: "Most common errors",
+          questionStats: "{{asked}} sent · {{answered}} answered ({{rate}}) · {{timeout}} without reply in time · {{waiting}} waiting",
+          avgResponse: "Average time",
+          medianResponse: "Median",
+          sharesHint: "% of answered."
+        },
+        node: {
+          reached: "Runs that passed through this block",
+          reachedShort: "{{count}} passed",
+          errors: "Runs with a final error in this block",
+          errorsShort: "{{count}} error(s)",
+          waiting: "Runs waiting in this block now",
+          waitingShort: "{{count}} waiting",
+          delivery: "Messages read (Meta status)",
+          readShort: "{{rate}}% read"
+        }
+      },
+      flows: {
+        title: "Automation flows",
+        hint: "Build automatic journeys (after-sales, sales, consortium, parts...) by connecting blocks. Only the PUBLISHED version runs; the draft can be tested first.",
+        new: "New flow",
+        confirmDelete: "Delete flow",
+        confirmDeleteText: "Runs and history of this flow will also be deleted. This cannot be undone.",
+        publishFirst: "Publish the flow before activating it",
+        pauseToDelete: "Pause the flow to delete it",
+        fields: {
+          name: "Name",
+          description: "Description",
+          trigger: "Trigger",
+          version: "Version",
+          runs: "Runs",
+          active: "Active",
+          actions: "Actions"
+        },
+        buttons: {
+          cancel: "Cancel",
+          close: "Close",
+          create: "Create",
+          save: "Save",
+          publish: "Publish",
+          test: "Test",
+          settings: "Settings"
+        },
+        status: {
+          active: "Active",
+          paused: "Paused",
+          published: "published",
+          neverPublished: "Never published",
+          draftChanges: "Draft has unpublished changes",
+          unsaved: "Unsaved changes"
+        },
+        toasts: {
+          saved: "Flow saved.",
+          published: "Version {{version}} published.",
+          activated: "Flow activated.",
+          paused: "Flow paused.",
+          deleted: "Flow deleted.",
+          invalid: "Fix the highlighted issues before publishing or testing.",
+          testStarted: "Test started. Follow the run below.",
+          runCancelled: "Run cancelled.",
+          manualStarted: "Flow \"{{name}}\" started for this contact.",
+          manualSkipped: "This contact is already in this flow."
+        },
+        editor: {
+          tabEditor: "Editor",
+          tabRuns: "Runs",
+          tabMetrics: "Metrics",
+          paletteHint: "Click or drag a block onto the canvas. Connect outputs (bottom) to the input (top) of the next block. With a block selected, clicking adds the new one below it, already connected. To remove a connection, click it and press Delete.",
+          oneTrigger: "A flow can only have one trigger.",
+          emptyTitle: "Start by choosing a trigger",
+          emptyHint: "The trigger starts the flow: a system event, a pipeline change, an incoming message or a manual start.",
+          issuesTitle: "Issues to fix:",
+          readOnly: "Read-only: only administrators edit flows.",
+          unsaved: "There are unsaved changes. Leave anyway?"
+        },
+        categories: {
+          trigger: "Triggers",
+          logic: "Time and conditions",
+          whatsapp: "WhatsApp",
+          crm: "CRM",
+          integration: "Integration"
+        },
+        nodes: {
+          trigger_api: {
+            title: "System event",
+            description: "Starts when your system reports an event via API (e.g. work order closed, vehicle delivered)."
+          },
+          trigger_deal: {
+            title: "Pipeline change",
+            description: "Starts when a deal is created, changes stage, is won or lost."
+          },
+          trigger_message: {
+            title: "Message received",
+            description: "Starts when the customer sends a message with certain words."
+          },
+          trigger_manual: {
+            title: "Manual start",
+            description: "Started by an agent from the contact panel (Deals › Start flow)."
+          },
+          wait: {
+            title: "Wait",
+            description: "Waits some time before continuing (from now or from the event date)."
+          },
+          wait_reply: {
+            title: "Wait for reply",
+            description: "Waits for the customer to reply, with a deadline."
+          },
+          condition: {
+            title: "Condition",
+            description: "Goes \"yes\" or \"no\" according to rules (reply, event data, deal...)."
+          },
+          split: {
+            title: "A/B split",
+            description: "Splits customers into two paths by percentage."
+          },
+          send_template: {
+            title: "Send template",
+            description: "Sends an approved Meta template (works outside the 24h window)."
+          },
+          send_text: {
+            title: "Send text",
+            description: "Sends free text (only if the customer wrote in the last 24h)."
+          },
+          ask: {
+            title: "Question with buttons",
+            description: "Sends a question and follows one path per answer."
+          },
+          notify: {
+            title: "Notify staff",
+            description: "Sends an internal WhatsApp message (e.g. to quality)."
+          },
+          transfer: {
+            title: "Transfer conversation",
+            description: "Hands the conversation to the seller rotation or to a queue."
+          },
+          deal_create: {
+            title: "Create deal",
+            description: "Creates a deal in the chosen pipeline."
+          },
+          deal_move: {
+            title: "Move deal",
+            description: "Moves the customer's deal to another stage (can be another pipeline)."
+          },
+          deal_assign: {
+            title: "Assign owner",
+            description: "Sets the owner of the customer's deal."
+          },
+          tag: {
+            title: "Apply tag",
+            description: "Adds a tag to the contact."
+          },
+          http: {
+            title: "Call API",
+            description: "Makes an HTTP request to another system and uses the response."
+          },
+          webhook: {
+            title: "Fire webhook",
+            description: "Sends a flow.* event to the webhooks registered in Integrations."
+          }
+        },
+        outputs: {
+          next: "next",
+          fail: "failed",
+          reply: "replied",
+          timeout: "no reply",
+          yes: "yes",
+          no: "no",
+          a: "A",
+          b: "B",
+          ok: "ok",
+          other: "other reply"
+        },
+        units: {
+          minutes: "minutes",
+          hours: "hours",
+          days: "days"
+        },
+        dealOn: {
+          created: "Deal created",
+          stage_changed: "Stage changed",
+          won: "Deal won",
+          lost: "Deal lost"
+        },
+        ops: {
+          equals: "equals",
+          not_equals: "not equal to",
+          contains: "contains",
+          not_contains: "does not contain",
+          gt: "greater than",
+          lt: "less than",
+          exists: "is filled",
+          not_exists: "is empty",
+          in: "is one of (comma separated)"
+        },
+        days: {
+          "0": "Sunday",
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday"
+        },
+        summary: {
+          configure: "Click to configure",
+          anyMessage: "Any message",
+          manual: "Started by an agent",
+          afterEvent: "after the event",
+          upTo: "Up to",
+          quality: "Connection quality number",
+          rodizio: "Seller rotation"
+        },
+        config: {
+          selectHint: "Select a block to configure it.",
+          blockName: "Block name (optional)",
+          variables: "Variables",
+          unit: "Unit",
+          eventKey: "Event code",
+          eventKeyHint: "Lowercase letters, numbers, _ . - (e.g. os_encerrada). Your system sends this code in \"evento\".",
+          pipeline: "Pipeline",
+          dealOn: "When",
+          stageOptional: "Stage (optional)",
+          anyStage: "Any stage",
+          stage: "Stage",
+          connection: "Connection",
+          anyConnection: "Any connection",
+          match: "Start when",
+          matchKeywords: "Message contains keywords",
+          matchAny: "Any message",
+          keywords: "Keywords",
+          keywordsHint: "Comma separated. Case and accent insensitive.",
+          matchAnyWarning: "Warning: any customer message will start the flow (once per customer while it runs).",
+          manualHint: "No settings. When active, the flow shows in the contact panel (Deals › Start flow).",
+          waitFor: "Wait",
+          countFrom: "Count from",
+          fromNow: "Now (when reaching this block)",
+          fromEvent: "Event date (dataEvento)",
+          timeout: "Deadline",
+          templateCurrent: "Current template",
+          waitReplyHint: "If the customer replies, goes \"replied\" and the reply is in {resposta}. The AI does not answer that message.",
+          matchRules: "Rules",
+          matchAll: "All rules",
+          matchOne: "At least one",
+          ruleField: "Field",
+          ruleFieldHint: "E.g. resposta, loja, evento.modelo, negocio.valor, api.BLOCK_ID.status",
+          ruleOp: "Operator",
+          ruleValue: "Value",
+          removeRule: "Remove rule",
+          addRule: "Add rule",
+          percentA: "% of customers on path A",
+          template: "Template",
+          templateSelect: "Select the template",
+          templateNotFound: "not found on connection",
+          noTemplates: "No approved template found on the official connection.",
+          variable: "Variable",
+          templateHint: "Use variables in braces as parameters, e.g. {primeiro_nome}.",
+          message: "Message",
+          textWindowWarning: "Free text is only delivered if the customer wrote in the last 24h (Meta rule). Otherwise it goes \"failed\".",
+          askMode: "Question type",
+          askModeTemplate: "Template with buttons (recommended)",
+          askModeText: "Text with options (24h window)",
+          question: "Question",
+          options: "Answers (one output each)",
+          option: "Option",
+          addOption: "Add option",
+          askHint: "Each button becomes an output. \"other reply\" gets what doesn't match (if not connected, the message goes to the AI/agent). \"no reply\" continues after the deadline.",
+          notifyTarget: "Send to",
+          notifyQuality: "Quality number (set on the connection)",
+          notifyNumber: "Another number",
+          number: "Number",
+          notifyHint: "Sent through the non-official connection set for notices. Use variables: {nome}, {numero}, {resposta}, {referencia}...",
+          transferTo: "Transfer to",
+          transferRodizio: "Seller rotation",
+          transferQueue: "Queue",
+          queue: "Queue",
+          reason: "Reason (shown to the seller)",
+          dealTitle: "Deal title",
+          dealValue: "Value",
+          owner: "Owner",
+          noOwner: "No owner",
+          lostReason: "Lost reason",
+          dealMoveHint: "Moves this flow's deal; if none, the customer's most recent open deal in the chosen stage's pipeline. Without a deal, goes \"failed\".",
+          tag: "Tag",
+          method: "Method",
+          headers: "Headers",
+          headerName: "Name",
+          headerValue: "Value",
+          addHeader: "Add header",
+          body: "Body (JSON)",
+          httpHint: "The response is available as {api.ID.field} and {api.ID.status} in the next blocks.",
+          webhookEvent: "Event name",
+          webhookHint: "Sent as flow.<name> to webhooks with the \"Flows (flow.*)\" event checked.",
+          deleteBlock: "Delete block"
+        },
+        settings: {
+          title: "Flow settings",
+          connection: "Sending connection",
+          connectionAuto: "Automatic (company official)",
+          official: "official",
+          connectionHint: "Templates and messages go out through this connection. The editor loads templates from it.",
+          windowEnabled: "Respect sending hours",
+          windowHint: "Customer messages outside these hours wait for the next allowed time (Brasília time). Internal notices and CRM actions do not wait.",
+          until: "to",
+          noSend: "No sending"
+        },
+        test: {
+          title: "Test flow (draft)",
+          hint: "Runs the current draft for the given number. Actions are real: messages reach that number, deals are created with \"[Teste]\" in the title and internal notices go to the same number. Waits become up to 1 minute and reply deadlines up to 2 minutes.",
+          number: "Test number (with area code)",
+          variables: "Event data",
+          variablesHint: "Available as {evento.field}. \"nome\" becomes the contact name if the number does not exist yet.",
+          varName: "Field",
+          varValue: "Value",
+          addVariable: "Add field",
+          start: "Start test"
+        },
+        runs: {
+          status: {
+            running: "Running",
+            waiting: "Waiting",
+            completed: "Completed",
+            failed: "Failed",
+            cancelled: "Cancelled"
+          },
+          inProgress: "In progress",
+          detail: "Run",
+          test: "Test",
+          contact: "Contact",
+          reference: "Reference",
+          statusLabel: "Status",
+          started: "Started",
+          finished: "Finished",
+          error: "Error",
+          next: "Scheduled next steps",
+          timeline: "Timeline",
+          cancel: "Cancel run",
+          filterStatus: "Status",
+          all: "All",
+          showTests: "Show tests",
+          refresh: "Refresh",
+          total: "runs",
+          empty: "No runs yet.",
+          prev: "Previous",
+          nextPage: "Next"
+        },
+        contact: {
+          start: "Start flow"
+        }
+      },
+      crm: {
+        title: "Pipelines (CRM)",
+        sources: {
+          manual: "Manual",
+          conversa: "Conversation",
+          campanha: "Campaign",
+          ia: "AI",
+          anuncio: "Ad",
+          api: "API",
+          indicacao: "Referral",
+          loja: "Store"
+        },
+        stageKinds: {
+          open: "In progress",
+          won: "Won",
+          lost: "Lost"
+        },
+        status: {
+          open: "Open",
+          won: "Won",
+          lost: "Lost"
+        },
+        fieldTypes: {
+          text: "Text",
+          number: "Number",
+          date: "Date",
+          select: "List"
+        },
+        common: {
+          cancel: "Cancel",
+          save: "Save",
+          delete: "Delete",
+          close: "Close"
+        },
+        lost: {
+          title: "Loss reason",
+          reason: "Reason",
+          describe: "Describe the reason",
+          confirm: "Mark as lost",
+          cancelled: "Move cancelled: a loss reason is required."
+        },
+        events: {
+          created: "Deal created in stage {{stage}}",
+          stageChanged: "Stage: {{from}} → {{to}}",
+          won: "Marked as won",
+          lost: "Marked as lost — reason: {{reason}}",
+          reopened: "Deal reopened",
+          assigned: "Owner: {{user}}",
+          unassigned: "Owner removed",
+          updated: "Changed: {{fields}}"
+        },
+        deal: {
+          saved: "Deal saved.",
+          contactRequired: "Select the contact (customer).",
+          stageRequired: "Select the pipeline and stage.",
+          deleted: "Deal deleted.",
+          editTitle: "Deal",
+          addTitle: "New deal",
+          tabData: "Details",
+          tabHistory: "History",
+          pipeline: "Pipeline",
+          stage: "Stage",
+          contact: "Contact (customer)",
+          title: "Title",
+          titlePlaceholder: "E.g.: T-Cross Sense new",
+          value: "Value (R$)",
+          owner: "Owner",
+          noOwner: "No owner",
+          source: "Source",
+          expectedClose: "Expected close",
+          lostReason: "Loss reason",
+          customFields: "{{pipeline}} fields",
+          notes: "Notes",
+          addNote: "New note",
+          saveNote: "Add note",
+          noHistory: "No history yet.",
+          openTicket: "Open conversation",
+          deleteTitle: "Delete deal",
+          deleteMessage: "Are you sure? The deal and its history will be deleted."
+        },
+        settings: {
+          saved: "Pipeline saved.",
+          newPipelineName: "New pipeline",
+          created: "Pipeline created.",
+          deleted: "Pipeline deleted.",
+          title: "Configure pipelines",
+          inactive: "Inactive",
+          addPipeline: "New pipeline",
+          pipelineName: "Pipeline name",
+          color: "Color",
+          active: "Active (shown on the board)",
+          stages: "Stages",
+          stagesHint: "Stage changes are saved immediately. Every pipeline needs at least one in-progress, one won and one lost stage. Stages with deals cannot be deleted.",
+          newStage: "New stage",
+          addStage: "Add stage",
+          customFields: "Deal extra fields",
+          customFieldsHint: "Shown on deals of this pipeline (e.g.: model, plate, credit amount).",
+          fieldLabel: "Field name",
+          fieldOptions: "Comma-separated options",
+          addField: "Add field",
+          lostReasons: "Loss reasons",
+          lostReasonsHint: "One reason per line. Use \"Other\" to allow free text.",
+          deletePipeline: "Delete pipeline",
+          savePipeline: "Save pipeline",
+          deletePipelineTitle: "Delete pipeline",
+          deletePipelineMessage: "Only pipelines without deals can be deleted. To hide it from the board and keep history, deactivate it."
+        },
+        timeline: {
+          title: "Customer timeline",
+          empty: "Nothing recorded for this customer yet."
+        },
+        contact: {
+          title: "Deals",
+          timeline: "Timeline",
+          empty: "No deals for this customer.",
+          newDeal: "New deal"
+        },
+        board: {
+          daysInStage: "{{days}} day(s) in this stage",
+          search: "Search deal or customer",
+          closedDays: "Closed: {{days}} days",
+          onlyMine: "My deals",
+          newDeal: "New deal",
+          settings: "Configure pipelines",
+          lastDays: "last {{days}} days",
+          emptyStage: "Drag a deal here",
+          more: "+{{count}} not shown (use search)"
+        }
+      },
       integrations: {
         title: "Integrations",
         add: "Add webhook",
@@ -573,6 +1208,11 @@ const messages = {
           messageFailed: "Message failed to send",
           ticketClosed: "Ticket closed",
           leadHandoff: "Lead sent to seller (rotation)",
+          dealCreated: "Deal created (CRM)",
+          dealStageChanged: "Deal changed stage (CRM)",
+          dealWon: "Deal won (CRM)",
+          dealLost: "Deal lost (CRM)",
+          flowCustom: "Automation flows (flow.*)",
           agentCustom: "AI agent webhook tool (agent.*)"
         },
         toasts: {
@@ -938,6 +1578,9 @@ const messages = {
           messagesAPI: "API",
           waApi: "WA API",
           integrations: "Integrations",
+          crm: "Pipelines (CRM)",
+          flows: "Flows",
+          crmMetrics: "CRM metrics",
           waUsage: "Costs / Usage",
           aiAgents: "AI Agents",
           aiTraces: "AI Observability",
@@ -1746,6 +2389,37 @@ const messages = {
           "Backend is starting up and not ready yet. Retrying automatically."
       },
       backendErrors: {
+        ERR_CRM_PIPELINE_NOT_FOUND: "Pipeline not found.",
+        ERR_CRM_PIPELINE_NAME_REQUIRED: "Enter the pipeline name.",
+        ERR_CRM_PIPELINE_HAS_DEALS: "This pipeline has deals. Deactivate it instead of deleting.",
+        ERR_CRM_PIPELINE_NEEDS_OPEN_STAGE: "The pipeline needs at least one in-progress stage.",
+        ERR_CRM_PIPELINE_NEEDS_WON_STAGE: "The pipeline needs at least one won stage.",
+        ERR_CRM_PIPELINE_NEEDS_LOST_STAGE: "The pipeline needs at least one lost stage.",
+        ERR_CRM_STAGE_NAME_REQUIRED: "Enter the stage name.",
+        ERR_CRM_STAGE_NOT_FOUND: "Stage not found.",
+        ERR_CRM_STAGE_INVALID_KIND: "Invalid stage type.",
+        ERR_CRM_STAGE_KIND_HAS_DEALS: "Cannot change the type of a stage that has deals.",
+        ERR_CRM_STAGE_HAS_DEALS: "This stage has deals. Move them before deleting.",
+        ERR_CRM_STAGE_ORDER_INVALID: "Invalid stage order. Reload the page.",
+        ERR_CRM_DEAL_NOT_FOUND: "Deal not found.",
+        ERR_CRM_CONTACT_REQUIRED: "Select the contact (customer).",
+        ERR_CRM_LOST_REASON_REQUIRED: "Enter the loss reason.",
+        ERR_CRM_USER_NOT_FOUND: "Owner not found.",
+        ERR_CRM_DEAL_TITLE_REQUIRED: "Enter the deal title.",
+        ERR_CRM_NOTE_REQUIRED: "Write the note.",
+        ERR_FLOW_NOT_FOUND: "Flow not found.",
+        ERR_FLOW_NAME_REQUIRED: "Enter the flow name.",
+        ERR_FLOW_NOT_PUBLISHED: "Publish the flow before activating it.",
+        ERR_FLOW_ACTIVE: "Pause the flow before deleting it.",
+        ERR_FLOW_RUN_NOT_FOUND: "Run not found.",
+        ERR_FLOW_NUMBER_REQUIRED: "Enter the number.",
+        ERR_FLOW_TEST_CONTACT_REQUIRED: "Enter the test number.",
+        ERR_FLOW_NOT_MANUAL: "This flow cannot be started manually (it must be active and have a manual trigger).",
+        ERR_FLOW_TEST_FAILED: "Could not start the test.",
+        ERR_FLOW_INVALID: "The flow has issues to fix.",
+        ERR_METRICS_INVALID_PERIOD: "Invalid period: the start date must be before the end date.",
+        ERR_METRICS_PERIOD_TOO_LONG: "Period too long: choose up to 2 years.",
+        ERR_INVALID_ID: "Invalid identifier.",
         ERR_INTERNAL: "Internal server error. Please contact support.",
         ERR_UNAUTHORIZED: "You are not authorized to perform this action.",
         ERR_FORBIDDEN: "You do not have permission to access this resource.",

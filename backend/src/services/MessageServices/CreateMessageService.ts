@@ -22,6 +22,7 @@ interface MessageData {
   ack?: number;
   queueId?: number;
   channel?: string;
+  quotedMsgId?: string;
 }
 interface Request {
   messageData: MessageData;
@@ -143,9 +144,22 @@ const CreateMessageService = async ({
     message
   );
 
-  // Agente de IA: se a fila do ticket tem um agente vinculado e a mensagem é do
-  // cliente, enfileira a resposta. Fire-and-forget; nunca quebra o fluxo.
-  maybeEnqueueAgent(message);
+  // Fluxos (CRM fase 2) primeiro: se a mensagem responder uma pergunta de um
+  // fluxo (ex.: nota do PSI) ou iniciar um fluxo por mensagem, o fluxo cuida
+  // dela e a IA NÃO responde essa mensagem. Senão, segue para a IA como antes.
+  // Fire-and-forget; nunca quebra o fluxo de mensagens.
+  if (!message.fromMe) {
+    // Import tardio: o motor de fluxos também usa este serviço.
+    // eslint-disable-next-line global-require
+    const { handleInboundMessage } = require("../FlowServices/FlowEngine");
+    handleInboundMessage(message)
+      .then((consumed: boolean) => {
+        if (!consumed) maybeEnqueueAgent(message);
+      })
+      .catch(() => maybeEnqueueAgent(message));
+  } else {
+    maybeEnqueueAgent(message);
+  }
 
   return message;
 };

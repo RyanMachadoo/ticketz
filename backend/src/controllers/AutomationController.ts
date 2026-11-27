@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
-import { enroll } from "../services/AutomationServices/EnrollService";
+import { handleApiEvent } from "../services/FlowServices/FlowService";
 import { ensureJourneys } from "../services/AutomationServices/EnsureJourneysService";
 import AutomationJourney from "../models/AutomationJourney";
 import AutomationStep from "../models/AutomationStep";
@@ -16,27 +16,14 @@ export const trigger = async (
   res: Response
 ): Promise<Response> => {
   const companyId = (req as any).automationCompanyId as number;
-  const { tipo, numero, nome, dataEvento, externalRef, loja, modelo, extra } =
-    req.body || {};
-
+  const { tipo, numero, dataEvento } = req.body || {};
   if (!tipo || !numero || !dataEvento) {
     throw new AppError("campos obrigatórios: tipo, numero, dataEvento", 400);
   }
-
-  const data = { ...(extra || {}) };
-  if (loja) data.loja = loja;
-  if (modelo) data.modelo = modelo;
-
-  const result = await enroll({
-    companyId,
-    tipo,
-    numero,
-    nome,
-    dataEvento,
-    externalRef,
-    data
-  });
-
+  // CRM fase 2: as jornadas viraram fluxos do editor. O evento agora inicia
+  // os fluxos ativos com gatilho "Evento da API" igual ao tipo (mesmo
+  // contrato de antes para quem integra).
+  const result = await handleApiEvent(companyId, req.body);
   return res.status(200).json(result);
 };
 

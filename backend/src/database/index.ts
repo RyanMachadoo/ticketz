@@ -54,6 +54,15 @@ import AutomationTask from "../models/AutomationTask";
 import AutomationResponse from "../models/AutomationResponse";
 import AgentKnowledgeDoc from "../models/AgentKnowledgeDoc";
 import AgentKnowledgeChunk from "../models/AgentKnowledgeChunk";
+import CrmPipeline from "../models/CrmPipeline";
+import CrmStage from "../models/CrmStage";
+import CrmDeal from "../models/CrmDeal";
+import CrmDealEvent from "../models/CrmDealEvent";
+import Flow from "../models/Flow";
+import FlowVersion from "../models/FlowVersion";
+import FlowRun from "../models/FlowRun";
+import FlowTask from "../models/FlowTask";
+import FlowRunLog from "../models/FlowRunLog";
 
 const dbConfig = require("../config/database");
 
@@ -120,7 +129,16 @@ const models = [
   AutomationTask,
   AutomationResponse,
   AgentKnowledgeDoc,
-  AgentKnowledgeChunk
+  AgentKnowledgeChunk,
+  CrmPipeline,
+  CrmStage,
+  CrmDeal,
+  CrmDealEvent,
+  Flow,
+  FlowVersion,
+  FlowRun,
+  FlowTask,
+  FlowRunLog
 ];
 
 sequelize.addModels(models);

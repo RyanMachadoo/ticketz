@@ -519,6 +519,641 @@ const messages = {
           unblocked: "Envío liberado."
         }
       },
+      metrics: {
+        title: "Métricas del CRM",
+        refresh: "Actualizar",
+        export: "Exportar Excel",
+        tabs: {
+          funnels: "Embudos",
+          flows: "Flujos"
+        },
+        units: {
+          days: "días"
+        },
+        presets: {
+          thisMonth: "Este mes",
+          lastMonth: "Mes pasado",
+          last30: "Últimos 30 días",
+          last90: "Últimos 90 días",
+          thisYear: "Este año",
+          custom: "Personalizado"
+        },
+        filters: {
+          period: "Período",
+          from: "Desde",
+          to: "Hasta",
+          pipeline: "Embudo",
+          allPipelines: "Todos los embudos",
+          activity: "Actividad",
+          cohort: "Cosecha",
+          modeHelp: "Actividad: lo que pasó en el período (ganados y perdidos cerrados en el período, entradas en etapas). Cosecha: solo los negocios CREADOS en el período y hasta dónde llegaron hoy.",
+          stuck: "Detenido hace",
+          stuckDays: "{{days}}+ días"
+        },
+        crm: {
+          tiles: {
+            created: "Negocios nuevos",
+            cohortCreated: "Negocios de la cosecha",
+            won: "Ganados",
+            lost: "Perdidos",
+            winRate: "Tasa de éxito",
+            avgTicket: "Ticket promedio",
+            cycle: "Ciclo hasta ganar",
+            openNow: "En curso hoy",
+            stuck: "Detenidos {{days}}+ días"
+          },
+          help: {
+            winRate: "Ganados ÷ (ganados + perdidos).",
+            cycle: "Tiempo promedio entre crear el negocio y ganarlo.",
+            openNow: "Situación de hoy, sin importar el período."
+          },
+          funnel: {
+            title: "Embudo por etapa",
+            overall: "Conversión general",
+            activityHint: "Entraron = negocios que entraron en la etapa en el período. Avanzaron = de ellos, cuántos llegaron a una etapa posterior (o ganado) hasta hoy.",
+            cohortHint: "Llegaron = negocios de la cosecha que alcanzaron la etapa o una posterior. Avanzaron = llegaron a la siguiente."
+          },
+          pipelines: {
+            title: "Por embudo",
+            hint: "Elija un embudo (clic en la fila o en el filtro) para ver la conversión por etapa."
+          },
+          users: {
+            title: "Por responsable"
+          },
+          sources: {
+            title: "Por origen"
+          },
+          lost: {
+            title: "Motivos de pérdida",
+            empty: "Ninguna pérdida en el período.",
+            noReason: "Sin motivo"
+          },
+          stuck: {
+            title: "Negocios detenidos hace {{days}}+ días",
+            hint: "Abiertos sin cambiar de etapa. Haga clic para abrir el negocio.",
+            limited: "Mostrando los {{shown}} más antiguos de {{total}}. El Excel trae todos los negocios del filtro.",
+            empty: "Ningún negocio detenido."
+          },
+          cols: {
+            stage: "Etapa",
+            entered: "Entraron",
+            reached: "Llegaron",
+            advanced: "Avanzaron",
+            conversion: "Conversión",
+            avgDays: "Tiempo promedio",
+            openNow: "Abiertos ahora",
+            openValue: "Valor abierto",
+            stuck: "Detenidos {{days}}+ d",
+            pipeline: "Embudo",
+            created: "Nuevos",
+            won: "Ganados",
+            lost: "Perdidos",
+            winRate: "Tasa de éxito",
+            wonValue: "Valor ganado",
+            user: "Responsable",
+            open: "En curso",
+            source: "Origen",
+            deal: "Negocio",
+            value: "Valor",
+            daysInStage: "En la etapa"
+          },
+          noOwner: "Sin responsable",
+          empty: "Sin datos en el período."
+        },
+        flows: {
+          tiles: {
+            started: "Ejecuciones iniciadas",
+            completed: "Concluidas",
+            failed: "Con fallo",
+            ofFinished: "de las finalizadas",
+            inProgress: "En curso",
+            messages: "Mensajes enviados",
+            delivered: "Entregados",
+            read: "Leídos",
+            responseRate: "Tasa de respuesta",
+            failedMessages: "Mensajes con fallo"
+          },
+          help: {
+            delivered: "Incluye los leídos. Estado informado por Meta."
+          },
+          table: {
+            title: "Por flujo",
+            hint: "Ejecuciones iniciadas en el período (las pruebas no cuentan). Haga clic para ver métricas por bloque."
+          },
+          cols: {
+            flow: "Flujo",
+            started: "Iniciadas",
+            completed: "Concluidas",
+            inProgress: "En curso",
+            failed: "Fallaron",
+            messages: "Mensajes",
+            delivered: "Entregados",
+            read: "Leídos",
+            answers: "Respuestas",
+            responseTime: "Tiempo de respuesta",
+            error: "Error",
+            count: "Veces",
+            flows: "Flujos"
+          },
+          answersTooltip: "{{answered}} respondidas de {{asked}} preguntas; {{timeout}} sin respuesta en plazo",
+          errors: {
+            title: "Errores más comunes",
+            hint: "Fallos definitivos (después de los reintentos).",
+            empty: "Ningún error en el período."
+          },
+          empty: "Ningún flujo activo o ejecutado en el período."
+        },
+        flow: {
+          hint: "Números de la versión publicada, ejecuciones iniciadas en el período (sin pruebas).",
+          noGraph: "Flujo sin bloques publicados.",
+          selectHint: "Haga clic en un bloque para ver los detalles.",
+          reached: "Pasaron",
+          errors: "Con error",
+          waitingNow: "Esperando ahora",
+          outputs: "Salidas tomadas",
+          delivery: "Entrega",
+          sent: "Enviados",
+          delivered: "Entregados",
+          read: "Leídos",
+          failed: "Fallos",
+          topErrors: "Errores más comunes",
+          questionStats: "{{asked}} enviadas · {{answered}} respondidas ({{rate}}) · {{timeout}} sin respuesta en plazo · {{waiting}} esperando",
+          avgResponse: "Tiempo promedio",
+          medianResponse: "Mediana",
+          sharesHint: "% sobre las respondidas."
+        },
+        node: {
+          reached: "Ejecuciones que pasaron por este bloque",
+          reachedShort: "{{count}} pasaron",
+          errors: "Ejecuciones con error definitivo en este bloque",
+          errorsShort: "{{count}} error(es)",
+          waiting: "Ejecuciones esperando en este bloque ahora",
+          waitingShort: "{{count}} esperando",
+          delivery: "Mensajes leídos (estado de Meta)",
+          readShort: "{{rate}}% leídos"
+        }
+      },
+      flows: {
+        title: "Flujos de automatización",
+        hint: "Arme recorridos automáticos (posventa, ventas, consorcio, repuestos...) conectando bloques. Solo corre la versión PUBLICADA; el borrador puede probarse antes.",
+        new: "Nuevo flujo",
+        confirmDelete: "Eliminar el flujo",
+        confirmDeleteText: "Las ejecuciones y el historial de este flujo también se eliminarán. Esta acción no se puede deshacer.",
+        publishFirst: "Publique el flujo antes de activarlo",
+        pauseToDelete: "Pause el flujo para eliminarlo",
+        fields: {
+          name: "Nombre",
+          description: "Descripción",
+          trigger: "Disparador",
+          version: "Versión",
+          runs: "Ejecuciones",
+          active: "Activo",
+          actions: "Acciones"
+        },
+        buttons: {
+          cancel: "Cancelar",
+          close: "Cerrar",
+          create: "Crear",
+          save: "Guardar",
+          publish: "Publicar",
+          test: "Probar",
+          settings: "Configuración"
+        },
+        status: {
+          active: "Activo",
+          paused: "Pausado",
+          published: "publicada",
+          neverPublished: "Nunca publicado",
+          draftChanges: "Borrador con cambios sin publicar",
+          unsaved: "Cambios sin guardar"
+        },
+        toasts: {
+          saved: "Flujo guardado.",
+          published: "Versión {{version}} publicada.",
+          activated: "Flujo activado.",
+          paused: "Flujo pausado.",
+          deleted: "Flujo eliminado.",
+          invalid: "Corrija los puntos indicados antes de publicar o probar.",
+          testStarted: "Prueba iniciada. Siga la ejecución abajo.",
+          runCancelled: "Ejecución cancelada.",
+          manualStarted: "Flujo \"{{name}}\" iniciado para este contacto.",
+          manualSkipped: "Este contacto ya está en este flujo."
+        },
+        editor: {
+          tabEditor: "Editor",
+          tabRuns: "Ejecuciones",
+          tabMetrics: "Métricas",
+          paletteHint: "Haga clic o arrastre un bloque al lienzo. Conecte las salidas (abajo) a la entrada (arriba) del siguiente bloque. Con un bloque seleccionado, el clic crea el nuevo debajo y ya conectado. Para borrar una conexión, haga clic en ella y pulse Supr.",
+          oneTrigger: "El flujo solo puede tener un disparador.",
+          emptyTitle: "Empiece eligiendo un disparador",
+          emptyHint: "El disparador inicia el flujo: evento del sistema, cambio en el embudo, mensaje recibido o inicio manual.",
+          issuesTitle: "Puntos a corregir:",
+          readOnly: "Solo lectura: solo los administradores editan flujos.",
+          unsaved: "Hay cambios sin guardar. ¿Salir de todos modos?"
+        },
+        categories: {
+          trigger: "Disparadores",
+          logic: "Tiempo y condiciones",
+          whatsapp: "WhatsApp",
+          crm: "CRM",
+          integration: "Integración"
+        },
+        nodes: {
+          trigger_api: {
+            title: "Evento del sistema",
+            description: "Inicia cuando su sistema avisa un evento por API (ej.: OT cerrada, vehículo entregado)."
+          },
+          trigger_deal: {
+            title: "Cambio en el embudo",
+            description: "Inicia cuando un negocio se crea, cambia de etapa, se gana o se pierde."
+          },
+          trigger_message: {
+            title: "Mensaje recibido",
+            description: "Inicia cuando el cliente envía un mensaje con ciertas palabras."
+          },
+          trigger_manual: {
+            title: "Inicio manual",
+            description: "Lo inicia un agente desde el panel del contacto (Negocios › Iniciar flujo)."
+          },
+          wait: {
+            title: "Esperar",
+            description: "Espera un tiempo antes de seguir (desde ahora o desde la fecha del evento)."
+          },
+          wait_reply: {
+            title: "Esperar respuesta",
+            description: "Espera que el cliente responda, con plazo."
+          },
+          condition: {
+            title: "Condición",
+            description: "Sigue por \"sí\" o \"no\" según reglas (respuesta, datos del evento, negocio...)."
+          },
+          split: {
+            title: "División A/B",
+            description: "Divide a los clientes en dos caminos por porcentaje."
+          },
+          send_template: {
+            title: "Enviar plantilla",
+            description: "Envía una plantilla aprobada de Meta (funciona fuera de la ventana de 24h)."
+          },
+          send_text: {
+            title: "Enviar texto",
+            description: "Envía texto libre (solo si el cliente escribió en las últimas 24h)."
+          },
+          ask: {
+            title: "Pregunta con botones",
+            description: "Envía una pregunta y sigue un camino por respuesta."
+          },
+          notify: {
+            title: "Avisar responsable",
+            description: "Envía un mensaje interno por WhatsApp (ej.: a calidad)."
+          },
+          transfer: {
+            title: "Transferir atención",
+            description: "Pasa la conversación a la rotación de vendedores o a una cola."
+          },
+          deal_create: {
+            title: "Crear negocio",
+            description: "Crea un negocio en el embudo elegido."
+          },
+          deal_move: {
+            title: "Mover negocio",
+            description: "Mueve el negocio del cliente a otra etapa (puede ser de otro embudo)."
+          },
+          deal_assign: {
+            title: "Asignar responsable",
+            description: "Define el responsable del negocio del cliente."
+          },
+          tag: {
+            title: "Aplicar etiqueta",
+            description: "Agrega una etiqueta al contacto."
+          },
+          http: {
+            title: "Llamar API",
+            description: "Hace una solicitud HTTP a otro sistema y usa la respuesta."
+          },
+          webhook: {
+            title: "Disparar webhook",
+            description: "Envía un evento flow.* a los webhooks registrados en Integraciones."
+          }
+        },
+        outputs: {
+          next: "seguir",
+          fail: "falló",
+          reply: "respondió",
+          timeout: "sin respuesta",
+          yes: "sí",
+          no: "no",
+          a: "A",
+          b: "B",
+          ok: "ok",
+          other: "otra respuesta"
+        },
+        units: {
+          minutes: "minutos",
+          hours: "horas",
+          days: "días"
+        },
+        dealOn: {
+          created: "Negocio creado",
+          stage_changed: "Cambió de etapa",
+          won: "Negocio ganado",
+          lost: "Negocio perdido"
+        },
+        ops: {
+          equals: "igual a",
+          not_equals: "distinto de",
+          contains: "contiene",
+          not_contains: "no contiene",
+          gt: "mayor que",
+          lt: "menor que",
+          exists: "está completo",
+          not_exists: "está vacío",
+          in: "es uno de (separe con comas)"
+        },
+        days: {
+          "0": "Domingo",
+          "1": "Lunes",
+          "2": "Martes",
+          "3": "Miércoles",
+          "4": "Jueves",
+          "5": "Viernes",
+          "6": "Sábado"
+        },
+        summary: {
+          configure: "Haga clic para configurar",
+          anyMessage: "Cualquier mensaje",
+          manual: "Iniciado por el agente",
+          afterEvent: "después del evento",
+          upTo: "Hasta",
+          quality: "Calidad de la conexión",
+          rodizio: "Rotación de vendedores"
+        },
+        config: {
+          selectHint: "Seleccione un bloque para configurarlo.",
+          blockName: "Nombre del bloque (opcional)",
+          variables: "Variables",
+          unit: "Unidad",
+          eventKey: "Código del evento",
+          eventKeyHint: "Minúsculas, números, _ . - (ej.: os_encerrada). Su sistema envía este código en \"evento\".",
+          pipeline: "Embudo",
+          dealOn: "Cuándo",
+          stageOptional: "Etapa (opcional)",
+          anyStage: "Cualquier etapa",
+          stage: "Etapa",
+          connection: "Conexión",
+          anyConnection: "Cualquier conexión",
+          match: "Iniciar cuando",
+          matchKeywords: "El mensaje contiene palabras clave",
+          matchAny: "Cualquier mensaje",
+          keywords: "Palabras clave",
+          keywordsHint: "Separe con comas. No distingue mayúsculas ni acentos.",
+          matchAnyWarning: "Atención: cualquier mensaje del cliente iniciará el flujo (una vez por cliente mientras corra).",
+          manualHint: "Sin configuración. Cuando está activo, el flujo aparece en el panel del contacto (Negocios › Iniciar flujo).",
+          waitFor: "Esperar",
+          countFrom: "Contar desde",
+          fromNow: "Ahora (al llegar a este bloque)",
+          fromEvent: "Fecha del evento (dataEvento)",
+          timeout: "Plazo",
+          templateCurrent: "Plantilla actual",
+          waitReplyHint: "Si el cliente responde, sigue por \"respondió\" y la respuesta queda en {resposta}. La IA no responde ese mensaje.",
+          matchRules: "Reglas",
+          matchAll: "Todas las reglas",
+          matchOne: "Al menos una",
+          ruleField: "Campo",
+          ruleFieldHint: "Ej.: resposta, loja, evento.modelo, negocio.valor, api.ID_DEL_BLOQUE.status",
+          ruleOp: "Operador",
+          ruleValue: "Valor",
+          removeRule: "Quitar regla",
+          addRule: "Agregar regla",
+          percentA: "% de clientes en el camino A",
+          template: "Plantilla",
+          templateSelect: "Seleccione la plantilla",
+          templateNotFound: "no encontrada en la conexión",
+          noTemplates: "No se encontró ninguna plantilla aprobada en la conexión oficial.",
+          variable: "Variable",
+          templateHint: "Use variables entre llaves en los parámetros, ej.: {primeiro_nome}.",
+          message: "Mensaje",
+          textWindowWarning: "El texto libre solo se entrega si el cliente escribió en las últimas 24h (regla de Meta). Si no, sigue por \"falló\".",
+          askMode: "Tipo de pregunta",
+          askModeTemplate: "Plantilla con botones (recomendado)",
+          askModeText: "Texto con opciones (ventana de 24h)",
+          question: "Pregunta",
+          options: "Respuestas (una salida para cada una)",
+          option: "Opción",
+          addOption: "Agregar opción",
+          askHint: "Cada botón es una salida. \"otra respuesta\" recibe lo que no coincide (si no se conecta, el mensaje va a la IA/agente). \"sin respuesta\" sigue tras el plazo.",
+          notifyTarget: "Para quién",
+          notifyQuality: "Número de calidad (configurado en la conexión)",
+          notifyNumber: "Otro número",
+          number: "Número",
+          notifyHint: "Se envía por la conexión no oficial configurada para avisos. Use variables: {nome}, {numero}, {resposta}, {referencia}...",
+          transferTo: "Transferir a",
+          transferRodizio: "Rotación de vendedores",
+          transferQueue: "Cola",
+          queue: "Cola",
+          reason: "Motivo (lo ve el vendedor)",
+          dealTitle: "Título del negocio",
+          dealValue: "Valor",
+          owner: "Responsable",
+          noOwner: "Sin responsable",
+          lostReason: "Motivo de pérdida",
+          dealMoveHint: "Mueve el negocio de este flujo; si no hay, el negocio abierto más reciente del cliente en el embudo de la etapa elegida. Sin negocio, sigue por \"falló\".",
+          tag: "Etiqueta",
+          method: "Método",
+          headers: "Encabezados",
+          headerName: "Nombre",
+          headerValue: "Valor",
+          addHeader: "Agregar encabezado",
+          body: "Cuerpo (JSON)",
+          httpHint: "La respuesta queda disponible como {api.ID.campo} y {api.ID.status} en los siguientes bloques.",
+          webhookEvent: "Nombre del evento",
+          webhookHint: "Se envía como flow.<nombre> a los webhooks con el evento \"Flujos (flow.*)\" marcado.",
+          deleteBlock: "Eliminar bloque"
+        },
+        settings: {
+          title: "Configuración del flujo",
+          connection: "Conexión de envío",
+          connectionAuto: "Automática (oficial de la empresa)",
+          official: "oficial",
+          connectionHint: "Las plantillas y mensajes salen por esta conexión. El editor carga las plantillas de ella.",
+          windowEnabled: "Respetar horario de envío",
+          windowHint: "Los mensajes al cliente fuera del horario esperan al siguiente horario permitido (hora de Brasilia). Los avisos internos y acciones de CRM no esperan.",
+          until: "a",
+          noSend: "No envía"
+        },
+        test: {
+          title: "Probar flujo (borrador)",
+          hint: "Corre el borrador actual para el número indicado. Las acciones son reales: los mensajes llegan a ese número, los negocios se crean con \"[Teste]\" en el título y los avisos internos van al mismo número. Las esperas pasan a máximo 1 minuto y los plazos de respuesta a máximo 2 minutos.",
+          number: "Número de prueba (con código de área)",
+          variables: "Datos del evento",
+          variablesHint: "Disponibles como {evento.campo}. \"nome\" se usa como nombre del contacto si el número aún no existe.",
+          varName: "Campo",
+          varValue: "Valor",
+          addVariable: "Agregar campo",
+          start: "Iniciar prueba"
+        },
+        runs: {
+          status: {
+            running: "Corriendo",
+            waiting: "Esperando",
+            completed: "Concluida",
+            failed: "Falló",
+            cancelled: "Cancelada"
+          },
+          inProgress: "En curso",
+          detail: "Ejecución",
+          test: "Prueba",
+          contact: "Contacto",
+          reference: "Referencia",
+          statusLabel: "Estado",
+          started: "Inicio",
+          finished: "Fin",
+          error: "Error",
+          next: "Próximos pasos programados",
+          timeline: "Línea de tiempo",
+          cancel: "Cancelar ejecución",
+          filterStatus: "Estado",
+          all: "Todos",
+          showTests: "Mostrar pruebas",
+          refresh: "Actualizar",
+          total: "ejecuciones",
+          empty: "Aún no hay ejecuciones.",
+          prev: "Anterior",
+          nextPage: "Siguiente"
+        },
+        contact: {
+          start: "Iniciar flujo"
+        }
+      },
+      crm: {
+        title: "Embudos (CRM)",
+        sources: {
+          manual: "Manual",
+          conversa: "Conversación",
+          campanha: "Campaña",
+          ia: "IA",
+          anuncio: "Anuncio",
+          api: "API",
+          indicacao: "Referido",
+          loja: "Tienda"
+        },
+        stageKinds: {
+          open: "En curso",
+          won: "Ganado",
+          lost: "Perdido"
+        },
+        status: {
+          open: "Abierto",
+          won: "Ganado",
+          lost: "Perdido"
+        },
+        fieldTypes: {
+          text: "Texto",
+          number: "Número",
+          date: "Fecha",
+          select: "Lista"
+        },
+        common: {
+          cancel: "Cancelar",
+          save: "Guardar",
+          delete: "Eliminar",
+          close: "Cerrar"
+        },
+        lost: {
+          title: "Motivo de la pérdida",
+          reason: "Motivo",
+          describe: "Describa el motivo",
+          confirm: "Marcar como perdido",
+          cancelled: "Movimiento cancelado: el motivo de la pérdida es obligatorio."
+        },
+        events: {
+          created: "Negocio creado en la etapa {{stage}}",
+          stageChanged: "Etapa: {{from}} → {{to}}",
+          won: "Marcado como ganado",
+          lost: "Marcado como perdido — motivo: {{reason}}",
+          reopened: "Negocio reabierto",
+          assigned: "Responsable: {{user}}",
+          unassigned: "Responsable eliminado",
+          updated: "Modificado: {{fields}}"
+        },
+        deal: {
+          saved: "Negocio guardado.",
+          contactRequired: "Seleccione el contacto (cliente).",
+          stageRequired: "Seleccione el embudo y la etapa.",
+          deleted: "Negocio eliminado.",
+          editTitle: "Negocio",
+          addTitle: "Nuevo negocio",
+          tabData: "Datos",
+          tabHistory: "Historial",
+          pipeline: "Embudo",
+          stage: "Etapa",
+          contact: "Contacto (cliente)",
+          title: "Título",
+          titlePlaceholder: "Ej.: T-Cross Sense 0km",
+          value: "Valor (R$)",
+          owner: "Responsable",
+          noOwner: "Sin responsable",
+          source: "Origen",
+          expectedClose: "Previsión de cierre",
+          lostReason: "Motivo de la pérdida",
+          customFields: "Campos de {{pipeline}}",
+          notes: "Observaciones",
+          addNote: "Nueva anotación",
+          saveNote: "Anotar",
+          noHistory: "Sin historial todavía.",
+          openTicket: "Abrir conversación",
+          deleteTitle: "Eliminar negocio",
+          deleteMessage: "¿Está seguro? El negocio y su historial serán eliminados."
+        },
+        settings: {
+          saved: "Embudo guardado.",
+          newPipelineName: "Nuevo embudo",
+          created: "Embudo creado.",
+          deleted: "Embudo eliminado.",
+          title: "Configurar embudos",
+          inactive: "Inactivo",
+          addPipeline: "Nuevo embudo",
+          pipelineName: "Nombre del embudo",
+          color: "Color",
+          active: "Activo (aparece en el tablero)",
+          stages: "Etapas",
+          stagesHint: "Los cambios en las etapas se guardan al instante. Todo embudo necesita al menos una etapa en curso, una de ganado y una de perdido. Las etapas con negocios no se pueden eliminar.",
+          newStage: "Nueva etapa",
+          addStage: "Agregar etapa",
+          customFields: "Campos extra del negocio",
+          customFieldsHint: "Aparecen en los negocios de este embudo (ej.: modelo, placa, valor de la carta).",
+          fieldLabel: "Nombre del campo",
+          fieldOptions: "Opciones separadas por coma",
+          addField: "Agregar campo",
+          lostReasons: "Motivos de pérdida",
+          lostReasonsHint: "Un motivo por línea. Use \"Otro\" para permitir texto libre.",
+          deletePipeline: "Eliminar embudo",
+          savePipeline: "Guardar embudo",
+          deletePipelineTitle: "Eliminar embudo",
+          deletePipelineMessage: "Solo se puede eliminar un embudo sin negocios. Para ocultarlo sin perder el historial, desactívelo."
+        },
+        timeline: {
+          title: "Línea de tiempo del cliente",
+          empty: "Nada registrado para este cliente todavía."
+        },
+        contact: {
+          title: "Negocios",
+          timeline: "Línea de tiempo",
+          empty: "Ningún negocio para este cliente.",
+          newDeal: "Nuevo negocio"
+        },
+        board: {
+          daysInStage: "{{days}} día(s) en esta etapa",
+          search: "Buscar negocio o cliente",
+          closedDays: "Cerrados: {{days}} días",
+          onlyMine: "Mis negocios",
+          newDeal: "Nuevo negocio",
+          settings: "Configurar embudos",
+          lastDays: "últimos {{days}} días",
+          emptyStage: "Arrastre un negocio aquí",
+          more: "+{{count}} no mostrados (use la búsqueda)"
+        }
+      },
       integrations: {
         title: "Integraciones",
         add: "Agregar webhook",
@@ -574,6 +1209,11 @@ const messages = {
           messageFailed: "Falla en el envío del mensaje",
           ticketClosed: "Ticket finalizado",
           leadHandoff: "Lead enviado al vendedor (rotación)",
+          dealCreated: "Negocio creado (CRM)",
+          dealStageChanged: "Negocio cambió de etapa (CRM)",
+          dealWon: "Negocio ganado (CRM)",
+          dealLost: "Negocio perdido (CRM)",
+          flowCustom: "Flujos de automatización (flow.*)",
           agentCustom: "Herramienta webhook del agente de IA (agent.*)"
         },
         toasts: {
@@ -942,6 +1582,9 @@ const messages = {
           messagesAPI: "API",
           waApi: "WA API",
           integrations: "Integraciones",
+          crm: "Embudos (CRM)",
+          flows: "Flujos",
+          crmMetrics: "Métricas del CRM",
           waUsage: "Costos / Uso",
           aiAgents: "Agentes de IA",
           aiTraces: "Observabilidad IA",
@@ -1759,6 +2402,37 @@ const messages = {
           "El backend se está iniciando y aún no está listo. Reintentando automáticamente."
       },
       backendErrors: {
+        ERR_CRM_PIPELINE_NOT_FOUND: "Embudo no encontrado.",
+        ERR_CRM_PIPELINE_NAME_REQUIRED: "Informe el nombre del embudo.",
+        ERR_CRM_PIPELINE_HAS_DEALS: "Este embudo tiene negocios. Desactívelo en lugar de eliminarlo.",
+        ERR_CRM_PIPELINE_NEEDS_OPEN_STAGE: "El embudo necesita al menos una etapa en curso.",
+        ERR_CRM_PIPELINE_NEEDS_WON_STAGE: "El embudo necesita al menos una etapa de ganado.",
+        ERR_CRM_PIPELINE_NEEDS_LOST_STAGE: "El embudo necesita al menos una etapa de perdido.",
+        ERR_CRM_STAGE_NAME_REQUIRED: "Informe el nombre de la etapa.",
+        ERR_CRM_STAGE_NOT_FOUND: "Etapa no encontrada.",
+        ERR_CRM_STAGE_INVALID_KIND: "Tipo de etapa inválido.",
+        ERR_CRM_STAGE_KIND_HAS_DEALS: "No se puede cambiar el tipo de una etapa con negocios.",
+        ERR_CRM_STAGE_HAS_DEALS: "Esta etapa tiene negocios. Muévalos antes de eliminar.",
+        ERR_CRM_STAGE_ORDER_INVALID: "Orden de etapas inválido. Recargue la página.",
+        ERR_CRM_DEAL_NOT_FOUND: "Negocio no encontrado.",
+        ERR_CRM_CONTACT_REQUIRED: "Seleccione el contacto (cliente).",
+        ERR_CRM_LOST_REASON_REQUIRED: "Informe el motivo de la pérdida.",
+        ERR_CRM_USER_NOT_FOUND: "Responsable no encontrado.",
+        ERR_CRM_DEAL_TITLE_REQUIRED: "Informe el título del negocio.",
+        ERR_CRM_NOTE_REQUIRED: "Escriba la anotación.",
+        ERR_FLOW_NOT_FOUND: "Flujo no encontrado.",
+        ERR_FLOW_NAME_REQUIRED: "Ingrese el nombre del flujo.",
+        ERR_FLOW_NOT_PUBLISHED: "Publique el flujo antes de activarlo.",
+        ERR_FLOW_ACTIVE: "Pause el flujo antes de eliminarlo.",
+        ERR_FLOW_RUN_NOT_FOUND: "Ejecución no encontrada.",
+        ERR_FLOW_NUMBER_REQUIRED: "Ingrese el número.",
+        ERR_FLOW_TEST_CONTACT_REQUIRED: "Ingrese el número de prueba.",
+        ERR_FLOW_NOT_MANUAL: "Este flujo no se puede iniciar manualmente (debe estar activo y tener disparador manual).",
+        ERR_FLOW_TEST_FAILED: "No fue posible iniciar la prueba.",
+        ERR_FLOW_INVALID: "El flujo tiene puntos a corregir.",
+        ERR_METRICS_INVALID_PERIOD: "Período inválido: la fecha inicial debe ser anterior a la final.",
+        ERR_METRICS_PERIOD_TOO_LONG: "Período demasiado largo: elija hasta 2 años.",
+        ERR_INVALID_ID: "Identificador inválido.",
         ERR_INTERNAL:
           "Error interno del servidor. Por favor, contacte con soporte.",
         ERR_FORBIDDEN: "No tienes permisos para acceder a este recurso.",

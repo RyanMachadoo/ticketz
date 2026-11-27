@@ -152,11 +152,21 @@ export async function processEvoHubPayload(
         }`
       );
 
+      // Resposta citando uma mensagem nossa (ex.: botão de pesquisa/campanha):
+      // guarda a citação quando a mensagem citada existe no banco. Os fluxos
+      // usam isso para casar a resposta com a pergunta certa.
+      let quotedMsgId: string | undefined;
+      if (msg.context?.id) {
+        const quotedExists = await Message.count({ where: { id: msg.context.id } });
+        if (quotedExists) quotedMsgId = msg.context.id;
+      }
+
       await CreateMessageService({
         messageData: {
           id: msg.id, // wamid oficial
           ticketId: ticket.id,
           contactId: contact.id,
+          quotedMsgId,
           body,
           fromMe: false,
           read: false,

@@ -26,6 +26,7 @@ import { generateColor } from "../../helpers/colorGenerator";
 import { getInitials } from "../../helpers/getInitials";
 import { TagsContainer } from "../TagsContainer";
 import useSettings from "../../hooks/useSettings";
+import ContactDealsSection from "../Crm/ContactDealsSection";
 
 const drawerWidth = 320;
 
@@ -212,6 +213,7 @@ const ContactDrawer = ({
             >
               {i18n.t("contactDrawer.buttons.edit")}
             </Button>
+            <ContactDealsSection contact={contact} ticket={ticket} />
             <Paper square variant="outlined" className={classes.contactDetails}>
               <Typography variant="subtitle1" style={{ marginBottom: 10 }}>
                 {i18n.t("ticketOptionsMenu.appointmentsModal.title")}

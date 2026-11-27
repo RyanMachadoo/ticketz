@@ -17,6 +17,10 @@ import Tags from "../pages/Tags/";
 import MessagesAPI from "../pages/MessagesAPI/";
 import WhatsappTemplates from "../pages/WhatsappTemplates/";
 import Integrations from "../pages/Integrations/";
+import Crm from "../pages/Crm/";
+import Flows from "../pages/Flows/";
+import FlowEditor from "../pages/FlowEditor/";
+import CrmMetrics from "../pages/CrmMetrics/";
 import WaUsage from "../pages/WaUsage/";
 import AIAgents from "../pages/AIAgents/";
 import AITraces from "../pages/AITraces/";
@@ -105,6 +109,20 @@ const Routes = () => {
                   exact
                   path="/integrations"
                   component={Integrations}
+                  isPrivate
+                />
+                <Route exact path="/crm" component={Crm} isPrivate />
+                <Route exact path="/flows" component={Flows} isPrivate />
+                <Route
+                  exact
+                  path="/crm-metrics"
+                  component={CrmMetrics}
+                  isPrivate
+                />
+                <Route
+                  exact
+                  path="/flows/:flowId"
+                  component={FlowEditor}
                   isPrivate
                 />
                 <Route

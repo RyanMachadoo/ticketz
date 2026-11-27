@@ -14,6 +14,11 @@ export type WebhookEvent =
   | "ticket.closed"
   | "ctwa.lead"
   | "lead.handoff"
+  | "deal.created"
+  | "deal.stage_changed"
+  | "deal.won"
+  | "deal.lost"
+  | "flow.custom"
   | "agent.custom";
 
 /**
@@ -34,6 +39,11 @@ export const WEBHOOK_EVENTS: WebhookEvent[] = [
   "ticket.closed",
   "ctwa.lead",
   "lead.handoff",
+  "deal.created",
+  "deal.stage_changed",
+  "deal.won",
+  "deal.lost",
+  "flow.custom",
   "agent.custom"
 ];
 
@@ -58,16 +68,22 @@ const boundConnections = (webhook: Webhook): number[] =>
     .map(Number)
     .filter(n => Number.isFinite(n) && n > 0);
 
-/** O webhook assinou este evento? ("agent.custom" cobre todos os "agent.*") */
+/**
+ * O webhook assinou este evento? "agent.custom" cobre todos os "agent.*" e
+ * "flow.custom" cobre todos os "flow.*" (bloco Webhook dos fluxos).
+ */
 const subscribes = (webhook: Webhook, event: string): boolean => {
   const events = Array.isArray(webhook.events) ? webhook.events : [];
   if (events.includes(event)) return true;
+  if (event.startsWith("flow.")) return events.includes("flow.custom");
   return event.startsWith("agent.") && events.includes(AGENT_CATCH_ALL);
 };
 
 // Eventos de alto volume: só loga quando há destino/erro (evita poluir o log).
 const isHighVolume = (event: string): boolean =>
-  event.startsWith("message.") || event === "ticket.updated";
+  event.startsWith("message.") ||
+  event.startsWith("deal.") ||
+  event === "ticket.updated";
 
 /** Grava a última entrega do webhook (best-effort, nunca quebra o envio). */
 const recordDelivery = async (

@@ -40,6 +40,9 @@ import AdsClickIcon from "@material-ui/icons/TrendingUp";
 import RotateRight from "@material-ui/icons/RotateRight";
 import { i18n } from "../translate/i18n";
 import BorderColorIcon from "@material-ui/icons/BorderColor";
+import ViewColumnIcon from "@material-ui/icons/ViewColumn";
+import DeviceHubIcon from "@material-ui/icons/DeviceHub";
+import AssessmentIcon from "@material-ui/icons/Assessment";
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { Can } from "../components/Can";
@@ -279,6 +282,21 @@ const MainListItems = props => {
                 to="/tickets"
                 primary={i18n.t("mainDrawer.listItems.tickets")}
                 icon={<WhatsAppIcon />}
+              />
+              <ListItemLink
+                to="/crm"
+                primary={i18n.t("mainDrawer.listItems.crm")}
+                icon={<ViewColumnIcon />}
+              />
+              <ListItemLink
+                to="/flows"
+                primary={i18n.t("mainDrawer.listItems.flows")}
+                icon={<DeviceHubIcon />}
+              />
+              <ListItemLink
+                to="/crm-metrics"
+                primary={i18n.t("mainDrawer.listItems.crmMetrics")}
+                icon={<AssessmentIcon />}
               />
               <ListItemLink
                 to="/todolist"
