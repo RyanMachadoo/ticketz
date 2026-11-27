@@ -152,7 +152,13 @@ const CreateMessageService = async ({
     // Import tardio: o motor de fluxos também usa este serviço.
     // eslint-disable-next-line global-require
     const { handleInboundMessage } = require("../FlowServices/FlowEngine");
-    handleInboundMessage(message)
+    // Fase 5: "SAIR" depois de um conteúdo recorrente = opt-out da categoria
+    // (consome a mensagem: nem fluxo nem IA respondem).
+    // eslint-disable-next-line global-require
+    const { handleInboundOptOut } = require("../ContentServices/OptOutService");
+    handleInboundOptOut(message)
+      .catch(() => false)
+      .then((optedOut: boolean) => (optedOut ? true : handleInboundMessage(message)))
       .then((consumed: boolean) => {
         if (!consumed) maybeEnqueueAgent(message);
       })

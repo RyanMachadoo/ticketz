@@ -8,7 +8,7 @@ import { FlowGraph, FlowNode } from "../../models/Flow";
  * entram num bloco. Um bloco pode ter várias ligações saindo da mesma saída:
  * os caminhos seguem em paralelo.
  */
-export type NodeCategory = "trigger" | "logic" | "whatsapp" | "crm" | "integration";
+export type NodeCategory = "trigger" | "logic" | "whatsapp" | "crm" | "integration" | "ai";
 
 export interface NodeTypeDef {
   category: NodeCategory;
@@ -40,6 +40,13 @@ export const NODE_TYPES: Record<string, NodeTypeDef> = {
   deal_move: { category: "crm", outputs: ["next", "fail"] },
   deal_assign: { category: "crm", outputs: ["next", "fail"] },
   tag: { category: "crm", outputs: ["next", "fail"] },
+  // Fase 4: consulta os registros dos sistemas (Bravos, Newcon, Locadora...)
+  consult: { category: "crm", outputs: ["found", "not_found"] },
+  // IA (fase 5): usam um agente cadastrado (chave, modelo, tom)
+  ai_classify: { category: "ai", outputs: [] }, // saídas dinâmicas: cat_i + other + fail
+  ai_generate: { category: "ai", outputs: ["next", "fail"] },
+  ai_extract: { category: "ai", outputs: ["next", "fail"] },
+  ai_agent: { category: "ai", outputs: ["goal", "transferred", "timeout"] },
   // Integração
   http: { category: "integration", outputs: ["ok", "fail"] },
   webhook: { category: "integration", outputs: ["next"] }
@@ -55,6 +62,10 @@ export const triggerKind = (nodeType: string): string =>
 
 /** Saídas de um bloco (a pergunta tem uma saída por opção + outra + prazo). */
 export function outputsOf(node: FlowNode): string[] {
+  if (node.type === "ai_classify") {
+    const cats = Array.isArray(node.data?.categories) ? node.data.categories : [];
+    return [...cats.map((_: any, i: number) => `cat_${i}`), "other", "fail"];
+  }
   if (node.type === "ask") {
     const buttons = Array.isArray(node.data?.buttons) ? node.data.buttons : [];
     return [...buttons.map((_: any, i: number) => `opt_${i}`), "other", "timeout"];
@@ -144,6 +155,39 @@ function validateNode(node: FlowNode, issues: ValidationIssue[]): void {
       break;
     case "tag":
       need(d.tagId, issues, id, "Aplicar tag: escolha a tag.");
+      break;
+    case "ai_classify": {
+      need(Number(d.agentId) > 0, issues, id, "IA classificar: escolha o agente de IA.");
+      const cats = Array.isArray(d.categories) ? d.categories : [];
+      need(cats.length >= 2 && cats.length <= 8 && cats.every((c: any) => String(c?.label || "").trim()), issues, id,
+        "IA classificar: informe de 2 a 8 categorias com nome.");
+      need(d.input !== "custom" || String(d.text || "").trim(), issues, id, "IA classificar: informe o texto a classificar.");
+      break;
+    }
+    case "ai_generate":
+      need(Number(d.agentId) > 0, issues, id, "IA gerar mensagem: escolha o agente de IA.");
+      need(String(d.instructions || "").trim(), issues, id, "IA gerar mensagem: escreva as instruções.");
+      break;
+    case "ai_extract": {
+      need(Number(d.agentId) > 0, issues, id, "IA extrair dados: escolha o agente de IA.");
+      const fields = Array.isArray(d.fields) ? d.fields : [];
+      need(fields.length >= 1 && fields.length <= 15 && fields.every((f: any) => /^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(String(f?.key || ""))),
+        issues, id, "IA extrair dados: informe de 1 a 15 campos (nome sem espaços, ex.: modelo_interesse).");
+      need(d.input !== "custom" || String(d.text || "").trim(), issues, id, "IA extrair dados: informe o texto.");
+      break;
+    }
+    case "ai_agent":
+      need(Number(d.agentId) > 0, issues, id, "Passar para agente: escolha o agente de IA.");
+      need(String(d.goal || "").trim(), issues, id, "Passar para agente: descreva o objetivo.");
+      need(Number(d.timeoutAmount) > 0 && UNITS.includes(d.timeoutUnit), issues, id, "Passar para agente: informe o prazo.");
+      break;
+    case "consult":
+      need(/^[a-z0-9_]{2,40}$/.test(String(d.kind || "")), issues, id,
+        "Consultar sistema: escolha o tipo de registro.");
+      need(d.withinDays === undefined || d.withinDays === null || d.withinDays === "" || Number(d.withinDays) > 0,
+        issues, id, "Consultar sistema: o período em dias deve ser maior que zero.");
+      need(!(Array.isArray(d.rules) && d.rules.some((r: any) => !String(r?.field || "").trim() || !r?.op)), issues, id,
+        "Consultar sistema: complete ou remova as regras vazias.");
       break;
     case "http":
       need(/^https?:\/\//i.test(String(d.url || "")), issues, id, "Chamar API: informe a URL (http/https).");

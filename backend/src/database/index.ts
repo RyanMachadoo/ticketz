@@ -63,6 +63,12 @@ import FlowVersion from "../models/FlowVersion";
 import FlowRun from "../models/FlowRun";
 import FlowTask from "../models/FlowTask";
 import FlowRunLog from "../models/FlowRunLog";
+import IntegrationSource from "../models/IntegrationSource";
+import ExternalRecord from "../models/ExternalRecord";
+import ContentCategory from "../models/ContentCategory";
+import Content from "../models/Content";
+import ContentDelivery from "../models/ContentDelivery";
+import ContactOptOut from "../models/ContactOptOut";
 
 const dbConfig = require("../config/database");
 
@@ -138,7 +144,13 @@ const models = [
   FlowVersion,
   FlowRun,
   FlowTask,
-  FlowRunLog
+  FlowRunLog,
+  IntegrationSource,
+  ExternalRecord,
+  ContentCategory,
+  Content,
+  ContentDelivery,
+  ContactOptOut
 ];
 
 sequelize.addModels(models);

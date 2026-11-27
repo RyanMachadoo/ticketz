@@ -76,9 +76,13 @@ export function maybeEnqueueAgent(message: Message): void {
     if (ticket.useAgent === false) return; // transferido: respeita o handoff
     if (!ticket.whatsappId) return;
 
-    Whatsapp.findByPk(ticket.whatsappId)
-      .then(conn => {
-        if (conn && conn.defaultAiAgentId) {
+    // eslint-disable-next-line global-require
+    const { agentSessionFor } = require("../services/FlowServices/FlowEngine");
+    Promise.all([Whatsapp.findByPk(ticket.whatsappId), agentSessionFor(ticket).catch(() => null)])
+      .then(([conn, session]) => {
+        if (session) {
+          enqueue(ticket, message.companyId, `fluxo ${session.runId} agente=${session.agentId}`);
+        } else if (conn && conn.defaultAiAgentId) {
           enqueue(ticket, message.companyId, `conexão padrão agente=${conn.defaultAiAgentId}`);
         }
       })

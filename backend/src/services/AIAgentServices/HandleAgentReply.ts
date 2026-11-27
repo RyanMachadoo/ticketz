@@ -376,7 +376,20 @@ export async function handleAgentReply(
     // quando NÃO há atendente humano no ticket.
     let agentId: number | null = null;
     let viaQueue = false;
-    if (ticket.queueId) {
+    // 0) Fase 5: um FLUXO entregou esta conversa a um agente com um objetivo.
+    // Só enquanto não há atendente humano no ticket.
+    let flowSession: any = null;
+    if (!ticket.userId) {
+      try {
+        // eslint-disable-next-line global-require
+        const { agentSessionFor } = require("../FlowServices/FlowEngine");
+        flowSession = await agentSessionFor(ticket);
+      } catch (e: any) {
+        logger.warn(`[Agente IA] sessão de fluxo: ${e?.message}`);
+      }
+    }
+    if (flowSession) agentId = flowSession.agentId;
+    if (!agentId && ticket.queueId) {
       const queue = await Queue.findByPk(ticket.queueId);
       if (queue && queue.aiAgentId) {
         agentId = queue.aiAgentId;
@@ -399,7 +412,7 @@ export async function handleAgentReply(
       logger.info(
         `[Agente IA] ticket=${ticketId} voltou para fila com IA — agente reativado (recomeço limpo da conversa).`
       );
-    } else if (!viaQueue && ticket.useAgent === false) {
+    } else if (!viaQueue && !flowSession && ticket.useAgent === false) {
       return;
     }
 
@@ -508,13 +521,29 @@ export async function handleAgentReply(
         ? "• Regras, condições, prazos, documentos, horários e procedimentos: consulte consultar_base ANTES e responda só com o que vier dela."
         : "",
       "• Memória (anotar_memoria): no máximo uma anotação curta por resposta, só de fato novo e útil, sem dados sensíveis; e ainda assim responda ao cliente no mesmo turno.",
-      "• Responda em português do Brasil."
+      "• Responda em português do Brasil.",
+      flowSession
+        ? `OBJETIVO DESTA CONVERSA (definido por um fluxo de automação): ${flowSession.goal}\nQuando o objetivo for atingido, chame a ferramenta concluir_objetivo com um resumo curto e, no mesmo turno, responda ao cliente. Se o cliente pedir um humano ou o assunto fugir do seu alcance, transfira normalmente.`
+        : ""
     ]
       .filter(Boolean)
       .join("\n");
 
     const guardrails = normalizeGuardrails(agent.guardrails);
     const tools = buildAnthropicTools(agent.tools || [], { hasKnowledge });
+    let flowGoalDone = false;
+    if (flowSession) {
+      tools.push({
+        name: "concluir_objetivo",
+        description:
+          "Use quando o objetivo definido pelo fluxo for atingido. Informe um resumo curto do que foi combinado.",
+        input_schema: {
+          type: "object",
+          properties: { resumo: { type: "string", description: "o que foi combinado/obtido" } },
+          required: ["resumo"]
+        }
+      });
+    }
     const ctx: AgentToolContext = {
       companyId,
       ticketId,
@@ -598,6 +627,27 @@ export async function handleAgentReply(
         const toolResults: any[] = [];
         // eslint-disable-next-line no-restricted-syntax
         for (const tu of toolUses) {
+          if (tu.name === "concluir_objetivo" && flowSession) {
+            if (!flowGoalDone) {
+              flowGoalDone = true;
+              try {
+                // eslint-disable-next-line global-require
+                const { resumeAgentRun } = require("../FlowServices/FlowEngine");
+                // eslint-disable-next-line no-await-in-loop
+                await resumeAgentRun(flowSession.runId, "goal", String(tu.input?.resumo || ""));
+              } catch (e: any) {
+                logger.warn(`[Agente IA] concluir_objetivo: ${e?.message}`);
+              }
+            }
+            toolCalls.push({ name: tu.name, status: "ok" } as any);
+            toolResults.push({
+              type: "tool_result",
+              tool_use_id: tu.id,
+              content: "Objetivo registrado. Agora responda ao cliente em texto, de forma cordial, neste turno."
+            });
+            // eslint-disable-next-line no-continue
+            continue;
+          }
           const def = findToolDef(agent.tools, tu.name);
           const isMemory = tu.name === MEMORY_TOOL_NAME;
           const isExternal = !!def || tu.name === ESTOQUE_TOOL_NAME;
@@ -772,6 +822,17 @@ export async function handleAgentReply(
         Number(agent.inactivityTimeoutMinutes),
         agent.transferQueueId || null
       );
+    }
+
+    // Fase 5: transferiu durante um objetivo do fluxo -> o fluxo segue.
+    if (flowSession && transferred && !flowGoalDone) {
+      try {
+        // eslint-disable-next-line global-require
+        const { resumeAgentRun } = require("../FlowServices/FlowEngine");
+        await resumeAgentRun(flowSession.runId, "transferred");
+      } catch (e: any) {
+        logger.warn(`[Agente IA] retomar fluxo após transferência: ${e?.message}`);
+      }
     }
 
     traceStatus = transferred ? "transferred" : "ok";

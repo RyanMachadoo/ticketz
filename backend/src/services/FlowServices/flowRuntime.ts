@@ -8,6 +8,8 @@ import { FlowSendWindow } from "../../models/Flow";
  *   {negocio.titulo} {negocio.valor} {negocio.etapa} {negocio.funil}
  *   {evento.CAMPO} ou só {CAMPO} (campos enviados no evento da API, ex.: {loja})
  *   {api.ID_DO_BLOCO.caminho} (retorno de um bloco "Chamar API")
+ *   {sistema.ID_DO_BLOCO.campo} (registro achado por "Consultar sistema")
+ *   {ia.ID_DO_BLOCO.campo} (resultado de um bloco de IA: texto, categoria...)
  */
 
 export interface FlowVars {
@@ -17,6 +19,10 @@ export interface FlowVars {
   reply?: { text?: string; option?: string | null };
   deal?: { title?: string; value?: any; stage?: string; pipeline?: string } | null;
   http?: Record<string, { status?: number; data?: any }>;
+  // registros achados pelo bloco "Consultar sistema", por id do bloco
+  records?: Record<string, any>;
+  // resultados dos blocos de IA, por id do bloco
+  ai?: Record<string, any>;
 }
 
 const stripAccents = (s: string): string =>
@@ -65,6 +71,20 @@ export function resolveVar(name: string, vars: FlowVars): any {
     return map[field];
   }
   if (key.startsWith("evento.")) return getPath(vars.event, key.slice(7));
+  if (key.startsWith("ia.")) {
+    const [, nodeId, ...rest] = key.split(".");
+    const res = vars.ai?.[nodeId];
+    if (!res) return undefined;
+    if (!rest.length) return res.texto ?? res.categoria;
+    return getPath(res, rest.join("."));
+  }
+  if (key.startsWith("sistema.")) {
+    const [, nodeId, ...rest] = key.split(".");
+    const rec = vars.records?.[nodeId];
+    if (!rec) return undefined;
+    if (!rest.length) return rec.titulo;
+    return getPath(rec, rest.join("."));
+  }
   if (key.startsWith("api.")) {
     const [, nodeId, ...rest] = key.split(".");
     const res = vars.http?.[nodeId];

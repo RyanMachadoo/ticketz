@@ -26,6 +26,9 @@ import SendWhatsAppMessage from "../WbotServices/SendWhatsAppMessage";
 import { handoffToSeller } from "../AIAgentServices/AgentSellerService";
 import { dispatchWebhookEvent } from "../WebhookServices/DispatchWebhook";
 import { logger } from "../../utils/logger";
+import ExternalRecord from "../../models/ExternalRecord";
+import * as FlowAi from "./flowAi";
+import IntegrationSource from "../../models/IntegrationSource";
 import { NODE_TYPES, outputsOf, UNIT_MS } from "./flowCatalog";
 import {
   FlowVars,
@@ -197,7 +200,9 @@ async function buildVars(run: FlowRun, contact: Contact): Promise<FlowVars> {
     reference: run.reference,
     reply: ctx.reply || {},
     deal,
-    http: ctx.http || {}
+    http: ctx.http || {},
+    records: ctx.records || {},
+    ai: ctx.ai || {}
   };
 }
 
@@ -231,24 +236,26 @@ async function findTemplate(conn: Whatsapp, name: string, language: string): Pro
 /**
  * Espelha a mensagem enviada na conversa do cliente ("só histórico", igual às
  * campanhas): se o ticket foi criado agora por nós, fecha de volta.
+ * Exportado: também usado pelo conteúdo recorrente (fase 5).
  */
-async function persistCopy(
-  run: FlowRun,
+export async function mirrorMessage(
+  companyId: number,
   contact: Contact,
   conn: Whatsapp,
   body: string,
-  wamid: string | null
-): Promise<void> {
+  wamid: string | null,
+  idPrefix: string
+): Promise<number | null> {
   try {
     const { ticket, justCreated } = await FindOrCreateTicketService(
       contact,
       conn.id,
-      run.companyId,
+      companyId,
       { incrementUnread: false }
     );
     await CreateMessageService({
       messageData: {
-        id: wamid || `flow-${run.id}-${Date.now()}`,
+        id: wamid || `${idPrefix}-${Date.now()}`,
         ticketId: ticket.id,
         contactId: contact.id,
         body,
@@ -258,13 +265,58 @@ async function persistCopy(
         ack: 1,
         channel: conn.channel
       } as any,
-      companyId: run.companyId
+      companyId
     });
     if (justCreated) await ticket.update({ status: "closed", unreadMessages: 0 });
-    if (!run.ticketId) await run.update({ ticketId: ticket.id });
+    return ticket.id;
   } catch (err: any) {
-    logger.warn(`[Fluxos] não consegui espelhar a mensagem na conversa (run=${run.id}): ${err?.message}`);
+    logger.warn(`[Fluxos] não consegui espelhar a mensagem na conversa (${idPrefix}): ${err?.message}`);
+    return null;
   }
+}
+
+async function persistCopy(
+  run: FlowRun,
+  contact: Contact,
+  conn: Whatsapp,
+  body: string,
+  wamid: string | null
+): Promise<void> {
+  const ticketId = await mirrorMessage(run.companyId, contact, conn, body, wamid, `flow-${run.id}`);
+  if (ticketId && !run.ticketId) await run.update({ ticketId });
+}
+
+/** Envia um template aprovado e espelha na conversa. Exportado (fase 5). */
+export async function deliverTemplate(
+  companyId: number,
+  contact: Contact,
+  conn: Whatsapp,
+  templateName: string,
+  language: string,
+  params: string[],
+  idPrefix: string
+): Promise<{ wamid: string | null; ticketId: number | null }> {
+  if (conn.channel !== "whatsapp_oficial") {
+    throw Object.assign(new Error("Template só pode ser enviado por conexão oficial (EvoHub)."), {
+      response: { status: 400 }
+    });
+  }
+  const components: any[] = [];
+  if (params.length) {
+    components.push({ type: "body", parameters: params.map((text: string) => ({ type: "text", text })) });
+  }
+  const res = await EvoHubProvider.sendTemplate(
+    conn,
+    onlyDigits(contact.number),
+    templateName,
+    language,
+    components.length ? components : undefined
+  );
+  const wamid = res?.wamid || null;
+  const tpl = await findTemplate(conn, templateName, language);
+  const body = tpl ? renderTemplateText(tpl, params) : `[Template: ${templateName}]`;
+  const ticketId = await mirrorMessage(companyId, contact, conn, body, wamid, idPrefix);
+  return { wamid, ticketId };
 }
 
 async function sendTemplate(
@@ -274,28 +326,17 @@ async function sendTemplate(
   d: any,
   vars: FlowVars
 ): Promise<string | null> {
-  if (conn.channel !== "whatsapp_oficial") {
-    throw Object.assign(new Error("Template só pode ser enviado por conexão oficial (EvoHub)."), {
-      response: { status: 400 }
-    });
-  }
-  const language = d.language || "pt_BR";
   const params = (Array.isArray(d.params) ? d.params : []).map((p: any) => render(p, vars));
-  const components: any[] = [];
-  if (params.length) {
-    components.push({ type: "body", parameters: params.map((text: string) => ({ type: "text", text })) });
-  }
-  const res = await EvoHubProvider.sendTemplate(
+  const { wamid, ticketId } = await deliverTemplate(
+    run.companyId,
+    contact,
     conn,
-    onlyDigits(contact.number),
     d.templateName,
-    language,
-    components.length ? components : undefined
+    d.language || "pt_BR",
+    params,
+    `flow-${run.id}`
   );
-  const wamid = res?.wamid || null;
-  const tpl = await findTemplate(conn, d.templateName, language);
-  const body = tpl ? renderTemplateText(tpl, params) : `[Template: ${d.templateName}]`;
-  await persistCopy(run, contact, conn, body, wamid);
+  if (ticketId && !run.ticketId) await run.update({ ticketId });
   return wamid;
 }
 
@@ -547,6 +588,176 @@ async function runNode(
       return { handles: ["next"], message: `Tag "${tag.name}" aplicada` };
     }
 
+    case "ai_classify": {
+      const agent = await FlowAi.loadAgent(run.companyId, d.agentId);
+      const categories = (Array.isArray(d.categories) ? d.categories : []).map((c: any) => ({
+        label: String(c?.label || "").trim(),
+        description: String(c?.description || "")
+      }));
+      const text = d.input === "custom" ? render(d.text, vars) : String(vars.reply?.text || "");
+      let result: any = { categoria: "outra", confianca: null, motivo: "sem texto para classificar" };
+      let handle = "other";
+      if (text.trim()) {
+        const r = await FlowAi.classify(run, agent, text, categories, render(d.instructions || "", vars));
+        result = { categoria: r.label, confianca: r.confidence, motivo: r.reason };
+        if (r.index >= 0) handle = `cat_${r.index}`;
+      }
+      await run.update({ context: { ...(run.context || {}), ai: { ...(run.context?.ai || {}), [node.id]: result } } });
+      return {
+        handles: [handle],
+        message: `IA classificou como "${result.categoria}"${result.motivo ? ` (${result.motivo})` : ""}`,
+        data: { categoria: result.categoria, confianca: result.confianca }
+      };
+    }
+
+    case "ai_generate": {
+      const agent = await FlowAi.loadAgent(run.companyId, d.agentId);
+      const texto = await FlowAi.generate(run, agent, render(d.instructions, vars), Number(d.maxChars) || 600);
+      await run.update({ context: { ...(run.context || {}), ai: { ...(run.context?.ai || {}), [node.id]: { texto } } } });
+      if (d.send) {
+        const c = await conn();
+        const wamid = await sendText(run, contact, c, texto);
+        return { handles: ["next"], message: `IA escreveu e enviou: "${texto.slice(0, 120)}"`, data: { wamid } };
+      }
+      return { handles: ["next"], message: `IA escreveu: "${texto.slice(0, 160)}"` };
+    }
+
+    case "ai_extract": {
+      const agent = await FlowAi.loadAgent(run.companyId, d.agentId);
+      const fields: FlowAi.ExtractField[] = (Array.isArray(d.fields) ? d.fields : []).map((f: any) => ({
+        key: String(f.key),
+        label: f.label,
+        type: f.type,
+        description: f.description
+      }));
+      const text =
+        d.input === "custom"
+          ? render(d.text, vars)
+          : d.input === "reply"
+            ? String(vars.reply?.text || "")
+            : await FlowAi.conversationText(run, contact.id, 20);
+      const values = text.trim() ? await FlowAi.extract(run, agent, text, fields, render(d.instructions || "", vars)) : {};
+      await run.update({ context: { ...(run.context || {}), ai: { ...(run.context?.ai || {}), [node.id]: values } } });
+      // Grava no negócio do cliente (o deste fluxo ou o aberto mais recente)
+      const saved: string[] = [];
+      const targets = (Array.isArray(d.fields) ? d.fields : []).filter((f: any) => f.target && values[f.key] !== undefined);
+      if (targets.length) {
+        const dealId = await resolveDealId(run, contact);
+        if (dealId) {
+          const deal = await CrmDeal.findByPk(dealId);
+          if (deal) {
+            const patch: any = {};
+            const custom = { ...(deal.customFields || {}) };
+            targets.forEach((f: any) => {
+              const v = values[f.key];
+              if (f.target === "deal.value") patch.value = v;
+              else if (f.target === "deal.title") patch.title = String(v);
+              else if (String(f.target).startsWith("deal.field:")) custom[String(f.target).slice(11)] = v;
+              else return;
+              saved.push(f.key);
+            });
+            if (Object.keys(custom).length) patch.customFields = custom;
+            // eslint-disable-next-line global-require
+            const { updateDeal } = require("../CrmServices/DealService");
+            await updateDeal(run.companyId, 0, dealId, patch);
+            if (!run.dealId) await run.update({ dealId });
+          }
+        }
+      }
+      const found = Object.keys(values);
+      return {
+        handles: ["next"],
+        message: found.length
+          ? `IA extraiu: ${found.map(k => `${k}=${values[k]}`).join(", ").slice(0, 300)}${saved.length ? ` · gravado no negócio: ${saved.join(", ")}` : ""}`
+          : "IA não encontrou os dados no texto",
+        data: { fields: found, saved }
+      };
+    }
+
+    case "ai_agent": {
+      const agent = await FlowAi.loadAgent(run.companyId, d.agentId);
+      const c = await conn();
+      const { ticket } = await FindOrCreateTicketService(contact, c.id, run.companyId, { incrementUnread: false });
+      if (!run.ticketId) await run.update({ ticketId: ticket.id });
+      if (ticket.userId) {
+        // Já está com um atendente: não tira a conversa de um humano.
+        return { handles: ["transferred"], message: "A conversa já está com um atendente; seguiu por \"transferiu\"" };
+      }
+      if (ticket.status === "closed") await ticket.update({ status: "pending" });
+      await ticket.update({ useAgent: true });
+      let ms = durationMs(d.timeoutAmount, d.timeoutUnit);
+      if (run.isTest) ms = Math.min(ms, TEST_REPLY_CAP_MS);
+      const until = new Date(now.getTime() + ms);
+      await run.update({
+        context: {
+          ...(run.context || {}),
+          agentWait: { nodeId: node.id, agentId: agent.id, goal: render(d.goal, vars), ticketId: ticket.id }
+        }
+      });
+      return {
+        handles: [],
+        waitUntil: until,
+        message: `Conversa entregue ao agente "${agent.name}" até ${fmt(until)}`,
+        data: { kind: "agent", agentId: agent.id }
+      };
+    }
+
+    case "consult": {
+      const where: any = { companyId: run.companyId, contactId: contact.id, kind: String(d.kind || "") };
+      const days = Number(d.withinDays);
+      if (days > 0) where.occurredAt = { [Op.gte]: new Date(Date.now() - days * 24 * 3600 * 1000) };
+      const include: any[] = [{ model: IntegrationSource, attributes: ["key", "name"], ...(d.sourceKey ? { where: { key: String(d.sourceKey) } } : {}) }];
+      const rows = await ExternalRecord.findAll({
+        where,
+        include,
+        order: [["occurredAt", "DESC NULLS LAST"], ["updatedAt", "DESC"]],
+        limit: 200
+      });
+      const statuses = String(d.statuses || "")
+        .split(",")
+        .map(norm)
+        .filter(Boolean);
+      const toObj = (r: any) => {
+        const campos: Record<string, any> = {};
+        (r.fields || []).forEach((f: any) => {
+          campos[f.label] = f.value;
+        });
+        return {
+          ...(r.data || {}),
+          ...campos,
+          campos,
+          dados: r.data || {},
+          id: r.externalId,
+          tipo: r.kind,
+          fonte: r.source?.key,
+          titulo: r.title,
+          subtitulo: r.subtitle,
+          status: r.status,
+          valor: r.amount === null ? null : Number(r.amount),
+          data: r.occurredAt ? fmt(new Date(r.occurredAt)) : null,
+          link: r.url
+        };
+      };
+      const rules = Array.isArray(d.rules) ? d.rules.filter((x: any) => x && x.field) : [];
+      const matches = rows
+        .filter((r: any) => !statuses.length || statuses.includes(norm(r.status)))
+        .map(toObj)
+        .filter((o: any) => !rules.length || evalCondition(rules, d.match === "any" ? "any" : "all", { ...vars, event: o }));
+      const found = matches.length > 0;
+      const records = {
+        ...(run.context?.records || {}),
+        [node.id]: found ? { ...matches[0], quantidade: matches.length } : { quantidade: 0 }
+      };
+      await run.update({ context: { ...(run.context || {}), records } });
+      return {
+        handles: [found ? "found" : "not_found"],
+        message: found
+          ? `Encontrado: ${matches[0].titulo}${matches.length > 1 ? ` (+${matches.length - 1})` : ""}`
+          : "Nenhum registro encontrado",
+        data: { count: matches.length }
+      };
+    }
+
     case "http": {
       const headers: Record<string, string> = {};
       (Array.isArray(d.headers) ? d.headers : []).forEach((h: any) => {
@@ -633,17 +844,28 @@ export async function executeTask(taskId: number): Promise<void> {
   if (task.kind === "timeout") {
     await task.update({ status: "done" });
     if (run.waitingNodeId !== node.id) return; // já respondeu
-    await run.update({ waitingNodeId: null, status: "running" });
-    await log(run, node, "ok", "Prazo para responder terminou", { kind: "timeout", handles: ["timeout"] });
+    const wasAgent = run.context?.agentWait?.nodeId === node.id;
+    await run.update({
+      waitingNodeId: null,
+      status: "running",
+      ...(wasAgent ? { context: { ...(run.context || {}), agentWait: null } } : {})
+    });
+    await log(run, node, "ok", wasAgent ? "Prazo do agente de IA terminou sem conclusão" : "Prazo para responder terminou", {
+      kind: "timeout",
+      handles: ["timeout"]
+    });
     await scheduleTargets(run, graph, node, ["timeout"], new Date());
     await settleRun(run.id);
+    kick(run.id);
     return;
   }
 
   const flow = await Flow.findByPk(run.flowId);
 
   // Janela de envio (só mensagens ao cliente; teste ignora).
-  if (NODE_TYPES[node.type]?.customerMessage && !run.isTest) {
+  const isCustomerMessage =
+    NODE_TYPES[node.type]?.customerMessage || (node.type === "ai_generate" && !!node.data?.send);
+  if (isCustomerMessage && !run.isTest) {
     const allowed = nextAllowedTime(new Date(), flow?.sendWindow);
     if (allowed.getTime() - Date.now() > 1000) {
       await task.update({ status: "pending", runAt: allowed });
@@ -857,6 +1079,64 @@ export async function cancelRun(run: FlowRun, reason = "Cancelada"): Promise<voi
   await log(run, { id: "-", type: "run" }, "skipped", reason);
 }
 
+// ------------------------------------------------- agente de IA (fase 5)
+
+export interface FlowAgentSession {
+  runId: number;
+  nodeId: string;
+  agentId: number;
+  goal: string;
+}
+
+/** O ticket está entregue a um agente por um fluxo? (usado pelo agente) */
+export async function agentSessionFor(ticket: Ticket): Promise<FlowAgentSession | null> {
+  if (!ticket?.contactId) return null;
+  const runs = await FlowRun.findAll({
+    where: { companyId: ticket.companyId, contactId: ticket.contactId, status: "waiting", waitingNodeId: { [Op.ne]: null } },
+    order: [["updatedAt", "DESC"]],
+    limit: 10
+  });
+  const run = runs.find(r => r.context?.agentWait && r.context.agentWait.nodeId === r.waitingNodeId &&
+    Number(r.context.agentWait.ticketId) === Number(ticket.id));
+  if (!run) return null;
+  const w = run.context.agentWait;
+  return { runId: run.id, nodeId: w.nodeId, agentId: Number(w.agentId), goal: String(w.goal || "") };
+}
+
+/** O agente concluiu o objetivo ou transferiu: o fluxo segue pela saída. */
+export async function resumeAgentRun(
+  runId: number,
+  outcome: "goal" | "transferred",
+  summary?: string
+): Promise<boolean> {
+  const run = await FlowRun.findByPk(runId);
+  if (!run || run.status !== "waiting" || !run.context?.agentWait) return false;
+  const graph = await getRunGraph(run);
+  const node = nodeById(graph, run.context.agentWait.nodeId);
+  if (!node || run.waitingNodeId !== node.id) return false;
+  await FlowTask.update(
+    { status: "cancelled" },
+    { where: { runId: run.id, nodeId: node.id, kind: "timeout", status: "pending" } }
+  );
+  await run.update({
+    waitingNodeId: null,
+    status: "running",
+    context: {
+      ...(run.context || {}),
+      agentWait: null,
+      ai: { ...(run.context?.ai || {}), [node.id]: { resultado: outcome === "goal" ? "objetivo" : "transferiu", resumo: summary || "" } }
+    }
+  });
+  await log(run, node, "ok", outcome === "goal" ? `Agente concluiu o objetivo${summary ? `: ${summary.slice(0, 200)}` : ""}` : "Agente transferiu para atendimento humano", {
+    kind: "agent_result",
+    handles: [outcome]
+  });
+  await scheduleTargets(run, graph, node, [outcome], new Date());
+  await settleRun(run.id);
+  kick(run.id);
+  return true;
+}
+
 // ---------------------------------------------------------------- gatilhos
 
 async function activeFlows(companyId: number, triggerType: string): Promise<Flow[]> {
@@ -962,6 +1242,8 @@ export async function handleInboundMessage(message: Message): Promise<boolean> {
       const graph = await getRunGraph(run);
       const node = nodeById(graph, run.waitingNodeId);
       if (!node) continue;
+      // Conversa entregue a um agente de IA: a mensagem é dele, não do fluxo.
+      if (node.type === "ai_agent") continue;
       let handle = "reply";
       let option: string | null = null;
       if (node.type === "ask") {

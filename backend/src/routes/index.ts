@@ -44,6 +44,8 @@ import estoqueRoutes from "./estoqueRoutes";
 import ctwaRoutes from "./ctwaRoutes";
 import automationRoutes from "./automationRoutes";
 import metricsRoutes from "./metricsRoutes";
+import integrationRoutes from "./integrationRoutes";
+import contentRoutes from "./contentRoutes";
 import crmRoutes from "./crmRoutes";
 import flowRoutes from "./flowRoutes";
 
@@ -62,6 +64,8 @@ routes.use(estoqueRoutes);
 routes.use(ctwaRoutes);
 routes.use(automationRoutes);
 routes.use(metricsRoutes);
+routes.use(integrationRoutes);
+routes.use(contentRoutes);
 routes.use(crmRoutes);
 routes.use(flowRoutes);
 routes.use(contactRoutes);

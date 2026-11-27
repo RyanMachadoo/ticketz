@@ -15,6 +15,8 @@ import AutomationEnrollment from "../../models/AutomationEnrollment";
 import AutomationJourney from "../../models/AutomationJourney";
 import AutomationResponse from "../../models/AutomationResponse";
 import AutomationStep from "../../models/AutomationStep";
+import ExternalRecord from "../../models/ExternalRecord";
+import IntegrationSource from "../../models/IntegrationSource";
 import normalizePhone from "../../helpers/NormalizePhone";
 import { logger } from "../../utils/logger";
 
@@ -257,6 +259,24 @@ async function journeyItems(
 }
 
 /** Junta tudo o que aconteceu com o cliente, do mais recente para o mais antigo. */
+/** Registros dos sistemas (fase 4): O.S, vendas, cotas, locações... */
+async function recordItems(companyId: number, contactId: number): Promise<TimelineItem[]> {
+  const rows = await ExternalRecord.findAll({
+    where: { companyId, contactId, occurredAt: { [Op.ne]: null } },
+    include: [{ model: IntegrationSource, attributes: ["key", "name"] }],
+    order: [["occurredAt", "DESC"]],
+    limit: 100
+  });
+  return rows.map(r => ({
+    kind: "record",
+    at: r.occurredAt,
+    title: r.title,
+    detail: [r.source?.name, r.status, r.subtitle].filter(Boolean).join(" · ") || null,
+    color: "#5E35B1",
+    ref: { recordId: r.id, recordKind: r.kind, source: r.source?.key || null }
+  }));
+}
+
 export async function getContactTimeline(
   companyId: number,
   contactId: number
@@ -283,7 +303,8 @@ export async function getContactTimeline(
     safe("atendimentos", () => ticketItems(companyId, contactId)),
     safe("negócios", () => dealItems(companyId, contactId)),
     safe("campanhas", () => campaignItems(companyId, numbers)),
-    safe("jornadas", () => journeyItems(companyId, numbers))
+    safe("jornadas", () => journeyItems(companyId, numbers)),
+    safe("sistemas", () => recordItems(companyId, contactId))
   ]);
 
   const items = groups

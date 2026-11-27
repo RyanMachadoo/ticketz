@@ -43,6 +43,8 @@ import BorderColorIcon from "@material-ui/icons/BorderColor";
 import ViewColumnIcon from "@material-ui/icons/ViewColumn";
 import DeviceHubIcon from "@material-ui/icons/DeviceHub";
 import AssessmentIcon from "@material-ui/icons/Assessment";
+import StorageIcon from "@material-ui/icons/Storage";
+import DateRangeIcon from "@material-ui/icons/DateRange";
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { Can } from "../components/Can";
@@ -299,6 +301,11 @@ const MainListItems = props => {
                 icon={<AssessmentIcon />}
               />
               <ListItemLink
+                to="/contents"
+                primary={i18n.t("mainDrawer.listItems.contents")}
+                icon={<DateRangeIcon />}
+              />
+              <ListItemLink
                 to="/todolist"
                 primary={i18n.t("mainDrawer.listItems.tasks")}
                 icon={<BorderColorIcon />}
@@ -483,6 +490,11 @@ const MainListItems = props => {
               to="/integrations"
               primary={i18n.t("mainDrawer.listItems.integrations")}
               icon={<SettingsInputComponentIcon />}
+            />
+            <ListItemLink
+              to="/crm-sources"
+              primary={i18n.t("mainDrawer.listItems.crmSources")}
+              icon={<StorageIcon />}
             />
             <ListItemLink
               to="/wa-usage"

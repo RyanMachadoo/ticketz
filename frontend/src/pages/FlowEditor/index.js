@@ -176,13 +176,16 @@ const FlowEditorInner = () => {
         return;
       }
       const safe = p => p.then(r => r.data).catch(() => []);
-      const [pipelines, users, queues, tags, whatsapps] = await Promise.all([
-        safe(api.get("/crm/pipelines")),
-        safe(api.get("/users/list")),
-        safe(api.get("/queue")),
-        safe(api.get("/tags/list")),
-        safe(api.get("/whatsapp", { params: { session: 0 } }))
-      ]);
+      const [pipelines, users, queues, tags, whatsapps, sources, agents] =
+        await Promise.all([
+          safe(api.get("/crm/pipelines")),
+          safe(api.get("/users/list")),
+          safe(api.get("/queue")),
+          safe(api.get("/tags/list")),
+          safe(api.get("/whatsapp", { params: { session: 0 } })),
+          safe(api.get("/crm/sources")),
+          safe(api.get("/ai-agents"))
+        ]);
       if (active)
         setLists(l => ({
           ...l,
@@ -190,7 +193,9 @@ const FlowEditorInner = () => {
           users,
           queues,
           tags,
-          whatsapps: Array.isArray(whatsapps) ? whatsapps : []
+          whatsapps: Array.isArray(whatsapps) ? whatsapps : [],
+          sources: Array.isArray(sources) ? sources : [],
+          agents: Array.isArray(agents) ? agents : agents?.records || []
         }));
     })();
     return () => {

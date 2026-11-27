@@ -38,6 +38,8 @@ export interface AnthropicCallParams {
   messages: AnthropicMessage[];
   tools?: AnthropicTool[];
   workspaceId?: string;
+  // ex.: { type: "tool", name: "classificar" } — força a resposta estruturada
+  toolChoice?: any;
 }
 
 export interface AnthropicResponse {
@@ -58,7 +60,8 @@ export async function callMessages(
     system,
     messages,
     tools,
-    workspaceId
+    workspaceId,
+    toolChoice
   } = params;
 
   if (!apiKey) {
@@ -73,6 +76,7 @@ export async function callMessages(
   };
   if (system) body.system = system;
   if (tools && tools.length) body.tools = tools;
+  if (toolChoice && tools && tools.length) body.tool_choice = toolChoice;
 
   const headers: Record<string, string> = {
     "x-api-key": apiKey,

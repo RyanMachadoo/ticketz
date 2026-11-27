@@ -750,6 +750,500 @@ const NodeConfigPanel = ({ node, onChange, onDelete, lists, readOnly }) => {
             }))}
           />
         );
+      case "ai_classify":
+      case "ai_generate":
+      case "ai_extract":
+      case "ai_agent": {
+        const agents = lists.agents || [];
+        const agentPicker = (
+          <>
+            <Choice
+              label={t("aiAgent")}
+              value={d.agentId}
+              readOnly={readOnly}
+              onChange={v => set({ agentId: v })}
+              options={agents.map(a => ({
+                value: a.id,
+                label: `${a.name}${a.isActive === false ? ` (${t("aiInactive")})` : ""}`
+              }))}
+            />
+            {!agents.length && (
+              <Typography variant="caption" color="error" display="block">
+                {t("aiNoAgents")}
+              </Typography>
+            )}
+          </>
+        );
+        const inputPicker = withConversation => (
+          <>
+            <Choice
+              label={t("aiInput")}
+              value={d.input}
+              readOnly={readOnly}
+              onChange={v => set({ input: v })}
+              options={[
+                { value: "reply", label: t("aiInputReply") },
+                ...(withConversation
+                  ? [{ value: "conversation", label: t("aiInputConversation") }]
+                  : []),
+                { value: "custom", label: t("aiInputCustom") }
+              ]}
+            />
+            {d.input === "custom" && (
+              <Field
+                label={t("aiText")}
+                value={d.text}
+                readOnly={readOnly}
+                onChange={v => set({ text: v })}
+                multiline
+                minRows={2}
+              />
+            )}
+          </>
+        );
+        if (node.type === "ai_classify") {
+          return (
+            <>
+              {agentPicker}
+              {inputPicker(false)}
+              <Typography variant="subtitle2" style={{ marginTop: 8 }}>
+                {t("aiCategories")}
+              </Typography>
+              {(d.categories || []).map((c, i) => (
+                <Box
+                  key={`cat${i}`}
+                  style={{ display: "flex", gap: 4, alignItems: "flex-start" }}
+                >
+                  <Box style={{ flex: 1 }}>
+                    <Field
+                      label={`${t("aiCategory")} ${i + 1}`}
+                      value={c.label}
+                      readOnly={readOnly}
+                      onChange={v =>
+                        set({
+                          categories: d.categories.map((x, j) =>
+                            j === i ? { ...x, label: v } : x
+                          )
+                        })
+                      }
+                    />
+                    <Field
+                      label={t("aiCategoryDescription")}
+                      value={c.description}
+                      readOnly={readOnly}
+                      onChange={v =>
+                        set({
+                          categories: d.categories.map((x, j) =>
+                            j === i ? { ...x, description: v } : x
+                          )
+                        })
+                      }
+                    />
+                  </Box>
+                  {!readOnly && (d.categories || []).length > 2 && (
+                    <IconButton
+                      size="small"
+                      style={{ marginTop: 12 }}
+                      onClick={() =>
+                        set({
+                          categories: d.categories.filter((_, j) => j !== i)
+                        })
+                      }
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                </Box>
+              ))}
+              {!readOnly && (d.categories || []).length < 8 && (
+                <Button
+                  size="small"
+                  color="primary"
+                  startIcon={<AddIcon />}
+                  onClick={() =>
+                    set({
+                      categories: [
+                        ...(d.categories || []),
+                        { label: "", description: "" }
+                      ]
+                    })
+                  }
+                >
+                  {t("aiAddCategory")}
+                </Button>
+              )}
+              <Field
+                label={t("aiInstructions")}
+                value={d.instructions}
+                readOnly={readOnly}
+                onChange={v => set({ instructions: v })}
+                multiline
+                minRows={2}
+              />
+              <Typography variant="caption" color="textSecondary">
+                {t("aiClassifyHint").replace(/ID/g, node.id)}
+              </Typography>
+            </>
+          );
+        }
+        if (node.type === "ai_generate") {
+          return (
+            <>
+              {agentPicker}
+              <Field
+                label={t("aiInstructions")}
+                value={d.instructions}
+                readOnly={readOnly}
+                onChange={v => set({ instructions: v })}
+                multiline
+                minRows={4}
+                placeholder={t("aiGeneratePlaceholder")}
+              />
+              <Field
+                label={t("aiMaxChars")}
+                type="number"
+                value={d.maxChars}
+                readOnly={readOnly}
+                inputProps={{ min: 80, max: 2000 }}
+                onChange={v => set({ maxChars: Number(v) || 600 })}
+              />
+              <Choice
+                label={t("aiGenerateSend")}
+                value={d.send ? "send" : "var"}
+                readOnly={readOnly}
+                onChange={v => set({ send: v === "send" })}
+                options={[
+                  { value: "var", label: t("aiGenerateVar") },
+                  { value: "send", label: t("aiGenerateSendNow") }
+                ]}
+              />
+              {d.send && (
+                <Typography
+                  variant="caption"
+                  style={{ color: "#EF6C00" }}
+                  display="block"
+                >
+                  {t("textWindowWarning")}
+                </Typography>
+              )}
+              <Typography variant="caption" color="textSecondary">
+                {t("aiGenerateHint").replace(/ID/g, node.id)}
+              </Typography>
+            </>
+          );
+        }
+        if (node.type === "ai_extract") {
+          const targetOptions = [
+            { value: "", label: t("aiTargetNone") },
+            { value: "deal.title", label: t("aiTargetTitle") },
+            { value: "deal.value", label: t("aiTargetValue") },
+            ...(lists.pipelines || []).flatMap(p =>
+              (p.customFields || []).map(f => ({
+                value: `deal.field:${f.key}`,
+                label: `${t("aiTargetField")}: ${f.label} (${p.name})`
+              }))
+            )
+          ].filter(
+            (o, i, arr) => arr.findIndex(x => x.value === o.value) === i
+          );
+          return (
+            <>
+              {agentPicker}
+              {inputPicker(true)}
+              <Typography variant="subtitle2" style={{ marginTop: 8 }}>
+                {t("aiFields")}
+              </Typography>
+              {(d.fields || []).map((f, i) => (
+                <Box
+                  key={`f${i}`}
+                  style={{
+                    border: "1px solid #ECEFF1",
+                    borderRadius: 4,
+                    padding: 6,
+                    marginTop: 6
+                  }}
+                >
+                  <Field
+                    label={t("aiFieldKey")}
+                    value={f.key}
+                    readOnly={readOnly}
+                    onChange={v =>
+                      set({
+                        fields: d.fields.map((x, j) =>
+                          j === i
+                            ? {
+                                ...x,
+                                key: v
+                                  .normalize("NFD")
+                                  .replace(/[\u0300-\u036f]/g, "")
+                                  .replace(/[^a-zA-Z0-9_]/g, "_")
+                              }
+                            : x
+                        )
+                      })
+                    }
+                  />
+                  <Choice
+                    label={t("aiFieldType")}
+                    value={f.type || "text"}
+                    readOnly={readOnly}
+                    onChange={v =>
+                      set({
+                        fields: d.fields.map((x, j) =>
+                          j === i ? { ...x, type: v } : x
+                        )
+                      })
+                    }
+                    options={["text", "number", "boolean"].map(o => ({
+                      value: o,
+                      label: t(`aiType_${o}`)
+                    }))}
+                  />
+                  <Field
+                    label={t("aiFieldDescription")}
+                    value={f.description}
+                    readOnly={readOnly}
+                    onChange={v =>
+                      set({
+                        fields: d.fields.map((x, j) =>
+                          j === i ? { ...x, description: v } : x
+                        )
+                      })
+                    }
+                  />
+                  <Choice
+                    label={t("aiFieldTarget")}
+                    value={f.target || ""}
+                    readOnly={readOnly}
+                    onChange={v =>
+                      set({
+                        fields: d.fields.map((x, j) =>
+                          j === i ? { ...x, target: v } : x
+                        )
+                      })
+                    }
+                    options={targetOptions}
+                  />
+                  {!readOnly && (d.fields || []).length > 1 && (
+                    <Button
+                      size="small"
+                      onClick={() =>
+                        set({ fields: d.fields.filter((_, j) => j !== i) })
+                      }
+                    >
+                      {t("aiRemoveField")}
+                    </Button>
+                  )}
+                </Box>
+              ))}
+              {!readOnly && (d.fields || []).length < 15 && (
+                <Button
+                  size="small"
+                  color="primary"
+                  startIcon={<AddIcon />}
+                  onClick={() =>
+                    set({
+                      fields: [
+                        ...(d.fields || []),
+                        { key: "", type: "text", description: "", target: "" }
+                      ]
+                    })
+                  }
+                >
+                  {t("aiAddField")}
+                </Button>
+              )}
+              <Field
+                label={t("aiInstructions")}
+                value={d.instructions}
+                readOnly={readOnly}
+                onChange={v => set({ instructions: v })}
+                multiline
+                minRows={2}
+              />
+              <Typography variant="caption" color="textSecondary">
+                {t("aiExtractHint").replace(/ID/g, node.id)}
+              </Typography>
+            </>
+          );
+        }
+        return (
+          <>
+            {agentPicker}
+            <Field
+              label={t("aiGoal")}
+              value={d.goal}
+              readOnly={readOnly}
+              onChange={v => set({ goal: v })}
+              multiline
+              minRows={3}
+              placeholder={t("aiGoalPlaceholder")}
+            />
+            <Duration
+              label={t("aiAgentTimeout")}
+              amount={d.timeoutAmount}
+              unit={d.timeoutUnit}
+              readOnly={readOnly}
+              onAmount={v => set({ timeoutAmount: v })}
+              onUnit={v => set({ timeoutUnit: v })}
+            />
+            <Typography variant="caption" color="textSecondary">
+              {t("aiAgentHint").replace(/ID/g, node.id)}
+            </Typography>
+          </>
+        );
+      }
+      case "consult":
+        return (
+          <>
+            <Choice
+              label={t("consultSource")}
+              value={d.sourceKey}
+              readOnly={readOnly}
+              allowEmpty
+              emptyLabel={t("anySource")}
+              onChange={v => set({ sourceKey: v })}
+              options={(lists.sources || []).map(s => ({
+                value: s.key,
+                label: s.name
+              }))}
+            />
+            <Field
+              label={t("consultKind")}
+              value={d.kind}
+              readOnly={readOnly}
+              onChange={v =>
+                set({
+                  kind: v
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[^a-z0-9_]/g, "")
+                })
+              }
+              helperText={t("consultKindHint")}
+            />
+            <Box style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+              {["veiculo", "venda", "os", "cota", "locacao"].map(k => (
+                <Button
+                  key={k}
+                  size="small"
+                  variant={d.kind === k ? "contained" : "outlined"}
+                  color="primary"
+                  disabled={readOnly}
+                  onClick={() => set({ kind: k })}
+                  style={{ minWidth: 0, padding: "0 8px" }}
+                >
+                  {i18n.t(`crmRecords.kinds.${k}`)}
+                </Button>
+              ))}
+            </Box>
+            <Field
+              label={t("consultStatuses")}
+              value={d.statuses}
+              readOnly={readOnly}
+              onChange={v => set({ statuses: v })}
+              helperText={t("consultStatusesHint")}
+            />
+            <Field
+              label={t("consultDays")}
+              type="number"
+              value={d.withinDays}
+              readOnly={readOnly}
+              inputProps={{ min: 1 }}
+              onChange={v => set({ withinDays: v === "" ? "" : Number(v) })}
+              helperText={t("consultDaysHint")}
+            />
+            <Typography variant="subtitle2" style={{ marginTop: 8 }}>
+              {t("consultRules")}
+            </Typography>
+            {(d.rules || []).map((r, i) => (
+              <Box
+                key={`cr${i}`}
+                style={{
+                  border: "1px solid #ECEFF1",
+                  borderRadius: 4,
+                  padding: 6,
+                  marginTop: 6
+                }}
+              >
+                <Field
+                  label={t("ruleField")}
+                  value={r.field}
+                  readOnly={readOnly}
+                  onChange={v =>
+                    set({
+                      rules: d.rules.map((x, j) =>
+                        j === i ? { ...x, field: v.replace(/[{}]/g, "") } : x
+                      )
+                    })
+                  }
+                  helperText={t("consultRuleFieldHint")}
+                />
+                <Choice
+                  label={t("ruleOp")}
+                  value={r.op}
+                  readOnly={readOnly}
+                  onChange={v =>
+                    set({
+                      rules: d.rules.map((x, j) =>
+                        j === i ? { ...x, op: v } : x
+                      )
+                    })
+                  }
+                  options={OPS.map(o => ({
+                    value: o,
+                    label: i18n.t(`flows.ops.${o}`)
+                  }))}
+                />
+                {!["exists", "not_exists"].includes(r.op) && (
+                  <Field
+                    label={t("ruleValue")}
+                    value={r.value}
+                    readOnly={readOnly}
+                    onChange={v =>
+                      set({
+                        rules: d.rules.map((x, j) =>
+                          j === i ? { ...x, value: v } : x
+                        )
+                      })
+                    }
+                  />
+                )}
+                {!readOnly && (
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      set({ rules: d.rules.filter((_, j) => j !== i) })
+                    }
+                  >
+                    {t("removeRule")}
+                  </Button>
+                )}
+              </Box>
+            ))}
+            {!readOnly && (
+              <Button
+                size="small"
+                color="primary"
+                startIcon={<AddIcon />}
+                onClick={() =>
+                  set({
+                    rules: [
+                      ...(d.rules || []),
+                      { field: "", op: "equals", value: "" }
+                    ]
+                  })
+                }
+              >
+                {t("addRule")}
+              </Button>
+            )}
+            <Typography variant="caption" color="textSecondary" display="block">
+              {t("consultHint").replace("ID", node.id)}
+            </Typography>
+          </>
+        );
       case "tag":
         return (
           <Choice

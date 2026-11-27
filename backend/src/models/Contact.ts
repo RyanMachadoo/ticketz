@@ -43,6 +43,10 @@ class Contact extends Model {
   @Column
   email: string;
 
+  // CPF/CNPJ (só dígitos). Casa o cliente com os sistemas (Bravos, Newcon...)
+  @Column
+  document: string;
+
   @Default("")
   @Column
   profilePicUrl: string;

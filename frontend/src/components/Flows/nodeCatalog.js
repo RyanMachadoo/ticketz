@@ -15,6 +15,11 @@ import AddBoxIcon from "@material-ui/icons/AddBox";
 import TrendingFlatIcon from "@material-ui/icons/TrendingFlat";
 import PersonAddIcon from "@material-ui/icons/PersonAdd";
 import LocalOfferIcon from "@material-ui/icons/LocalOffer";
+import FindInPageIcon from "@material-ui/icons/FindInPage";
+import StyleIcon from "@material-ui/icons/Style";
+import CreateIcon from "@material-ui/icons/Create";
+import AssignmentTurnedInIcon from "@material-ui/icons/AssignmentTurnedIn";
+import AndroidIcon from "@material-ui/icons/Android";
 import HttpIcon from "@material-ui/icons/Http";
 import PublicIcon from "@material-ui/icons/Public";
 import { i18n } from "../../translate/i18n";
@@ -28,7 +33,8 @@ export const CATEGORIES = [
   { key: "logic", color: "#455A64" },
   { key: "whatsapp", color: "#2E7D32" },
   { key: "crm", color: "#1565C0" },
-  { key: "integration", color: "#EF6C00" }
+  { key: "integration", color: "#EF6C00" },
+  { key: "ai", color: "#AD1457" }
 ];
 
 export const NODE_DEFS = {
@@ -152,6 +158,19 @@ export const NODE_DEFS = {
     outputs: ["next", "fail"],
     defaults: { tagId: "" }
   },
+  consult: {
+    category: "crm",
+    icon: FindInPageIcon,
+    outputs: ["found", "not_found"],
+    defaults: {
+      sourceKey: "",
+      kind: "os",
+      statuses: "",
+      withinDays: "",
+      match: "all",
+      rules: []
+    }
+  },
   http: {
     category: "integration",
     icon: HttpIcon,
@@ -163,6 +182,47 @@ export const NODE_DEFS = {
     icon: PublicIcon,
     outputs: ["next"],
     defaults: { event: "" }
+  },
+  ai_classify: {
+    category: "ai",
+    icon: StyleIcon,
+    outputs: [],
+    defaults: {
+      agentId: "",
+      input: "reply",
+      text: "",
+      instructions: "",
+      categories: [
+        { label: "Interessado", description: "" },
+        { label: "Sem interesse", description: "" }
+      ]
+    }
+  },
+  ai_generate: {
+    category: "ai",
+    icon: CreateIcon,
+    outputs: ["next", "fail"],
+    defaults: { agentId: "", instructions: "", maxChars: 600, send: false }
+  },
+  ai_extract: {
+    category: "ai",
+    icon: AssignmentTurnedInIcon,
+    outputs: ["next", "fail"],
+    defaults: {
+      agentId: "",
+      input: "conversation",
+      text: "",
+      instructions: "",
+      fields: [
+        { key: "modelo_interesse", type: "text", description: "", target: "" }
+      ]
+    }
+  },
+  ai_agent: {
+    category: "ai",
+    icon: AndroidIcon,
+    outputs: ["goal", "transferred", "timeout"],
+    defaults: { agentId: "", goal: "", timeoutAmount: 1, timeoutUnit: "days" }
   }
 };
 
@@ -173,6 +233,12 @@ export const nodeLabel = type => i18n.t(`flows.nodes.${type}.title`);
 
 /** Saídas de um bloco (a pergunta: uma por opção + outra resposta + prazo). */
 export const outputsOf = node => {
+  if (node.type === "ai_classify") {
+    const cats = Array.isArray(node.data?.categories)
+      ? node.data.categories
+      : [];
+    return [...cats.map((_, i) => `cat_${i}`), "other", "fail"];
+  }
   if (node.type === "ask") {
     const buttons = Array.isArray(node.data?.buttons) ? node.data.buttons : [];
     return [...buttons.map((_, i) => `opt_${i}`), "other", "timeout"];
@@ -181,6 +247,10 @@ export const outputsOf = node => {
 };
 
 export const outputLabel = (node, handle) => {
+  if (handle.startsWith("cat_")) {
+    const i = Number(handle.slice(4));
+    return node.data?.categories?.[i]?.label || `${i + 1}`;
+  }
   if (handle.startsWith("opt_")) {
     const i = Number(handle.slice(4));
     return node.data?.buttons?.[i] || `${i + 1}`;
@@ -263,6 +333,26 @@ export const nodeSummary = (node, ctx = {}) => {
         (ctx.users || []).find(u => u.id === Number(d.userId))?.name ||
         i18n.t("flows.summary.configure")
       );
+    case "consult": {
+      const kindKey = `crmRecords.kinds.${d.kind}`;
+      const kind = i18n.t(kindKey) === kindKey ? d.kind : i18n.t(kindKey);
+      const source = d.sourceKey
+        ? (ctx.sources || []).find(s => s.key === d.sourceKey)?.name ||
+          d.sourceKey
+        : null;
+      return (
+        [
+          kind,
+          source,
+          d.statuses ? `"${d.statuses}"` : null,
+          Number(d.withinDays) > 0
+            ? `${d.withinDays} ${i18n.t("flows.units.days")}`
+            : null
+        ]
+          .filter(Boolean)
+          .join(" · ") || i18n.t("flows.summary.configure")
+      );
+    }
     case "tag":
       return (
         (ctx.tags || []).find(t => t.id === Number(d.tagId))?.name ||
@@ -274,6 +364,30 @@ export const nodeSummary = (node, ctx = {}) => {
         : i18n.t("flows.summary.configure");
     case "webhook":
       return `flow.${d.event || "custom"}`;
+    case "ai_classify":
+    case "ai_generate":
+    case "ai_extract":
+    case "ai_agent": {
+      const agent = (ctx.agents || []).find(a => a.id === Number(d.agentId));
+      const what =
+        node.type === "ai_classify"
+          ? (d.categories || [])
+              .map(c => c.label)
+              .filter(Boolean)
+              .join(" / ")
+          : node.type === "ai_generate"
+            ? String(d.instructions || "").slice(0, 60)
+            : node.type === "ai_extract"
+              ? (d.fields || [])
+                  .map(f => f.key)
+                  .filter(Boolean)
+                  .join(", ")
+              : String(d.goal || "").slice(0, 60);
+      return (
+        [agent?.name, what].filter(Boolean).join(" · ") ||
+        i18n.t("flows.summary.configure")
+      );
+    }
     default:
       return "";
   }
@@ -291,7 +405,9 @@ export const VARIABLES = [
   "{negocio.valor}",
   "{negocio.etapa}",
   "{evento.CAMPO}",
-  "{api.ID_DO_BLOCO.campo}"
+  "{api.ID_DO_BLOCO.campo}",
+  "{sistema.ID_DO_BLOCO.campo}",
+  "{ia.ID_DO_BLOCO.campo}"
 ];
 
 let seq = 0;
