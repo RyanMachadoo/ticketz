@@ -42,8 +42,10 @@ const useStyles = makeStyles(theme => ({
   },
 
   tabsHeader: {
-    flex: "none"
-    // backgroundColor: "#eee",
+    flex: "none",
+    borderBottom: `1px solid ${theme.palette.divider}`,
+    "& .MuiTab-labelIcon": { minHeight: 58, paddingTop: 6 },
+    "& .MuiTab-wrapper > *:first-child": { marginBottom: 2 }
   },
 
   settingsIcon: {
@@ -66,17 +68,24 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    // background: "#fafafa",
-    padding: theme.spacing(1)
+    gap: theme.spacing(1),
+    padding: theme.spacing(1.25, 1.5),
+    borderBottom: `1px solid ${theme.palette.divider}`
   },
 
   serachInputWrapper: {
     flex: 1,
-    // background: "#fff",
     display: "flex",
-    borderRadius: 40,
+    borderRadius: 10,
     padding: 4,
-    marginRight: theme.spacing(1)
+    marginRight: theme.spacing(1),
+    backgroundColor: theme.palette.action.hover,
+    border: `1px solid ${theme.palette.divider}`,
+    transition: "box-shadow 150ms, border-color 150ms",
+    "&:focus-within": {
+      borderColor: theme.palette.primary.main,
+      boxShadow: `0 0 0 3px ${theme.palette.primarySoft}`
+    }
   },
 
   searchIcon: {

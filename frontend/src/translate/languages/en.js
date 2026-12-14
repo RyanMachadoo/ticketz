@@ -78,6 +78,11 @@ const messages = {
         }
       },
       login: {
+        welcome: "Welcome back",
+        subtitle: "Sign in with your email and password to access the dashboard.",
+        tagline: "Customer service, CRM and automation in one place.",
+        description: "All of your company's conversations on a single screen, with queues, teams and AI working together.",
+        features: ["Official WhatsApp and QR Code", "Sales pipelines and automations", "AI agents in customer service"],
         title: "Login",
         form: {
           email: "Email",
@@ -140,6 +145,9 @@ const messages = {
         token: "Token"
       },
       dashboard: {
+        subtitle: "Overview of your team's customer service",
+        now: "Right now",
+        inPeriod: "In the period",
         usersOnline: "Users online",
         ticketsWaiting: "Tickets waiting",
         ticketsOpen: "Open tickets",
@@ -1590,6 +1598,12 @@ const messages = {
           rodizioAgent: "Seller round-robin agent",
           rodizioAgentAuto: "Automatic (first agent with sellers)",
           defaultAgent: "Default AI agent for this connection",
+          defaultQueue: "Default queue",
+          defaultQueueNone: "None",
+          defaultQueueHelper:
+            "Conversations that arrive without a queue go to this queue, so users linked to it can see them. On save, open/pending conversations without a queue on this connection also move to it.",
+          defaultQueueMenuHelper:
+            "This connection has a queue menu: the menu decides the queue and the default queue is not used. To use it, remove the queues from the menu.",
           defaultAgentNone: "None (queue only)",
           defaultAgentHelper:
             "Acts on first contact and tickets with no AI queue (and no human agent). Lets you have one agent per connection, besides the per-queue agent.",
@@ -1922,6 +1936,7 @@ const messages = {
           tasks: "Tasks"
         },
         appBar: {
+          impersonated: "Signed in as another company",
           i18n: {
             language: "English",
             language_short: "EN"
@@ -2750,6 +2765,7 @@ const messages = {
         ERR_SOURCE_NAME_REQUIRED: "Enter the source name.",
         ERR_SOURCE_KEY_IN_USE: "A source with this key already exists.",
         ERR_SOURCE_ACTIVE: "Disable the source before deleting it.",
+        ERR_DEFAULT_QUEUE_NOT_FOUND: "Default queue not found.",
         ERR_CONTENT_NOT_FOUND: "Content not found.",
         ERR_CONTENT_NAME_REQUIRED: "Enter the content name.",
         ERR_CONTENT_CATEGORY_NOT_FOUND: "Category not found.",

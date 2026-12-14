@@ -4,7 +4,7 @@ import * as EvoHubWebhookController from "../controllers/EvoHubWebhookController
 const evoHubRoutes = Router();
 
 /**
- * Endpoints PÚBLICOS (a Meta/EvoHub chamam sem o auth do ticketz).
+ * Endpoints PÚBLICOS (a Meta/EvoHub chamam sem o auth do sistema).
  * A "segurança" aqui é o verify token + o :whatsappId na URL + (se houver)
  * validação de assinatura. NÃO colocar isModAuth/tokenAuth nessas rotas.
  *

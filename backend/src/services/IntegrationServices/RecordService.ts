@@ -8,7 +8,7 @@ import { logger } from "../../utils/logger";
 import { normalizeDocument, onlyDigits } from "./document";
 
 /**
- * Registros dos sistemas (fase 4). O API interno do Ryan ENVIA; o ticketz
+ * Registros dos sistemas (fase 4). O API interno do Ryan ENVIA; o sistema
  * guarda, mostra na visão 360 do contato, usa no bloco "Consultar sistema" e,
  * quando o registro traz "evento", dispara os fluxos (validado 27/11/2026).
  */

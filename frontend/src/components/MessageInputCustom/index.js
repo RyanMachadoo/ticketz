@@ -56,6 +56,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSignature } from "@fortawesome/free-solid-svg-icons";
 import { isMobile } from "../../helpers/isMobile";
 import { SocketContext } from "../../context/Socket/SocketContext";
+import { isContactsCard } from "../../helpers/contactsCard";
 
 const Mp3Recorder = new MicRecorder({ bitRate: 128 });
 
@@ -64,24 +65,32 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    borderTop: "1px solid rgba(0, 0, 0, 0.12)"
+    borderTop: `1px solid ${theme.palette.divider}`,
+    backgroundColor: theme.palette.background.paper
   },
 
   newMessageBox: {
     width: "100%",
     display: "flex",
-    padding: "7px",
+    padding: "10px 12px",
+    gap: 4,
     alignItems: "center"
   },
 
   messageInputWrapper: {
     padding: 6,
     marginRight: 7,
-    //background: "#fff",
-    border: "1px solid #ccc",
+    backgroundColor: theme.palette.inputdigita,
+    border: `1px solid ${theme.palette.divider}`,
     display: "flex",
-    borderRadius: 20,
-    flex: 1
+    borderRadius: 14,
+    flex: 1,
+    transition: "border-color 150ms, box-shadow 150ms, background-color 150ms",
+    "&:focus-within": {
+      borderColor: theme.palette.primary.main,
+      backgroundColor: theme.palette.background.paper,
+      boxShadow: `0 0 0 3px ${theme.palette.primarySoft}`
+    }
   },
 
   messageInput: {
@@ -91,11 +100,11 @@ const useStyles = makeStyles(theme => ({
   },
 
   cameraIcon: {
-    color: "grey"
+    color: theme.palette.text.secondary
   },
 
   sendMessageIcons: {
-    color: "grey"
+    color: theme.palette.text.secondary
   },
 
   uploadInput: {
@@ -1105,7 +1114,7 @@ const MessageInputCustom = props => {
                 {i18n.t("messagesInput.replying")} {message.contact?.name}
               </span>
               <WhatsMarked>
-                {message.body.startsWith('{"ticketzvCard":')
+                {isContactsCard(message.body)
                   ? "🪪"
                   : message.body}
               </WhatsMarked>

@@ -9,7 +9,8 @@ export const version = async (
   const appName = await GetPublicSettingService({ key: "appName" });
 
   const data = {
-    name: appName || "Ticketz - Chat Based Ticket System",
+    name: appName || "Central de Atendimento",
+    sourceCodeUrl: process.env.SOURCE_CODE_URL || null,
     ...GitInfo
   };
 

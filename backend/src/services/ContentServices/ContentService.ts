@@ -7,7 +7,9 @@ import ContentDelivery from "../../models/ContentDelivery";
 import ContactOptOut from "../../models/ContactOptOut";
 import Contact from "../../models/Contact";
 import Whatsapp from "../../models/Whatsapp";
-import { SendMessage } from "../../helpers/SendMessage";
+import Ticket from "../../models/Ticket";
+import FindOrCreateTicketService from "../TicketServices/FindOrCreateTicketService";
+import SendWhatsAppMessage from "../WbotServices/SendWhatsAppMessage";
 import { logger } from "../../utils/logger";
 import { render, nextAllowedTime, FlowVars } from "../FlowServices/flowRuntime";
 import { audienceContactIds, hasFilter, previewAudience, sanitizeAudience } from "./AudienceService";
@@ -168,7 +170,14 @@ async function sendOne(content: Content, contact: Contact): Promise<string | nul
     return res.wamid;
   }
   if (conn.channel === "whatsapp_oficial") throw Object.assign(new Error("texto livre exige conexão comum"), { response: { status: 400 } });
-  const sent = await SendMessage(conn, { number: onlyDigits(contact.number), body: render(content.text, vars) } as any);
+  // Pela conversa (como os fluxos): a mensagem fica no histórico do contato e
+  // o entregue/lido do WhatsApp é registrado (relatórios de entrega).
+  const { ticket, justCreated } = await FindOrCreateTicketService(contact, conn.id, content.companyId, {
+    incrementUnread: false
+  });
+  const full = await Ticket.findByPk(ticket.id, { include: ["contact", "whatsapp"] });
+  const sent: any = await SendWhatsAppMessage({ body: render(content.text, vars), ticket: full || ticket });
+  if (justCreated) await ticket.update({ status: "closed", unreadMessages: 0 });
   return sent?.key?.id || null;
 }
 

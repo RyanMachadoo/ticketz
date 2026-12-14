@@ -5,6 +5,7 @@ import AppError from "../../errors/AppError";
 import Whatsapp from "../../models/Whatsapp";
 import ShowWhatsAppService from "./ShowWhatsAppService";
 import AssociateWhatsappQueue from "./AssociateWhatsappQueue";
+import { backfillDefaultQueue, cleanDefaultQueueId } from "../TicketServices/DefaultQueue";
 
 export interface WhatsappData {
   name?: string;
@@ -34,6 +35,7 @@ export interface WhatsappData {
   sellers?: any[];
   notifyWhatsappId?: number | null;
   qualityNumber?: string;
+  defaultQueueId?: number | string | null;
 }
 
 const onlyDigits = (s: string): string => String(s || "").replace(/\D/g, "");
@@ -98,7 +100,8 @@ const UpdateWhatsAppService = async ({
     rodizioAgentId,
     sellers,
     notifyWhatsappId,
-    qualityNumber
+    qualityNumber,
+    defaultQueueId
   } = whatsappData;
 
   try {
@@ -164,11 +167,22 @@ const UpdateWhatsAppService = async ({
       : {}),
     ...(qualityNumber !== undefined
       ? { qualityNumber: qualityNumber ? onlyDigits(qualityNumber) : null }
+      : {}),
+    // Fila padrão: conversas sem fila desta conexão entram nela.
+    ...(defaultQueueId !== undefined
+      ? { defaultQueueId: await cleanDefaultQueueId(companyId, defaultQueueId) }
       : {})
   });
 
   if (queueIds) {
     await AssociateWhatsappQueue(whatsapp, queueIds);
+  }
+
+  // Conversas abertas/aguardando que hoje estão sem fila (só o admin via)
+  // passam para a fila padrão.
+  if (defaultQueueId !== undefined && whatsapp.defaultQueueId) {
+    await whatsapp.reload({ include: ["queues"] });
+    await backfillDefaultQueue(whatsapp);
   }
 
   return { whatsapp, oldDefaultWhatsapp };

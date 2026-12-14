@@ -103,12 +103,18 @@ const ListTicketsService = async ({
     }
   ];
 
-  let whereCondition: Filterable["where"] = {
-    [Op.and]: andedOrs,
-    queueId: {
-      [Op.or]: user.profile === "admin" ? [queueIds, null] : [queueIds]
-    }
-  };
+  // Não-admin: conversas das filas dele OU atribuídas a ele (mesmo sem fila
+  // ou de outra fila — antes sumiam da lista do próprio atendente).
+  let whereCondition: Filterable["where"] =
+    user.profile === "admin"
+      ? {
+          [Op.and]: andedOrs,
+          queueId: { [Op.or]: [queueIds, null] }
+        }
+      : {
+          [Op.and]: andedOrs,
+          [Op.or]: [{ queueId: { [Op.in]: queueIds || [] } }, { userId }]
+        };
 
   if (groupsTab) {
     whereCondition.isGroup = groups === "true";

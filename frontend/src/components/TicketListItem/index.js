@@ -23,6 +23,7 @@ import WhatsMarked from "react-whatsmarked";
 import { Tooltip } from "@material-ui/core";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import toastError from "../../errors/toastError";
+import { isContactsCard } from "../../helpers/contactsCard";
 
 const useStyles = makeStyles(theme => ({
   ticket: {
@@ -214,7 +215,7 @@ const TicketListItem = ({ ticket, groupActionButtons }) => {
               >
                 {ticket.lastMessage ? (
                   <WhatsMarked oneline>
-                    {ticket.lastMessage.startsWith('{"ticketzvCard"')
+                    {isContactsCard(ticket.lastMessage)
                       ? "🪪"
                       : ticket.lastMessage.split("\n")[0]}
                   </WhatsMarked>

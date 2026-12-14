@@ -12,6 +12,7 @@ import Queue from "../../models/Queue";
 import { incrementCounter } from "../CounterServices/IncrementCounter";
 import AppError from "../../errors/AppError";
 import { dispatchWebhookEvent } from "../WebhookServices/DispatchWebhook";
+import { defaultQueueFor } from "./DefaultQueue";
 
 const createTicketMutex = new Mutex();
 
@@ -140,6 +141,15 @@ const internalFindOrCreateTicketService = async (
 
     if (findOnly && !ticket) {
       return { ticket: null, justCreated: false };
+    }
+
+    // Fila padrão da conexão: conversa nova (ou reaberta) sem fila entra nela,
+    // para os usuários vinculados à fila enxergarem.
+    if (!ticket && !queueId) {
+      queueId = await defaultQueueFor(whatsappId);
+    } else if (ticket && !ticket.queueId && ticket.status === "pending" && !ticket.userId) {
+      const fallback = await defaultQueueFor(whatsappId);
+      if (fallback) await ticket.update({ queueId: fallback });
     }
 
     if (!ticket) {

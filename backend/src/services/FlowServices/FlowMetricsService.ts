@@ -34,7 +34,7 @@ interface Delivery {
 }
 const emptyDelivery = (): Delivery => ({ sent: 0, delivered: 0, read: 0, failed: 0, unknown: 0 });
 
-/** ack do ticketz: 0 falhou (oficial) | 1 enviada | 2 entregue | 3 lida. */
+/** ack do sistema: 0 falhou (oficial) | 1 enviada | 2 entregue | 3 lida. */
 function addAck(d: Delivery, ack: number | undefined): void {
   if (ack === undefined || ack === null) d.unknown += 1;
   else if (ack >= 3) d.read += 1;

@@ -22,6 +22,7 @@ import { AuthContext } from "../../context/Auth/AuthContext";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import Favicon from "react-favicon";
 import useSettings from "../../hooks/useSettings";
+import { isContactsCard } from "../../helpers/contactsCard";
 
 const defaultLogoFavicon = "/vector/favicon.svg";
 
@@ -222,7 +223,7 @@ const NotificationsPopOver = props => {
   const handleNotifications = data => {
     const { message, contact, ticket } = data;
 
-    const body = message.body.startsWith('{"ticketzvCard"')
+    const body = isContactsCard(message.body)
       ? "🪪"
       : message.body;
 

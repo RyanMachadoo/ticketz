@@ -218,10 +218,10 @@ export const dispatchWebhookEvent = async (
         try {
           const headers: Record<string, string> = {
             "Content-Type": "application/json",
-            "X-Ticketz-Event": String(event)
+            "X-Webhook-Event": String(event)
           };
           if (webhook.secret) {
-            headers["X-Ticketz-Signature"] = `sha256=${crypto
+            headers["X-Webhook-Signature"] = `sha256=${crypto
               .createHmac("sha256", webhook.secret)
               .update(body)
               .digest("hex")}`;

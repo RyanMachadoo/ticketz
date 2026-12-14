@@ -30,8 +30,6 @@ import SettingsIcon from "@material-ui/icons/Settings";
 import AddIcon from "@material-ui/icons/Add";
 
 import Container from "@material-ui/core/Container";
-import whatsBackground from "../../assets/wa-background.png";
-import whatsBackgroundDark from "../../assets/wa-background-dark.png";
 import MainHeader from "../../components/MainHeader";
 import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
 import Title from "../../components/Title";
@@ -60,13 +58,7 @@ const useStyles = makeStyles(theme => ({
     flex: 1,
     padding: theme.spacing(2),
     height: `calc(100% - 48px)`,
-    backgroundImage:
-      theme.mode === "light"
-        ? `url(${whatsBackground})`
-        : `url(${whatsBackgroundDark})`,
-    backgroundPosition: "center",
-    backgroundSize: "cover",
-    backgroundRepeat: "no-repeat"
+    backgroundColor: theme.palette.background.default
   },
   pageContent: {
     height: "100%",

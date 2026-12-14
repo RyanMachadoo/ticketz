@@ -178,7 +178,7 @@ export const test = async (req: Request, res: Response): Promise<Response> => {
     event,
     {
       test: true,
-      message: "Webhook de teste do ticketz",
+      message: "Webhook de teste",
       webhookId: webhook.id
     },
     { onlyWebhookId: webhook.id, whatsappId: bound[0] || null }

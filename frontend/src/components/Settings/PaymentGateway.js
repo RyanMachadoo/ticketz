@@ -50,7 +50,7 @@ import useSettings from "../../hooks/useSettings";
 import { toast } from "react-toastify";
 import { makeStyles } from "@material-ui/core/styles";
 import EfiSettings from "../PaymentGateways/Efi/EfiSettings";
-import PixTicketzSettings from "../PaymentGateways/PixTicketz/PixTicketzSettings";
+import PixPdvSettings from "../PaymentGateways/PixPdv/PixPdvSettings";
 
 const useStyles = makeStyles(_ => ({
   fieldContainer: {
@@ -100,16 +100,14 @@ export default function PaymentGateway(props) {
               }}
             >
               <MenuItem value={""}>None</MenuItem>
-              <MenuItem value={"pixTicketz"}>Pix Ticketz 💎</MenuItem>
+              <MenuItem value={"pixpdv"}>PixPDV</MenuItem>
               <MenuItem value={"efi"}>Efí</MenuItem>
             </Select>
           </FormControl>
         </Grid>
       </Grid>
       {paymentGateway === "efi" && <EfiSettings settings={settings} />}
-      {paymentGateway === "pixTicketz" && (
-        <PixTicketzSettings settings={settings} />
-      )}
+      {paymentGateway === "pixpdv" && <PixPdvSettings settings={settings} />}
     </>
   );
 }

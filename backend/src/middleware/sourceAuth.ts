@@ -11,7 +11,7 @@ const sourceAuth = async (req: Request, _res: Response, next: NextFunction): Pro
   if (scheme !== "Bearer" || !token) throw new AppError("não autorizado", 401);
   const source = await findSourceByToken(token);
   if (!source) throw new AppError("não autorizado", 401);
-  if (!source.isActive) throw new AppError("fonte desativada no ticketz", 403);
+  if (!source.isActive) throw new AppError("fonte desativada", 403);
   (req as any).integrationSource = source;
   next();
 };

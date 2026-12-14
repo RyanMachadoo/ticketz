@@ -46,8 +46,6 @@ import {
 import WhatsMarked from "react-whatsmarked";
 import PdfPreview from "../PdfPreview";
 import MessageOptionsMenu from "../MessageOptionsMenu";
-import whatsBackground from "../../assets/wa-background.png";
-import whatsBackgroundDark from "../../assets/wa-background-dark.png";
 import MediaGalleryLightbox, {
   buildMediaGalleryData
 } from "../MediaGalleryLightbox";
@@ -60,7 +58,12 @@ import vCard from "vcard-parser";
 import { generateColor } from "../../helpers/colorGenerator";
 import { getInitials } from "../../helpers/getInitials";
 import { downloadFile } from "../../helpers/downloadFile";
+import {
+  isContactsCard,
+  parseContactsCard
+} from "../../helpers/contactsCard";
 import { Mutex } from "async-mutex";
+import { alpha } from "@material-ui/core/styles";
 
 const loadPageMutex = new Mutex();
 
@@ -71,7 +74,7 @@ const useStyles = makeStyles(theme => ({
       fontWeight: "bold",
       textDecoration: "none"
     },
-    "& span.ticketzMention": {
+    "& span.mentionLink": {
       color: theme.palette.primary.main,
       fontWeight: "bold",
       cursor: "pointer"
@@ -80,10 +83,9 @@ const useStyles = makeStyles(theme => ({
   },
 
   stickedMessages: {
-    backgroundImage:
-      theme.mode === "light"
-        ? `url(${whatsBackground})`
-        : `url(${whatsBackgroundDark})`,
+    backgroundColor: theme.palette.chatBackground.main,
+    backgroundImage: `radial-gradient(${alpha(theme.palette.text.primary, theme.mode === "light" ? 0.06 : 0.08)} 1px, transparent 1px)`,
+    backgroundSize: "18px 18px",
     flexDirection: "column",
     flexGrow: 1,
     padding: "5px 20px 20px 20px",
@@ -110,10 +112,9 @@ const useStyles = makeStyles(theme => ({
   },
 
   messagesList: {
-    backgroundImage:
-      theme.mode === "light"
-        ? `url(${whatsBackground})`
-        : `url(${whatsBackgroundDark})`,
+    backgroundColor: theme.palette.chatBackground.main,
+    backgroundImage: `radial-gradient(${alpha(theme.palette.text.primary, theme.mode === "light" ? 0.06 : 0.08)} 1px, transparent 1px)`,
+    backgroundSize: "18px 18px",
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
@@ -147,27 +148,33 @@ const useStyles = makeStyles(theme => ({
     },
 
     whiteSpace: "pre-wrap",
-    backgroundColor: theme.mode === "light" ? "#ffffff" : "#024481",
-    color: theme.mode === "light" ? "#303030" : "#ffffff",
+    backgroundColor: theme.palette.chatBubbleReceived.main,
+    color: theme.palette.text.primary,
     alignSelf: "flex-start",
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 8,
-    paddingLeft: 5,
-    paddingRight: 5,
-    paddingTop: 5,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 14,
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 14,
+    paddingLeft: 7,
+    paddingRight: 7,
+    paddingTop: 6,
     paddingBottom: 0,
+    marginTop: 3,
     boxShadow:
-      theme.mode === "light" ? "0 1px 1px #b3b3b3" : "0 1px 1px #000000",
+      theme.mode === "light"
+        ? "0 1px 2px rgba(15, 23, 42, 0.08)"
+        : "0 1px 2px rgba(0, 0, 0, 0.4)",
+    border: `1px solid ${theme.palette.divider}`,
+    animation: "tzBubbleIn 220ms cubic-bezier(0, 0, 0.2, 1) both",
+    transformOrigin: "left bottom",
     transition: "background-color 0.5s ease-in-out"
   },
 
   quotedContainerLeft: {
     margin: "-3px -80px 6px -6px",
     overflow: "hidden",
-    backgroundColor: theme.mode === "light" ? "#f0f0f0" : "#1c2134",
-    borderRadius: "7.5px",
+    backgroundColor: theme.palette.action.hover,
+    borderRadius: "10px",
     display: "flex",
     position: "relative",
     cursor: "pointer"
@@ -209,27 +216,35 @@ const useStyles = makeStyles(theme => ({
       right: 0
     },
     whiteSpace: "pre-wrap",
-    backgroundColor: theme.mode === "light" ? "#dcf8c6" : "#005c4b",
-    color: theme.mode === "light" ? "#303030" : "#ffffff",
+    backgroundColor: theme.palette.chatBubbleFromMe.main,
+    color: theme.palette.text.primary,
     alignSelf: "flex-end",
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 0,
-    paddingLeft: 5,
-    paddingRight: 5,
-    paddingTop: 5,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 4,
+    paddingLeft: 7,
+    paddingRight: 7,
+    paddingTop: 6,
     paddingBottom: 0,
+    marginTop: 3,
     boxShadow:
-      theme.mode === "light" ? "0 1px 1px #b3b3b3" : "0 1px 1px #000000",
+      theme.mode === "light"
+        ? "0 1px 2px rgba(15, 23, 42, 0.08)"
+        : "0 1px 2px rgba(0, 0, 0, 0.4)",
+    animation: "tzBubbleIn 220ms cubic-bezier(0, 0, 0.2, 1) both",
+    transformOrigin: "right bottom",
     transition: "background-color 0.5s ease-in-out"
   },
 
   quotedContainerRight: {
     margin: "-3px -80px 6px -6px",
     overflowY: "hidden",
-    backgroundColor: theme.mode === "light" ? "#cfe9ba" : "#075e54",
-    borderRadius: "7.5px",
+    backgroundColor: alpha(
+      theme.palette.primary.main,
+      theme.mode === "light" ? 0.1 : 0.22
+    ),
+    borderRadius: "10px",
     display: "flex",
     position: "relative"
   },
@@ -244,7 +259,7 @@ const useStyles = makeStyles(theme => ({
   quotedSideColorRight: {
     flex: "none",
     width: "4px",
-    backgroundColor: "#35cd96"
+    backgroundColor: theme.palette.primary.main
   },
 
   messageActionsButton: {
@@ -377,7 +392,7 @@ const useStyles = makeStyles(theme => ({
     position: "absolute",
     bottom: 0,
     right: 5,
-    color: theme.mode === "light" ? "#999" : "#d0d0d0"
+    color: theme.palette.text.secondary
   },
 
   timestampStickerLeft: {
@@ -407,15 +422,19 @@ const useStyles = makeStyles(theme => ({
     textAlign: "center",
     alignSelf: "center",
     width: "110px",
-    backgroundColor: theme.palette.backgroundContrast.paper,
-    margin: "10px",
-    borderRadius: "10px",
-    boxShadow: `0 1px 1px ${theme.palette.backgroundContrast.border}`
+    backgroundColor: alpha(theme.palette.background.paper, 0.92),
+    margin: "12px",
+    borderRadius: 999,
+    border: `1px solid ${theme.palette.divider}`,
+    boxShadow: theme.shadows[1],
+    backdropFilter: "blur(6px)"
   },
 
   dailyTimestampText: {
-    color: theme.palette.textCommon.main,
-    padding: 8,
+    color: theme.palette.text.secondary,
+    fontSize: 12,
+    fontWeight: 600,
+    padding: "5px 8px",
     alignSelf: "center",
     marginLeft: "0px"
   },
@@ -1562,9 +1581,7 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
     );
   };
 
-  const isVCard = message => {
-    return message.startsWith('{"ticketzvCard":');
-  };
+  const isVCard = message => isContactsCard(message);
 
   const stringOrFirstElement = data => {
     if (!data) {
@@ -1593,7 +1610,7 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
   };
 
   const renderVCard = vcardJson => {
-    const cardArray = JSON.parse(vcardJson)?.ticketzvCard;
+    const cardArray = parseContactsCard(vcardJson);
 
     if (!cardArray || !Array.isArray(cardArray)) {
       return <div>Invalid VCARD data</div>;
@@ -1675,7 +1692,7 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
                   style={{ display: "flex" }}
                 >
                   <span
-                    class="ticketzMention"
+                    class="mentionLink"
                     onClick={() => handleContactClick(name, metaNumber)}
                   >
                     {number}

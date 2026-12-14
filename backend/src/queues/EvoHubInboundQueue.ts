@@ -41,7 +41,7 @@ export async function addEvoHubInboundJob(data: EvoHubInboundJob): Promise<void>
   await evoHubInboundQueue.add(data);
 }
 
-// status oficial da Meta -> ack numérico do ticketz (0..3)
+// status oficial da Meta -> ack numérico do sistema (0..3)
 const ACK_MAP: Record<string, number> = {
   sent: 1,
   delivered: 2,
@@ -302,7 +302,7 @@ evoHubInboundQueue.process(async job =>
 );
 
 // Sem estes handlers, um job que falha (ex.: erro de banco) some em silêncio
-// depois das tentativas — e a mensagem não aparece no ticketz sem nenhum log.
+// depois das tentativas — e a mensagem não aparece no sistema sem nenhum log.
 evoHubInboundQueue.on("failed", (job, err) => {
   logger.error(
     `[EvoHub] FALHA ao processar evento da conexão ${

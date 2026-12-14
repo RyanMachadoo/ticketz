@@ -722,6 +722,10 @@ async function dispatchOfficialCampaign(
     logger.error(
       `[Campanha oficial] falha ao enviar template '${campaign.templateName}' para ${to}: ${detail}`
     );
+    // Relatórios de entrega: a recusa na hora do envio também é uma falha.
+    await campaignShipping
+      .update({ ackStatus: "failed", ackFailedAt: moment(), failReason: String(detail).slice(0, 1000) })
+      .catch(() => undefined);
     throw err;
   }
 
@@ -814,9 +818,16 @@ async function handleDispatchCampaign(job) {
       });
       await campaignShipping.update({ confirmationRequestedAt: moment() });
     } else {
-      await sendCampaignMessage(campaign.whatsappId, wbot, chatId, {
+      const sentMain: any = await sendCampaignMessage(campaign.whatsappId, wbot, chatId, {
         text: campaignShipping.message
       });
+      // Relatórios de entrega: guarda o id da mensagem para casar com os
+      // status do WhatsApp (entregue/lido/falhou).
+      await campaignShipping.update(
+        sentMain?.key?.id
+          ? { wamid: sentMain.key.id, ackStatus: "sent", sentBody: campaignShipping.message }
+          : { ackStatus: "failed", ackFailedAt: moment(), failReason: "falha ao enviar pela conexão" }
+      );
       if (campaign.mediaPath) {
         const filePath = path.resolve("public", campaign.mediaPath);
         const content = await getMessageFileOptions(

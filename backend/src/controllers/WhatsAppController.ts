@@ -34,6 +34,7 @@ interface WhatsappData {
   evohubToken?: string;
   evohubPhoneNumberId?: string;
   evohubWabaId?: string;
+  defaultQueueId?: number | string | null;
 }
 
 export const index = async (req: Request, res: Response): Promise<Response> => {
@@ -65,7 +66,8 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     evohubBaseUrl,
     evohubToken,
     evohubPhoneNumberId,
-    evohubWabaId
+    evohubWabaId,
+    defaultQueueId
   }: WhatsappData = req.body;
   const { companyId } = req.user;
 
@@ -86,7 +88,8 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     evohubBaseUrl,
     evohubToken,
     evohubPhoneNumberId,
-    evohubWabaId
+    evohubWabaId,
+    defaultQueueId
   });
 
   sendWhatsappUpdate(whatsapp);

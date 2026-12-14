@@ -539,7 +539,7 @@ export default function Whitelabel(props) {
                     }}
                     onBlur={async () => {
                       await handleSaveSetting("appName", appName);
-                      colorMode.setAppName(appName || "ticketz");
+                      colorMode.setAppName(appName || "Atendimento");
                     }}
                   />
                 </FormControl>

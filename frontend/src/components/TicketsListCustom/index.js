@@ -246,8 +246,9 @@ const TicketsListCustom = props => {
 
   useEffect(() => {
     const queueIds = queues.map(q => q.id);
+    // Atendente vê as conversas das filas dele e as atribuídas a ele.
     const filteredTickets = tickets.filter(
-      t => queueIds.indexOf(t.queueId) > -1
+      t => queueIds.indexOf(t.queueId) > -1 || t.userId === user?.id
     );
 
     if (profile === "user") {
@@ -255,7 +256,7 @@ const TicketsListCustom = props => {
     } else {
       dispatch({ type: "LOAD_TICKETS", payload: tickets });
     }
-  }, [tickets, queues, profile]);
+  }, [tickets, queues, profile, user?.id]);
 
   useEffect(() => {
     const companyId = localStorage.getItem("companyId");
@@ -273,12 +274,16 @@ const TicketsListCustom = props => {
           )) &&
         (!users?.length || users.some(u => u === ticket.userId)) &&
         (!ticket.userId || ticket.userId === user?.id || showAll) &&
-        (!ticket.queueId || selectedQueueIds.indexOf(ticket.queueId) > -1)
+        (!ticket.queueId ||
+          selectedQueueIds.indexOf(ticket.queueId) > -1 ||
+          ticket.userId === user?.id)
       );
     };
 
     const notBelongsToUserQueues = ticket =>
-      ticket.queueId && selectedQueueIds.indexOf(ticket.queueId) === -1;
+      ticket.queueId &&
+      selectedQueueIds.indexOf(ticket.queueId) === -1 &&
+      ticket.userId !== user?.id;
 
     const onConnectTicketList = () => {
       if (status) {
@@ -341,6 +346,7 @@ const TicketsListCustom = props => {
       const queueIds = queues.map(q => q.id);
       if (
         profile === "user" &&
+        data.ticket?.userId !== user?.id &&
         (queueIds.indexOf(data.ticket?.queue?.id) === -1 ||
           data.ticket.queue === null)
       ) {

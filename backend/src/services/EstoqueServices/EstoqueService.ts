@@ -55,7 +55,7 @@ const DEFAULT_BASE_URL =
   process.env.ESTOQUE_BASE_URL || "https://www.francauto.com.br";
 const DEFAULT_PATH = process.env.ESTOQUE_PATH || "/seminovos";
 const UA =
-  "Mozilla/5.0 (compatible; TicketzEstoqueBot/1.0; +https://ticketz.com.br)";
+  "Mozilla/5.0 (compatible; EstoqueBot/1.0)";
 
 interface CacheEntry {
   at: number;

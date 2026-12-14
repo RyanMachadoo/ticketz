@@ -19,8 +19,6 @@ import { loadJSON } from "../../helpers/loadJSON";
 import api from "../../services/api";
 
 const frontendGitInfo = loadJSON("/gitinfo.json");
-const logo = "/vector/logo.svg";
-const logoDark = "/vector/logo-dark.svg";
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -38,12 +36,13 @@ const useStyles = makeStyles(theme => ({
     margin: "0 auto",
     content: `url("${theme.calculatedLogo()}")`
   },
-  ticketzLogoImg: {
-    width: "100%",
-    margin: "0 auto",
-    content: "url(" + (theme.mode === "light" ? logo : logoDark) + ")"
-  },
   textCenter: {
+    textAlign: "center"
+  },
+  license: {
+    marginTop: theme.spacing(2),
+    fontSize: 12.5,
+    color: theme.palette.text.secondary,
     textAlign: "center"
   }
 }));
@@ -54,6 +53,7 @@ const AboutModal = ({ open, onClose }) => {
   const [currentUser, setCurrentUser] = useState({});
   const [backendGitInfo, setBackendGitInfo] = useState(null);
   const theme = useTheme();
+  const sourceCodeUrl = backendGitInfo?.sourceCodeUrl;
 
   const handleClose = () => {
     onClose();
@@ -80,14 +80,13 @@ const AboutModal = ({ open, onClose }) => {
         scroll="paper"
       >
         <DialogTitle id="form-dialog-title">
-          {i18n.t("about.aboutthe")}{" "}
-          {currentUser?.super ? "ticketz" : theme.appName}
+          {i18n.t("about.aboutthe")} {theme.appName}
         </DialogTitle>
         <DialogContent dividers>
           {currentUser?.super ? (
             <>
               <div>
-                <img className={classes.ticketzLogoImg} />
+                <img className={classes.logoImg} />
               </div>
               <Typography variant="body1" gutterBottom>
                 <b>
@@ -156,18 +155,19 @@ const AboutModal = ({ open, onClose }) => {
               <Typography>
                 <Link
                   target="_blank"
-                  href="https://github.com/ticketz-oss/ticketz/blob/main/LICENSE.md"
+                  href="https://www.gnu.org/licenses/agpl-3.0.html"
                 >
                   {i18n.t("about.licensefulltext")}
                 </Link>
               </Typography>
               <Typography>
-                <Link
-                  target="_blank"
-                  href="https://github.com/ticketz-oss/ticketz"
-                >
-                  {i18n.t("about.licensesourcecode")}
-                </Link>
+                {sourceCodeUrl ? (
+                  <Link target="_blank" href={sourceCodeUrl}>
+                    {i18n.t("about.licensesourcecode")}
+                  </Link>
+                ) : (
+                  i18n.t("about.sourceCodeOnRequest")
+                )}
               </Typography>
             </>
           ) : (
@@ -175,10 +175,15 @@ const AboutModal = ({ open, onClose }) => {
               <div>
                 <img className={classes.logoImg} />
               </div>
-              <Typography className={classes.textCenter}>
-                <Link target="_blank" href="https://ticke.tz">
-                  {i18n.t("about.copyright")}
-                </Link>
+              <Typography className={classes.license}>
+                {i18n.t("about.licenseShort")}{" "}
+                {sourceCodeUrl ? (
+                  <Link target="_blank" href={sourceCodeUrl}>
+                    {i18n.t("about.licensesourcecode")}
+                  </Link>
+                ) : (
+                  i18n.t("about.sourceCodeOnRequest")
+                )}
               </Typography>
             </>
           )}

@@ -213,6 +213,11 @@ class Whatsapp extends Model<Whatsapp> {
   // aviso de nota baixa das automações.
   @Column(DataType.STRING)
   qualityNumber: string;
+
+  // Fila padrão: conversas que chegam sem fila entram nela (ver
+  // services/TicketServices/DefaultQueue.ts).
+  @Column(DataType.INTEGER)
+  defaultQueueId: number;
 }
 
 export default Whatsapp;

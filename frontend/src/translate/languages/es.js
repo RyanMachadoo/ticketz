@@ -78,6 +78,11 @@ const messages = {
         }
       },
       login: {
+        welcome: "Bienvenido de nuevo",
+        subtitle: "Ingrese con su correo y contraseña para acceder al panel.",
+        tagline: "Atención, CRM y automatizaciones en un solo lugar.",
+        description: "Todas las conversaciones de su empresa en una sola pantalla, con filas, equipos e IA trabajando juntos.",
+        features: ["WhatsApp oficial y código QR", "Embudos de ventas y automatizaciones", "Agentes de IA en la atención"],
         title: "Iniciar sesión",
         form: {
           email: "Correo electrónico",
@@ -139,6 +144,9 @@ const messages = {
         token: "Token"
       },
       dashboard: {
+        subtitle: "Resumen de la atención de la empresa",
+        now: "Ahora",
+        inPeriod: "En el período",
         usersOnline: "Usuarios en línea",
         ticketsOpen: "Atenciones abiertas",
         ticketsDone: "Atenciones resueltas",
@@ -1591,6 +1599,12 @@ const messages = {
           rodizioAgent: "Agente de rotación de vendedores",
           rodizioAgentAuto: "Automático (primer agente con vendedores)",
           defaultAgent: "Agente de IA predeterminado de esta conexión",
+          defaultQueue: "Fila predeterminada",
+          defaultQueueNone: "Ninguna",
+          defaultQueueHelper:
+            "Las conversaciones que llegan sin fila entran en esta fila, para que los usuarios vinculados a ella las vean. Al guardar, las conversaciones abiertas/pendientes sin fila de esta conexión también pasan a ella.",
+          defaultQueueMenuHelper:
+            "Esta conexión tiene menú de filas: el menú decide la fila y la fila predeterminada no se usa. Para usarla, quite las filas del menú.",
           defaultAgentNone: "Ninguno (solo por fila)",
           defaultAgentHelper:
             "Actúa en el primer contacto y en tickets sin fila con IA (y sin agente humano). Permite un agente por conexión, además del agente por fila.",
@@ -1926,6 +1940,7 @@ const messages = {
           tasks: "Tareas"
         },
         appBar: {
+          impersonated: "Acceso como otra empresa",
           i18n: {
             language: "Español",
             language_short: "ES"
@@ -2763,6 +2778,7 @@ const messages = {
         ERR_SOURCE_NAME_REQUIRED: "Ingrese el nombre de la fuente.",
         ERR_SOURCE_KEY_IN_USE: "Ya existe una fuente con esa clave.",
         ERR_SOURCE_ACTIVE: "Desactive la fuente antes de eliminarla.",
+        ERR_DEFAULT_QUEUE_NOT_FOUND: "Fila predeterminada no encontrada.",
         ERR_CONTENT_NOT_FOUND: "Contenido no encontrado.",
         ERR_CONTENT_NAME_REQUIRED: "Ingrese el nombre del contenido.",
         ERR_CONTENT_CATEGORY_NOT_FOUND: "Categoría no encontrada.",

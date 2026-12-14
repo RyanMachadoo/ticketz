@@ -34,6 +34,7 @@ import { getTimezoneOffset } from "../../helpers/getTimezoneOffset.js";
 import api from "../../services/api.js";
 import { SocketContext } from "../../context/Socket/SocketContext.js";
 import { formatTimeInterval } from "../../helpers/formatTimeInterval.js";
+import AnimatedNumber from "../../components/AnimatedNumber";
 
 const useStyles = makeStyles(theme => ({
   container: {
@@ -209,45 +210,165 @@ const useStyles = makeStyles(theme => ({
   },
   clickpointer: {
     cursor: "pointer"
+  },
+  // ---- visual novo (14/12/2026) ----
+  pageHeader: {
+    display: "flex",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: theme.spacing(2),
+    marginBottom: theme.spacing(1)
+  },
+  pageTitle: {
+    fontSize: "1.5rem",
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
+    lineHeight: 1.2
+  },
+  pageSubtitle: {
+    color: theme.palette.text.secondary,
+    marginTop: 4
+  },
+  filters: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: theme.spacing(1.5),
+    alignItems: "center",
+    "& .MuiFormControl-root": { minWidth: 180 }
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: 700,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    color: theme.palette.text.secondary,
+    margin: theme.spacing(1, 0, -1)
+  },
+  card: {
+    position: "relative",
+    height: "100%",
+    padding: theme.spacing(2.5),
+    borderRadius: 16,
+    border: `1px solid ${theme.palette.divider}`,
+    backgroundColor: theme.palette.background.paper,
+    boxShadow: theme.shadows[1],
+    display: "flex",
+    alignItems: "center",
+    gap: theme.spacing(2),
+    overflow: "hidden",
+    animation: "tzFadeUp 420ms cubic-bezier(0, 0, 0.2, 1) both",
+    transition: "transform 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms",
+    "&:hover": { transform: "translateY(-2px)", boxShadow: theme.shadows[4] }
+  },
+  cardBody: { flex: 1, minWidth: 0 },
+  cardLabel: {
+    fontSize: 13,
+    fontWeight: 500,
+    color: theme.palette.text.secondary,
+    marginBottom: 6
+  },
+  cardValue: {
+    fontSize: "1.9rem",
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
+    lineHeight: 1.1,
+    color: theme.palette.text.primary,
+    fontVariantNumeric: "tabular-nums"
+  },
+  iconChip: {
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    "& svg": { fontSize: 24 }
+  },
+  ringWrap: { width: 84, height: 84, flexShrink: 0, position: "relative" },
+  legend: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "4px 12px",
+    marginTop: 10,
+    fontSize: 12,
+    color: theme.palette.text.secondary
+  },
+  legendDot: {
+    display: "inline-block",
+    width: 8,
+    height: 8,
+    borderRadius: "50%",
+    marginRight: 6
+  },
+  chartCard: {
+    padding: theme.spacing(2.5),
+    borderRadius: 16,
+    border: `1px solid ${theme.palette.divider}`,
+    boxShadow: theme.shadows[1],
+    height: 300,
+    display: "flex",
+    flexDirection: "column",
+    animation: "tzFadeUp 420ms 120ms cubic-bezier(0, 0, 0.2, 1) both"
   }
 }));
 
-const InfoCard = ({ title, value, icon }) => {
+const TONES = {
+  green: ["#16A34A", "rgba(22, 163, 74, 0.12)"],
+  amber: ["#D97706", "rgba(217, 119, 6, 0.12)"],
+  violet: ["#7C3AED", "rgba(124, 58, 237, 0.12)"],
+  sky: ["#0284C7", "rgba(2, 132, 199, 0.12)"]
+};
+
+const InfoCard = ({ title, value, icon, tone = "sky", delay = 0 }) => {
   const classes = useStyles();
+  const [fg, bg] = TONES[tone] || TONES.sky;
 
   return (
     <Grid item xs={12} sm={6} md={3}>
-      <Paper className={classes.cardGray} elevation={6}>
-        <div className={classes.cardData}>
-          <Typography component="h3" variant="h6" paragraph>
+      <Paper className={classes.card} style={{ animationDelay: `${delay}ms` }}>
+        <div className={classes.iconChip} style={{ color: fg, background: bg }}>
+          {icon}
+        </div>
+        <div className={classes.cardBody}>
+          <Typography className={classes.cardLabel} noWrap title={title}>
             {title}
           </Typography>
-          <Typography component="h1" variant="h4">
-            {value}
+          <Typography component="div" className={classes.cardValue}>
+            <AnimatedNumber value={value} />
           </Typography>
         </div>
-        <div className={classes.cardIcon}>{icon}</div>
       </Paper>
     </Grid>
   );
 };
 
-const InfoRingCard = ({ title, value, graph }) => {
+const InfoRingCard = ({ title, value, graph, legend = [], delay = 0 }) => {
   const classes = useStyles();
   return (
     <Grid item xs={12} sm={4}>
-      <Paper className={classes.cardSolid} elevation={4}>
-        <div className={classes.cardData}>
-          <Typography component="h3" variant="h6" paragraph>
-            {title}
+      <Paper className={classes.card} style={{ animationDelay: `${delay}ms` }}>
+        <div className={classes.cardBody}>
+          <Typography className={classes.cardLabel}>{title}</Typography>
+          <Typography component="div" className={classes.cardValue}>
+            <AnimatedNumber value={value} />
           </Typography>
-          <Typography component="h1" variant="h4">
-            {value}
-          </Typography>
+          {legend.length > 0 && (
+            <div className={classes.legend}>
+              {legend.slice(0, 4).map(item => (
+                <span key={item.name}>
+                  <span
+                    className={classes.legendDot}
+                    style={{ background: item.color }}
+                  />
+                  {item.name} · {item.value}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-        <div className={classes.cardRingGraph}>
-          <div style={{ width: "100px", height: "100px" }}>{graph}</div>
-        </div>
+        <div className={classes.ringWrap}>{graph}</div>
       </Paper>
     </Grid>
   );
@@ -331,12 +452,12 @@ const Dashboard = () => {
           {
             name: "Online",
             value: usersOnlineTotal,
-            color: "#00ff00"
+            color: "#22C55E"
           },
           {
             name: "Offline",
             value: usersOfflineTotal,
-            color: "#ff0000"
+            color: "#CBD5E1"
           }
         ]);
 
@@ -435,14 +556,19 @@ const Dashboard = () => {
   function renderFilters() {
     return (
       <>
-        <Grid item xs={12} sm={6} md={3}>
-          <FormControl className={classes.selectContainer}>
+        <div>
+          <FormControl
+            className={classes.selectContainer}
+            variant="outlined"
+            size="small"
+          >
             <InputLabel id="period-selector-label">
               {i18n.t("dashboard.filter.period")}
             </InputLabel>
             <Select
               labelId="period-selector-label"
               id="period-selector"
+              label={i18n.t("dashboard.filter.period")}
               value={period}
               onChange={e => handleChangePeriod(e.target.value)}
             >
@@ -464,10 +590,10 @@ const Dashboard = () => {
               </MenuItem>
             </Select>
           </FormControl>
-        </Grid>
+        </div>
         {!period && (
           <>
-            <Grid item xs={12} sm={6} md={3}>
+            <div>
               <TextField
                 label={i18n.t("dashboard.date.start")}
                 type="datetime-local"
@@ -475,12 +601,14 @@ const Dashboard = () => {
                 onChange={e => setDateFrom(e.target.value)}
                 onBlur={fetchData}
                 className={classes.fullWidth}
+                variant="outlined"
+                size="small"
                 InputLabelProps={{
                   shrink: true
                 }}
               />
-            </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            </div>
+            <div>
               <TextField
                 label={i18n.t("dashboard.date.end")}
                 type="datetime-local"
@@ -488,14 +616,15 @@ const Dashboard = () => {
                 onChange={e => setDateTo(e.target.value)}
                 onBlur={fetchData}
                 className={classes.fullWidth}
+                variant="outlined"
+                size="small"
                 InputLabelProps={{
                   shrink: true
                 }}
               />
-            </Grid>
+            </div>
           </>
         )}
-        <Grid item xs={12} sm={6} md={period ? 9 : 3} />
       </>
     );
   }
@@ -507,12 +636,29 @@ const Dashboard = () => {
   return (
     <div>
       <Container maxWidth="lg" className={classes.container}>
+        <div className={classes.pageHeader}>
+          <div>
+            <Typography component="h1" className={classes.pageTitle}>
+              {i18n.t("mainDrawer.listItems.dashboard")}
+            </Typography>
+            <Typography variant="body2" className={classes.pageSubtitle}>
+              {i18n.t("dashboard.subtitle")}
+            </Typography>
+          </div>
+          <div className={classes.filters}>{renderFilters()}</div>
+        </div>
         <Grid container spacing={3} justifyContent="flex-start">
+          <Grid item xs={12}>
+            <Typography className={classes.sectionLabel}>
+              {i18n.t("dashboard.now")}
+            </Typography>
+          </Grid>
           {/* USUARIOS ONLINE */}
           <InfoRingCard
             title={i18n.t("dashboard.usersOnline")}
             value={`${usersOnlineTotal}/${usersOnlineTotal + usersOfflineTotal}`}
             graph={<SmallPie chartData={usersStatusChartData} />}
+            legend={usersStatusChartData}
           />
 
           {/* ATENDIMENTOS PENDENTES */}
@@ -520,6 +666,8 @@ const Dashboard = () => {
             title={i18n.t("dashboard.ticketsWaiting")}
             value={pendingTotal}
             graph={<SmallPie chartData={pendingChartData} />}
+            legend={pendingChartData}
+            delay={60}
           />
 
           {/* ATENDIMENTOS ACONTECENDO */}
@@ -527,23 +675,32 @@ const Dashboard = () => {
             title={i18n.t("dashboard.ticketsOpen")}
             value={openedTotal}
             graph={<SmallPie chartData={openedChartData} />}
+            legend={openedChartData}
+            delay={120}
           />
 
-          {/* FILTROS */}
-          {renderFilters()}
+          <Grid item xs={12}>
+            <Typography className={classes.sectionLabel}>
+              {i18n.t("dashboard.inPeriod")}
+            </Typography>
+          </Grid>
 
           {/* ATENDIMENTOS REALIZADOS */}
           <InfoCard
             title={i18n.t("dashboard.ticketsDone")}
             value={ticketsData.ticketStatistics?.totalClosed || 0}
-            icon={<CheckCircleIcon style={{ fontSize: 100 }} />}
+            icon={<CheckCircleIcon />}
+            tone="green"
+            delay={160}
           />
 
           {/* NOVOS CONTATOS */}
           <InfoCard
             title={i18n.t("dashboard.newContacts")}
             value={ticketsData.ticketStatistics?.newContacts || 0}
-            icon={<GroupAddIcon style={{ fontSize: 100 }} />}
+            icon={<GroupAddIcon />}
+            tone="sky"
+            delay={200}
           />
 
           {/* T.M. DE ATENDIMENTO */}
@@ -552,7 +709,9 @@ const Dashboard = () => {
             value={formatTimeInterval(
               ticketsData.ticketStatistics?.avgServiceTime
             )}
-            icon={<TimerIcon style={{ fontSize: 100 }} />}
+            icon={<TimerIcon />}
+            tone="violet"
+            delay={240}
           />
 
           {/* T.M. DE ESPERA */}
@@ -561,12 +720,14 @@ const Dashboard = () => {
             value={formatTimeInterval(
               ticketsData.ticketStatistics?.avgWaitTime
             )}
-            icon={<HourglassEmptyIcon style={{ fontSize: 100 }} />}
+            icon={<HourglassEmptyIcon />}
+            tone="amber"
+            delay={280}
           />
 
           {/* DASHBOARD ATENDIMENTOS NO PERÍODO */}
           <Grid item xs={12}>
-            <Paper className={classes.fixedHeightPaper}>
+            <Paper className={classes.chartCard}>
               <TicketCountersChart
                 ticketCounters={ticketsData.ticketCounters}
               />

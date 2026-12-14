@@ -177,30 +177,48 @@ export function TicketCountersChart({ ticketCounters }) {
             tickLine={false}
             axisLine={false}
           />
-          <CartesianGrid vertical={false} strokeDasharray="4" opacity={0.3} />
+          <CartesianGrid vertical={false} stroke={theme.palette.divider} />
           <Tooltip
             content={
               <CustomTooltip i18nBase="dashboard.ticketCountersLabels" />
             }
             cursor={true}
           />
+          <defs>
+            <linearGradient id="tzCreated" x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="0%"
+                stopColor={theme.palette.primary.main}
+                stopOpacity={0.32}
+              />
+              <stop
+                offset="100%"
+                stopColor={theme.palette.primary.main}
+                stopOpacity={0}
+              />
+            </linearGradient>
+            <linearGradient id="tzClosed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#16A34A" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#16A34A" stopOpacity={0} />
+            </linearGradient>
+          </defs>
           <Area
             type="monotone"
             dataKey="created"
-            stroke="blue"
-            strokeWidth={1}
-            fillOpacity={0.5}
-            fill="lightblue"
-            activeDot={{ r: 8 }}
+            stroke={theme.palette.primary.main}
+            strokeWidth={2}
+            fill="url(#tzCreated)"
+            activeDot={{ r: 5, strokeWidth: 0 }}
+            animationDuration={800}
           />
           <Area
             type="monotone"
             dataKey="closed"
-            stroke="green"
-            strokeWidth={1}
-            fillOpacity={0.5}
-            fill="lightgreen"
-            activeDot={{ r: 8 }}
+            stroke="#16A34A"
+            strokeWidth={2}
+            fill="url(#tzClosed)"
+            activeDot={{ r: 5, strokeWidth: 0 }}
+            animationDuration={800}
           />
         </AreaChart>
       </ResponsiveContainer>

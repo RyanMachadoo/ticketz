@@ -52,6 +52,7 @@ import VerifyCurrentSchedule, {
 } from "../CompanyService/VerifyCurrentSchedule";
 import Campaign from "../../models/Campaign";
 import CampaignShipping from "../../models/CampaignShipping";
+import { applyBaileysCampaignAck } from "../CampaignService/CampaignAckService";
 import { campaignQueue } from "../../queues/campaign";
 import User from "../../models/User";
 import Setting from "../../models/Setting";
@@ -211,7 +212,7 @@ export const getBodyMessage = async (msg: proto.IMessage): Promise<string> => {
       contactMessage:
         msg?.contactMessage?.vcard &&
         JSON.stringify({
-          ticketzvCard: [
+          contactsCard: [
             {
               displayName: msg.contactMessage.displayName,
               vcard: msg.contactMessage.vcard
@@ -221,7 +222,7 @@ export const getBodyMessage = async (msg: proto.IMessage): Promise<string> => {
       contactsArrayMessage:
         msg?.contactsArrayMessage &&
         JSON.stringify({
-          ticketzvCard: msg.contactsArrayMessage.contacts
+          contactsCard: msg.contactsArrayMessage.contacts
         }),
       locationMessage: msgLocationBody(msg?.locationMessage),
       liveLocationMessage: `Latitude: ${msg?.liveLocationMessage?.degreesLatitude} - Longitude: ${msg?.liveLocationMessage?.degreesLongitude}`,
@@ -2086,6 +2087,14 @@ const handleMsgAck = async (
   update: { status?: number; messageStubParameters?: string[] }
 ) => {
   if (!update) return;
+
+  // Relatórios de entrega: campanhas pela conexão comum não ficam nas conversas;
+  // o status vai direto para o disparo da campanha.
+  applyBaileysCampaignAck(
+    id,
+    update.status,
+    update.messageStubParameters?.[1] || null
+  );
 
   const io = getIO();
 

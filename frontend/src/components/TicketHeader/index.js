@@ -8,7 +8,12 @@ const useStyles = makeStyles(theme => ({
   ticketHeader: {
     display: "flex",
     flex: "none",
-    borderBottom: "1px solid rgba(0, 0, 0, 0.12)"
+    alignItems: "center",
+    minHeight: 64,
+    border: "none",
+    borderBottom: `1px solid ${theme.palette.divider}`,
+    borderRadius: 0,
+    backgroundColor: theme.palette.background.paper
   }
 }));
 

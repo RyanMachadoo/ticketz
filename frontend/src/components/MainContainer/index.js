@@ -2,21 +2,15 @@ import React from "react";
 
 import { makeStyles } from "@material-ui/core/styles";
 import Container from "@material-ui/core/Container";
-import whatsBackground from "../../assets/wa-background.png";
-import whatsBackgroundDark from "../../assets/wa-background-dark.png";
 
 const useStyles = makeStyles(theme => ({
   mainContainer: {
     flex: 1,
-    padding: theme.spacing(2),
+    padding: theme.spacing(3, 3, 2),
     height: `calc(100% - 48px)`,
-    backgroundImage:
-      theme.mode === "light"
-        ? `url(${whatsBackground})`
-        : `url(${whatsBackgroundDark})`,
-    backgroundPosition: "center",
-    backgroundSize: "cover",
-    backgroundRepeat: "no-repeat"
+    [theme.breakpoints.down("xs")]: {
+      padding: theme.spacing(2, 1.5, 1)
+    }
   },
 
   contentWrapper: {

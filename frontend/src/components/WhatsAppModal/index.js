@@ -97,12 +97,22 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
     // Roteamento próprio da conexão (fonte preferida).
     sellers: [],
     notifyWhatsappId: "",
-    qualityNumber: ""
+    qualityNumber: "",
+    defaultQueueId: ""
   };
   const [whatsApp, setWhatsApp] = useState(initialState);
   const [selectedQueueIds, setSelectedQueueIds] = useState([]);
   const [agents, setAgents] = useState([]);
   const [connections, setConnections] = useState([]);
+  const [allQueues, setAllQueues] = useState([]);
+
+  // Filas da empresa (para o select "Fila padrão").
+  useEffect(() => {
+    api
+      .get("/queue")
+      .then(({ data }) => setAllQueues(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const fetchSession = async () => {
@@ -131,7 +141,8 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
               }))
             : [],
           notifyWhatsappId: data.notifyWhatsappId ?? "",
-          qualityNumber: data.qualityNumber || ""
+          qualityNumber: data.qualityNumber || "",
+          defaultQueueId: data.defaultQueueId ?? ""
         }));
 
         const whatsQueueIds = data.queues?.map(queue => queue.id);
@@ -186,6 +197,8 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
     whatsappData.notifyWhatsappId =
       values.notifyWhatsappId === "" ? null : Number(values.notifyWhatsappId);
     whatsappData.qualityNumber = (values.qualityNumber || "").replace(/\D/g, "");
+    whatsappData.defaultQueueId =
+      values.defaultQueueId === "" ? null : Number(values.defaultQueueId);
 
     try {
       if (whatsAppId) {
@@ -699,6 +712,33 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
                   selectedQueueIds={selectedQueueIds}
                   onChange={selectedIds => setSelectedQueueIds(selectedIds)}
                 />
+                <div>
+                  <Field
+                    as={TextField}
+                    select
+                    label={i18n.t("whatsappModal.form.defaultQueue")}
+                    name="defaultQueueId"
+                    fullWidth
+                    variant="outlined"
+                    margin="dense"
+                    inputProps={{ "data-testid": "default-queue" }}
+                    helperText={
+                      values.channel !== "whatsapp_oficial" &&
+                      selectedQueueIds.length > 0
+                        ? i18n.t("whatsappModal.form.defaultQueueMenuHelper")
+                        : i18n.t("whatsappModal.form.defaultQueueHelper")
+                    }
+                  >
+                    <MenuItem value="">
+                      {i18n.t("whatsappModal.form.defaultQueueNone")}
+                    </MenuItem>
+                    {allQueues.map(q => (
+                      <MenuItem key={q.id} value={q.id}>
+                        {q.name}
+                      </MenuItem>
+                    ))}
+                  </Field>
+                </div>
                 <div>
                   <Field
                     as={SelectLanguage}

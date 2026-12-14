@@ -4,8 +4,7 @@ import { useHistory, useParams } from "react-router-dom";
 import { parseISO, format, isSameDay } from "date-fns";
 import clsx from "clsx";
 
-import { makeStyles } from "@material-ui/core/styles";
-import { green, grey, red, blue } from "@material-ui/core/colors";
+import { makeStyles, useTheme, alpha } from "@material-ui/core/styles";
 import ListItem from "@material-ui/core/ListItem";
 import ListItemText from "@material-ui/core/ListItemText";
 import ListItemAvatar from "@material-ui/core/ListItemAvatar";
@@ -38,16 +37,21 @@ import ClearOutlinedIcon from "@material-ui/icons/ClearOutlined";
 import { generateColor } from "../../helpers/colorGenerator";
 import { getInitials } from "../../helpers/getInitials";
 import pastRelativeDate from "../../helpers/pastRelativeDate";
+import { isContactsCard } from "../../helpers/contactsCard";
 import TagsLine from "../TagsLine";
 
 const useStyles = makeStyles(theme => ({
   ticket: {
     position: "relative",
-    height: 98,
-    paddingHorizontal: 10,
-    paddingVertical: 0,
+    height: 96,
     paddingTop: 0,
-    paddingBottom: 0
+    paddingBottom: 0,
+    paddingLeft: 18,
+    transition: "background-color 150ms",
+    "&.Mui-selected": {
+      backgroundColor: alpha(theme.palette.primary.main, 0.08),
+      "&:hover": { backgroundColor: alpha(theme.palette.primary.main, 0.12) }
+    }
   },
 
   pendingTicket: {
@@ -109,7 +113,9 @@ const useStyles = makeStyles(theme => ({
 
   badgeStyle: {
     color: "white",
-    backgroundColor: green[500],
+    backgroundColor: theme.palette.success.main,
+    fontWeight: 700,
+    boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
     right: 0,
     top: 10
   },
@@ -121,11 +127,12 @@ const useStyles = makeStyles(theme => ({
 
   ticketQueueColor: {
     flex: "none",
-    width: "8px",
-    height: "100%",
+    width: "4px",
+    height: "calc(100% - 20px)",
     position: "absolute",
-    top: "0%",
-    left: "0%"
+    top: 10,
+    left: 6,
+    borderRadius: 4
   },
 
   ticketInfo: {
@@ -152,13 +159,53 @@ const useStyles = makeStyles(theme => ({
     }
   },
   presence: {
-    color: theme.mode === "light" ? "green" : "lightgreen",
-    fontWeight: "bold"
+    color: theme.palette.success.main,
+    fontWeight: 600
+  },
+  actionIcon: {
+    padding: 4,
+    height: 26,
+    width: 26,
+    borderRadius: 8,
+    cursor: "pointer",
+    transition:
+      "transform 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms, color 150ms",
+    "&:hover": { transform: "translateY(-1px) scale(1.06)" },
+    "&:active": { transform: "scale(0.94)" }
+  },
+  actionDanger: {
+    color: theme.palette.error.main,
+    backgroundColor: alpha(theme.palette.error.main, 0.1),
+    "&:hover": { backgroundColor: theme.palette.error.main, color: "#fff" }
+  },
+  actionInfo: {
+    color: theme.palette.info.main,
+    backgroundColor: alpha(theme.palette.info.main, 0.1),
+    "&:hover": { backgroundColor: theme.palette.info.main, color: "#fff" }
+  },
+  actionAccept: {
+    color: "#fff",
+    backgroundColor: theme.palette.success.main,
+    boxShadow: `0 2px 8px ${alpha(theme.palette.success.main, 0.35)}`,
+    "&:hover": { backgroundColor: theme.palette.success.dark }
+  },
+  ticketContainer: {
+    animation: "tzFadeIn 240ms both"
   }
 }));
 
+const chipBase = {
+  height: 18,
+  padding: 5,
+  position: "inherit",
+  borderRadius: 6,
+  top: -6,
+  marginRight: 4
+};
+
 const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
   const classes = useStyles();
+  const theme = useTheme();
 
   const history = useHistory();
   const [ticketUser, setTicketUser] = useState(null);
@@ -218,253 +265,112 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
     setCurrentTicket({ id, uuid, code });
   };
 
+  // Chips (atendente, conexão, fila) e ações rápidas — visual novo (14/12/2026).
+  const userChip = (
+    <Badge
+      className={classes.Radiusdot}
+      badgeContent={`${ticketUser}`}
+      style={{
+        ...chipBase,
+        backgroundColor: alpha(theme.palette.primary.main, 0.12),
+        color: theme.palette.primary.main
+      }}
+    />
+  );
+  const connectionChip = ticket.whatsappId && (
+    <Badge
+      className={classes.Radiusdot}
+      badgeContent={`${whatsAppName}`}
+      style={{
+        ...chipBase,
+        backgroundColor: theme.palette.action.hover,
+        color: theme.palette.text.secondary,
+        boxShadow: `inset 0 0 0 1px ${theme.palette.divider}`
+      }}
+    />
+  );
+  const queueChip = ticket.queue?.name !== null && (
+    <Badge
+      className={classes.Radiusdot}
+      style={{
+        ...chipBase,
+        backgroundColor: ticket.queue?.color || "#7C7C7C",
+        color: "white"
+      }}
+      badgeContent={ticket.queue?.name || "Sem fila"}
+    />
+  );
+  const closeAction = style => (
+    <Tooltip title="Fechar Conversa">
+      <ClearOutlinedIcon
+        onClick={() => handleCloseTicket(ticket.id)}
+        fontSize="small"
+        className={clsx(classes.actionIcon, classes.actionDanger)}
+        style={style}
+      />
+    </Tooltip>
+  );
+  const peekAction = style => (
+    <Tooltip title="Espiar Conversa">
+      <VisibilityIcon
+        onClick={e => {
+          e.stopPropagation();
+          setOpenTicketMessageDialog(true);
+        }}
+        fontSize="small"
+        className={clsx(classes.actionIcon, classes.actionInfo)}
+        style={style}
+      />
+    </Tooltip>
+  );
+  const chatbotIcon = ticket.chatbot && (
+    <Tooltip title="Chatbot">
+      <AndroidIcon
+        fontSize="small"
+        style={{ color: theme.palette.text.secondary, marginRight: 5 }}
+      />
+    </Tooltip>
+  );
+
   const renderTicketInfo = () => {
     if (ticketUser && ticket.status !== "pending") {
       return (
         <>
-          <Badge
-            className={classes.Radiusdot}
-            badgeContent={`${ticketUser}`}
-            //color="primary"
-            style={{
-              backgroundColor: "#3498db",
-              height: 18,
-              padding: 5,
-              position: "inherit",
-              borderRadius: 7,
-              color: "#fff",
-              top: -6,
-              marginRight: 3
-            }}
-          />
-
-          {ticket.whatsappId && (
-            <Badge
-              className={classes.Radiusdot}
-              badgeContent={`${whatsAppName}`}
-              style={{
-                backgroundColor: "#7d79f2",
-                height: 18,
-                padding: 5,
-                position: "inherit",
-                borderRadius: 7,
-                color: "white",
-                top: -6,
-                marginRight: 3
-              }}
-            />
-          )}
-
-          {ticket.queue?.name !== null && (
-            <Badge
-              className={classes.Radiusdot}
-              style={{
-                backgroundColor: ticket.queue?.color || "#7C7C7C",
-                height: 18,
-                padding: 5,
-                position: "inherit",
-                borderRadius: 7,
-                color: "white",
-                top: -6,
-                marginRight: 3
-              }}
-              badgeContent={ticket.queue?.name || "Sem fila"}
-              //color="primary"
-            />
-          )}
-          {ticket.status === "open" && (
-            <Tooltip title="Fechar Conversa">
-              <ClearOutlinedIcon
-                onClick={() => handleCloseTicket(ticket.id)}
-                fontSize="small"
-                style={{
-                  color: "#fff",
-                  backgroundColor: red[700],
-                  cursor: "pointer",
-                  //margin: '0 5 0 5',
-                  padding: 2,
-                  height: 23,
-                  width: 23,
-                  fontSize: 12,
-                  borderRadius: 50,
-                  position: "absolute",
-                  right: 0,
-                  top: -8
-                }}
-              />
-            </Tooltip>
-          )}
-          {profile === "admin" && (
-            <Tooltip title="Espiar Conversa">
-              <VisibilityIcon
-                onClick={e => {
-                  e.stopPropagation();
-                  setOpenTicketMessageDialog(true);
-                }}
-                fontSize="small"
-                style={{
-                  padding: 2,
-                  height: 23,
-                  width: 23,
-                  fontSize: 12,
-                  color: "#fff",
-                  cursor: "pointer",
-                  backgroundColor: blue[700],
-                  borderRadius: 50,
-                  position: "absolute",
-                  right: 28,
-                  top: -8
-                }}
-              />
-            </Tooltip>
-          )}
-          {ticket.chatbot && (
-            <Tooltip title="Chatbot">
-              <AndroidIcon
-                fontSize="small"
-                style={{ color: grey[700], marginRight: 5 }}
-              />
-            </Tooltip>
-          )}
-        </>
-      );
-    } else {
-      return (
-        <>
-          {ticket.whatsappId && (
-            <Badge
-              className={classes.Radiusdot}
-              badgeContent={`${whatsAppName}`}
-              style={{
-                backgroundColor: "#7d79f2",
-                height: 18,
-                padding: 5,
-                position: "inherit",
-                borderRadius: 7,
-                color: "white",
-                top: -6,
-                marginRight: 3
-              }}
-            />
-          )}
-
-          {ticket.queue?.name !== null && (
-            <Badge
-              className={classes.Radiusdot}
-              style={{
-                backgroundColor: ticket.queue?.color || "#7C7C7C",
-                height: 18,
-                padding: 5,
-                paddingHorizontal: 12,
-                position: "inherit",
-                borderRadius: 7,
-                color: "white",
-                top: -6,
-                marginRight: 2
-              }}
-              badgeContent={ticket.queue?.name || "Sem fila"}
-              //color=
-            />
-          )}
-          {ticket.status === "pending" &&
-            (groupActionButtons || !ticket.isGroup) && (
-              <Tooltip title="Fechar Conversa">
-                <ClearOutlinedIcon
-                  onClick={() => handleCloseTicket(ticket.id)}
-                  fontSize="small"
-                  style={{
-                    color: "#fff",
-                    backgroundColor: red[700],
-                    cursor: "pointer",
-                    margin: "0 5 0 5",
-                    padding: 2,
-                    right: 48,
-                    height: 23,
-                    width: 23,
-                    fontSize: 12,
-                    borderRadius: 50,
-                    top: -8,
-                    position: "absolute"
-                  }}
-                />
-              </Tooltip>
-            )}
-          {ticket.chatbot && (
-            <Tooltip title="Chatbot">
-              <AndroidIcon
-                fontSize="small"
-                style={{ color: grey[700], marginRight: 5 }}
-              />
-            </Tooltip>
-          )}
+          {userChip}
+          {connectionChip}
+          {queueChip}
           {ticket.status === "open" &&
-            (groupActionButtons || !ticket.isGroup) && (
-              <Tooltip title="Fechar Conversa">
-                <ClearOutlinedIcon
-                  onClick={() => handleCloseTicket(ticket.id)}
-                  fontSize="small"
-                  style={{
-                    color: red[700],
-                    cursor: "pointer",
-                    marginRight: 5,
-                    right: 49,
-                    top: -8,
-                    position: "absolute"
-                  }}
-                />
-              </Tooltip>
-            )}
-          {ticket.status === "pending" &&
-            (groupActionButtons || !ticket.isGroup) && (
-              <Tooltip title="Aceitar Conversa">
-                <DoneIcon
-                  onClick={() => handleAcceptTicket(ticket.id)}
-                  fontSize="small"
-                  style={{
-                    color: "#fff",
-                    backgroundColor: green[700],
-                    cursor: "pointer",
-                    //margin: '0 5 0 5',
-                    padding: 2,
-                    height: 23,
-                    width: 23,
-                    fontSize: 12,
-                    borderRadius: 50,
-                    right: 25,
-                    top: -8,
-                    position: "absolute"
-                  }}
-                />
-              </Tooltip>
-            )}
-
-          {profile === "admin" && (groupActionButtons || !ticket.isGroup) && (
-            <Tooltip title="Espiar Conversa">
-              <VisibilityIcon
-                onClick={e => {
-                  e.stopPropagation();
-                  setOpenTicketMessageDialog(true);
-                }}
-                fontSize="small"
-                style={{
-                  padding: 2,
-                  height: 23,
-                  width: 23,
-                  fontSize: 12,
-                  color: "#fff",
-                  cursor: "pointer",
-                  backgroundColor: blue[700],
-                  borderRadius: 50,
-                  right: 0,
-                  top: -8,
-                  position: "absolute"
-                }}
-              />
-            </Tooltip>
-          )}
+            closeAction({ position: "absolute", right: 0, top: -8 })}
+          {profile === "admin" &&
+            peekAction({ position: "absolute", right: 30, top: -8 })}
+          {chatbotIcon}
         </>
       );
     }
+    return (
+      <>
+        {connectionChip}
+        {queueChip}
+        {chatbotIcon}
+        {(ticket.status === "pending" || ticket.status === "open") &&
+          (groupActionButtons || !ticket.isGroup) &&
+          closeAction({ position: "absolute", right: 60, top: -8 })}
+        {ticket.status === "pending" &&
+          (groupActionButtons || !ticket.isGroup) && (
+            <Tooltip title="Aceitar Conversa">
+              <DoneIcon
+                onClick={() => handleAcceptTicket(ticket.id)}
+                fontSize="small"
+                className={clsx(classes.actionIcon, classes.actionAccept)}
+                style={{ position: "absolute", right: 30, top: -8 }}
+              />
+            </Tooltip>
+          )}
+        {profile === "admin" &&
+          (groupActionButtons || !ticket.isGroup) &&
+          peekAction({ position: "absolute", right: 0, top: -8 })}
+      </>
+    );
   };
 
   return (
@@ -505,7 +411,10 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
             style={{
               backgroundColor: generateColor(ticket?.contact?.number),
               color: "white",
-              fontWeight: "bold"
+              fontWeight: 600,
+              width: 44,
+              height: 44,
+              boxShadow: `0 0 0 2px ${theme.palette.background.paper}, 0 0 0 3px ${theme.palette.divider}`
             }}
             src={ticket?.contact?.profilePicUrl}
           >
@@ -527,7 +436,7 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
                   <Tooltip title={`Atribuido à ${ticketUser}`}>
                     <WhatsAppIcon
                       fontSize="inherit"
-                      style={{ color: grey[700] }}
+                      style={{ color: theme.palette.success.main }}
                     />
                   </Tooltip>
                 )}{" "}
@@ -554,7 +463,7 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
                       <div>Localização</div>
                     ) : (
                       <WhatsMarked oneline>
-                        {ticket.lastMessage.startsWith('{"ticketzvCard"')
+                        {isContactsCard(ticket.lastMessage)
                           ? "🪪"
                           : ticket.lastMessage.split("\n")[0]}
                       </WhatsMarked>

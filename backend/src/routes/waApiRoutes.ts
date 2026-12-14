@@ -4,7 +4,7 @@ import * as WaApiController from "../controllers/WaApiController";
 
 /**
  * Rotas do módulo WA API (recursos da API oficial via EvoHub).
- * Protegidas por autenticação normal do ticketz (isAuth).
+ * Protegidas por autenticação normal do sistema (isAuth).
  */
 const waApiRoutes = Router();
 

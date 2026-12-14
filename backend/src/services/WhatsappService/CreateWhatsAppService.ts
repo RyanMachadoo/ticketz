@@ -5,6 +5,7 @@ import Whatsapp from "../../models/Whatsapp";
 import Company from "../../models/Company";
 import Plan from "../../models/Plan";
 import AssociateWhatsappQueue from "./AssociateWhatsappQueue";
+import { cleanDefaultQueueId } from "../TicketServices/DefaultQueue";
 
 interface Request {
   name: string;
@@ -30,6 +31,7 @@ interface Request {
   evohubToken?: string;
   evohubPhoneNumberId?: string;
   evohubWabaId?: string;
+  defaultQueueId?: number | string | null;
 }
 
 interface Response {
@@ -59,7 +61,8 @@ const CreateWhatsAppService = async ({
   evohubBaseUrl,
   evohubToken,
   evohubPhoneNumberId,
-  evohubWabaId
+  evohubWabaId,
+  defaultQueueId
 }: Request): Promise<Response> => {
   const company = await Company.findOne({
     where: {
@@ -181,7 +184,8 @@ const CreateWhatsAppService = async ({
       evohubBaseUrl,
       evohubToken,
       evohubPhoneNumberId,
-      evohubWabaId
+      evohubWabaId,
+      defaultQueueId: await cleanDefaultQueueId(companyId, defaultQueueId)
     },
     { include: ["queues"] }
   );

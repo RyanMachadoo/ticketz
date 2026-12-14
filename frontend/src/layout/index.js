@@ -1,5 +1,5 @@
 import React, { useState, useContext, useEffect } from "react";
-import { useHistory } from "react-router-dom";
+import { useHistory, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import {
   makeStyles,
@@ -15,12 +15,13 @@ import {
   Badge,
   Tooltip,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  Avatar
 } from "@material-ui/core";
+import { alpha } from "@material-ui/core/styles";
 
 import MenuIcon from "@material-ui/icons/Menu";
 import ChevronLeftIcon from "@material-ui/icons/ChevronLeft";
-import AccountCircle from "@material-ui/icons/AccountCircle";
 import SettingsEthernetIcon from "@material-ui/icons/SettingsEthernet";
 import CachedIcon from "@material-ui/icons/Cached";
 
@@ -55,7 +56,8 @@ import GoogleAnalytics from "../components/GoogleAnalytics";
 import OnlyForSuperUser from "../components/OnlyForSuperUser";
 import NewTicketModal from "../components/NewTicketModal/index.js";
 
-const drawerWidth = 240;
+const drawerWidth = 256;
+const collapsedWidth = 72;
 const DRAWER_STORAGE_KEY = "drawerOpen";
 
 function getStoredDrawerOpen() {
@@ -66,247 +68,310 @@ function persistDrawerOpenState(value) {
   localStorage.setItem(DRAWER_STORAGE_KEY, String(value));
 }
 
-const useStyles = makeStyles(theme => ({
-  root: {
-    display: "flex",
-    height: "var(--vh)",
-    backgroundColor: theme.palette.fancyBackground,
-    "& .MuiButton-outlinedPrimary": {
-      color: theme.palette.primary,
-      border:
-        theme.mode === "light"
-          ? "1px solid rgba(0 124 102)"
-          : "1px solid rgba(255, 255, 255, 0.5)"
-    },
-    "& .MuiTab-textColorPrimary.Mui-selected": {
-      color: theme.palette.primary
-    }
-  },
-  avatar: {
-    width: 30,
-    height: 30,
-    fontSize: theme.typography.pxToRem(14),
-    display: "block",
-    boxSizing: "border-box",
-    flexShrink: 0
-  },
-  userInfoWrapper: {
-    display: "flex",
-    alignItems: "center"
-  },
-  profileTrigger: {
-    display: "flex",
-    alignItems: "center",
-    width: "fit-content",
-    minWidth: 40,
-    maxWidth: 160,
-    borderRadius: 20,
-    overflow: "hidden",
-    cursor: "pointer",
-    backgroundColor:
-      theme.mode === "dark"
-        ? "rgba(0, 0, 0, 0.2)"
-        : "rgba(255, 255, 255, 0.15)",
-    [theme.breakpoints.down("xs")]: {
-      borderRadius: 20
-    }
-  },
-  profileAvatarSlot: {
-    width: 40,
-    height: 40,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    borderRadius: "0 20px 20px 0"
-  },
-  userInfoPanel: {
-    display: "none",
-    [theme.breakpoints.up("sm")]: {
+const useStyles = makeStyles(theme => {
+  const sb = theme.palette.sidebar;
+  const impersonated = localStorage.getItem("impersonated") === "true";
+  return {
+    root: {
       display: "flex",
-      flex: 1,
-      minWidth: 0,
-      maxWidth: 120,
-      flexDirection: "column",
+      height: "var(--vh)",
+      backgroundColor: theme.palette.background.default
+    },
+    avatar: {
+      width: 34,
+      height: 34,
+      fontSize: 13,
+      fontWeight: 700,
+      backgroundColor: theme.palette.primary.main,
+      color: theme.palette.primary.contrastText,
+      boxShadow: `0 0 0 2px ${theme.palette.background.paper}, 0 0 0 4px ${alpha(theme.palette.primary.main, 0.25)}`
+    },
+    userInfoWrapper: {
+      display: "flex",
+      alignItems: "center",
+      marginLeft: theme.spacing(1)
+    },
+    profileTrigger: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      padding: "4px 6px 4px 12px",
+      borderRadius: 12,
+      cursor: "pointer",
+      maxWidth: 240,
+      transition: "background-color 150ms",
+      "&:hover": { backgroundColor: theme.palette.action.hover },
+      [theme.breakpoints.down("xs")]: { padding: 4 }
+    },
+    profileAvatarSlot: { display: "flex", alignItems: "center", flexShrink: 0 },
+    userInfoPanel: {
+      display: "none",
+      [theme.breakpoints.up("sm")]: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        minWidth: 0,
+        maxWidth: 170
+      }
+    },
+    userInfoName: {
+      color: theme.palette.text.primary,
+      fontSize: 13,
+      lineHeight: "17px",
+      fontWeight: 600,
+      maxWidth: "100%"
+    },
+    userInfoCompany: {
+      color: theme.palette.text.secondary,
+      fontSize: 11.5,
+      lineHeight: "15px",
+      maxWidth: "100%"
+    },
+    toolbar: {
+      minHeight: 60,
+      paddingRight: 16,
+      paddingLeft: 12,
+      gap: 2,
+      color: theme.palette.text.secondary,
+      background: impersonated
+        ? alpha(theme.palette.warning.main, 0.14)
+        : alpha(theme.palette.background.paper, 0.82),
+      backdropFilter: "saturate(180%) blur(12px)",
+      borderBottom: `1px solid ${theme.palette.divider}`,
+      // Ícones da barra (notificações, chat, volume...) seguem a cor do texto.
+      "& .MuiSvgIcon-root": {
+        color: `${theme.palette.text.secondary} !important`
+      },
+      "& .MuiIconButton-root:hover .MuiSvgIcon-root": {
+        color: `${theme.palette.text.primary} !important`
+      },
+      "& .MuiIconButton-root": { padding: 9 }
+    },
+    impersonatedTag: {
+      marginLeft: theme.spacing(1),
+      padding: "3px 10px",
+      borderRadius: 999,
+      fontSize: 12,
+      fontWeight: 600,
+      color: theme.palette.warning.dark,
+      backgroundColor: alpha(theme.palette.warning.main, 0.18)
+    },
+    toolbarIcon: {
+      display: "flex",
+      alignItems: "center",
       justifyContent: "center",
-      height: 40,
-      paddingLeft: 14,
-      paddingRight: 8,
-      borderRadius: "20px 0 0 20px",
-      boxSizing: "border-box",
-      overflow: "hidden"
-    }
-  },
-  userInfoName: {
-    color: theme.palette.primary.contrastText,
-    fontSize: 11,
-    lineHeight: "15px",
-    fontWeight: 600,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    maxWidth: "100%"
-  },
-  userInfoCompany: {
-    color: theme.palette.primary.contrastText,
-    fontSize: 11,
-    lineHeight: "15px",
-    opacity: 0.75,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    maxWidth: "100%"
-  },
-  toolbar: {
-    paddingRight: 24, // keep right padding when drawer closed
-    color:
-      localStorage.getItem("impersonated") === "true"
-        ? theme.palette.secondary.contrastText
-        : theme.palette.primary.contrastText,
-    background:
-      localStorage.getItem("impersonated") === "true"
-        ? theme.palette.secondary.main
-        : theme.palette.primary.main
-  },
-  toolbarIcon: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: "48px"
-  },
-  appBar: {
-    zIndex: theme.zIndex.drawer + 1,
-    transition: theme.transitions.create(["width", "margin"], {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.leavingScreen
-    }),
-    [theme.breakpoints.up("sm")]: {
-      marginLeft: theme.spacing(9),
-      width: `calc(100% - ${theme.spacing(9)}px)`
-    }
-  },
-  appBarShift: {
-    marginLeft: drawerWidth,
-    width: `calc(100% - ${drawerWidth}px)`,
-    transition: theme.transitions.create(["width", "margin"], {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen
-    }),
-    [theme.breakpoints.down("sm")]: {
+      minHeight: 64,
+      padding: "0 16px",
+      cursor: "pointer"
+    },
+    appBar: {
+      zIndex: theme.zIndex.drawer + 1,
+      backgroundColor: "transparent",
+      boxShadow: "none",
+      transition: theme.transitions.create(["width", "margin"], {
+        duration: theme.transitions.duration.leavingScreen
+      }),
+      [theme.breakpoints.up("sm")]: {
+        marginLeft: collapsedWidth,
+        width: `calc(100% - ${collapsedWidth}px)`
+      }
+    },
+    appBarShift: {
+      marginLeft: drawerWidth,
+      width: `calc(100% - ${drawerWidth}px)`,
+      transition: theme.transitions.create(["width", "margin"], {
+        duration: theme.transitions.duration.enteringScreen
+      }),
+      [theme.breakpoints.down("sm")]: {
+        display: "none"
+      }
+    },
+    menuButton: {
+      marginRight: theme.spacing(1)
+    },
+    menuButtonHidden: {
+      display: "none"
+    },
+    title: {
+      flexGrow: 1,
+      fontSize: 14
+    },
+    wsConnectionAlertButton: {
+      marginRight: theme.spacing(1),
+      padding: theme.spacing(0.5),
+      display: "inline-flex"
+    },
+    wsConnectionAlertIcon: {
+      fontSize: 20
+    },
+    wsConnectionBadge: {
+      "& .MuiBadge-badge": {
+        minWidth: 10,
+        width: 10,
+        height: 10,
+        borderRadius: "50%",
+        backgroundColor: theme.palette.error.main,
+        border: "none",
+        animation: "tzPulse 1.8s infinite"
+      }
+    },
+    userMenuInfoContainer: {
+      padding: theme.spacing(1.5, 2),
+      maxWidth: 320
+    },
+    userMenuInfoLine: {
+      fontSize: 13,
+      lineHeight: 1.5,
+      color: theme.palette.text.secondary
+    },
+    // ---- menu lateral (sempre escuro, com destaque na cor da marca) ----
+    drawerPaper: {
+      position: "relative",
+      whiteSpace: "nowrap",
+      width: drawerWidth,
+      backgroundColor: sb.bg,
+      color: sb.text,
+      borderRight: "none",
+      transition: theme.transitions.create("width", {
+        duration: theme.transitions.duration.enteringScreen
+      }),
+      overflowY: "clip",
+      ...theme.scrollbarStylesSoft,
+      "& .MuiDivider-root": { backgroundColor: sb.border },
+      "& .MuiListItemIcon-root": {
+        color: "inherit",
+        minWidth: 36,
+        "& .MuiSvgIcon-root": { fontSize: 20 }
+      },
+      "& .MuiListItem-root": {
+        color: sb.text,
+        borderRadius: 8,
+        margin: "1px 10px",
+        width: "auto",
+        paddingTop: 7,
+        paddingBottom: 7,
+        transition: "background-color 150ms, color 150ms",
+        "&:hover": {
+          backgroundColor: "rgba(255,255,255,0.06)",
+          color: sb.textActive
+        }
+      },
+      "& .MuiListItem-root.Mui-selected": {
+        backgroundColor: alpha(theme.palette.primary.main, 0.22),
+        color: sb.textActive,
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          left: -10,
+          top: 8,
+          bottom: 8,
+          width: 3,
+          borderRadius: "0 3px 3px 0",
+          backgroundColor: theme.palette.primary.main
+        },
+        "&:hover": { backgroundColor: alpha(theme.palette.primary.main, 0.3) }
+      },
+      "& .MuiListItemText-primary": { fontSize: 13.5, fontWeight: 500 },
+      "& .MuiListSubheader-root": {
+        color: `${alpha(sb.text, 0.6)} !important`,
+        backgroundColor: "transparent !important",
+        fontSize: "10.5px !important",
+        fontWeight: 700,
+        letterSpacing: "0.09em",
+        textTransform: "uppercase",
+        lineHeight: "30px",
+        height: "auto",
+        margin: "10px 0 0 !important",
+        paddingLeft: "22px !important"
+      },
+      "& .MuiBadge-dot": { boxShadow: `0 0 0 2px ${sb.bg}` }
+    },
+    drawerPaperClose: {
+      overflowX: "hidden",
+      overflowY: "clip",
+      transition: theme.transitions.create("width", {
+        duration: theme.transitions.duration.leavingScreen
+      }),
+      width: 0,
+      [theme.breakpoints.up("sm")]: {
+        width: collapsedWidth
+      },
+      "& .MuiListItem-root": {
+        justifyContent: "center",
+        paddingLeft: 0,
+        paddingRight: 0
+      },
+      "& .MuiListItemIcon-root": { minWidth: 0 },
+      "& .MuiListItemText-root": { display: "none" }
+    },
+    appBarSpacer: {
+      minHeight: 61
+    },
+    content: {
+      flex: 1,
+      overflow: "auto",
+      display: "flex",
+      flexDirection: "column",
+      ...theme.scrollbarStyles
+    },
+    pageWrap: {
+      flex: 1,
+      minHeight: 0,
+      display: "flex",
+      flexDirection: "column"
+    },
+    container: {
+      paddingTop: theme.spacing(4),
+      paddingBottom: theme.spacing(4)
+    },
+    paper: {
+      padding: theme.spacing(2),
+      display: "flex",
+      overflow: "auto",
+      flexDirection: "column"
+    },
+    containerWithScroll: {
+      flex: 1,
+      padding: theme.spacing(1, 0),
+      overflowY: "auto",
+      overflowX: "hidden",
+      ...theme.scrollbarStylesSoft
+    },
+    NotificationsPopOver: {},
+    logo: {
+      maxWidth: "168px",
+      maxHeight: "44px",
+      margin: "auto",
+      content: `url("${theme.calculatedLogoDark()}")`,
+      animation: "tzFadeIn 300ms both"
+    },
+    logoIcon: {
+      width: "36px",
+      height: "36px",
+      margin: "auto",
+      content: `url("${theme.appLogoFavicon ? theme.appLogoFavicon : "/vector/favicon.svg"}")`,
+      animation: "tzFadeIn 300ms both"
+    },
+    hideLogo: {
       display: "none"
     }
-  },
-  menuButton: {
-    marginRight: 36,
-    color: theme.palette.primary.contrastText
-  },
-  menuButtonHidden: {
-    display: "none"
-  },
-  title: {
-    flexGrow: 1,
-    fontSize: 14,
-    color: "white"
-  },
-  wsConnectionAlertButton: {
-    marginRight: theme.spacing(1.5),
-    color: theme.palette.primary.contrastText,
-    padding: theme.spacing(0.5)
-  },
-  wsConnectionAlertIcon: {
-    fontSize: 20
-  },
-  wsConnectionBadge: {
-    "& .MuiBadge-badge": {
-      minWidth: 10,
-      width: 10,
-      height: 10,
-      borderRadius: "50%",
-      backgroundColor: "#ff4d4f",
-      border: "none",
-      boxShadow: "none"
-    }
-  },
-  userMenuInfoContainer: {
-    padding: theme.spacing(1.5, 2),
-    maxWidth: 320
-  },
-  userMenuInfoLine: {
-    fontSize: 13,
-    lineHeight: 1.4
-  },
-  drawerPaper: {
-    position: "relative",
-    whiteSpace: "nowrap",
-    width: drawerWidth,
-    transition: theme.transitions.create("width", {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen
-    }),
-    overflowY: "clip",
-    ...theme.scrollbarStylesSoft
-  },
-  drawerPaperClose: {
-    overflowX: "hidden",
-    overflowY: "clip",
-    transition: theme.transitions.create("width", {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.leavingScreen
-    }),
-    width: theme.spacing(7),
-    [theme.breakpoints.up("sm")]: {
-      width: theme.spacing(9)
-    }
-  },
-  appBarSpacer: {
-    minHeight: "48px"
-  },
-  content: {
-    flex: 1,
-    overflow: "auto"
-  },
-  container: {
-    paddingTop: theme.spacing(4),
-    paddingBottom: theme.spacing(4)
-  },
-  paper: {
-    padding: theme.spacing(2),
-    display: "flex",
-    overflow: "auto",
-    flexDirection: "column"
-  },
-  containerWithScroll: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "auto",
-    overflowX: "hidden",
-    ...theme.scrollbarStyles
-  },
-  NotificationsPopOver: {
-    // color: theme.barraSuperior.secondary.main,
-  },
-  logo: {
-    maxWidth: "192px",
-    maxHeight: "72px",
-    logo: theme.logo,
-    margin: "auto",
-    content: `url("${theme.calculatedLogo()}")`
-  },
-  logoIcon: {
-    width: "40px",
-    height: "40px",
-    logo: theme.logo,
-    margin: "auto",
-    content: `url("${theme.appLogoFavicon ? theme.appLogoFavicon : "/vector/favicon.svg"}")`
-  },
-  hideLogo: {
-    display: "none"
-  }
-}));
+  };
+});
+
+const initialsOf = name =>
+  String(name || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(w => w[0] || "")
+    .join("")
+    .toUpperCase() || "?";
 
 const LoggedInLayout = ({ children, themeToggle }) => {
   const classes = useStyles();
   const history = useHistory();
+  const location = useLocation();
+  const pageKey = (location.pathname.split("/")[1] || "home").toLowerCase();
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -627,7 +692,13 @@ const LoggedInLayout = ({ children, themeToggle }) => {
             color="inherit"
             noWrap
             className={classes.title}
-          />
+          >
+            {localStorage.getItem("impersonated") === "true" && (
+              <span className={classes.impersonatedTag}>
+                {i18n.t("mainDrawer.appBar.impersonated")}
+              </span>
+            )}
+          </Typography>
 
           {wsConnectionIssue && (
             <Tooltip title={i18n.t("common.connection")} arrow>
@@ -687,10 +758,9 @@ const LoggedInLayout = ({ children, themeToggle }) => {
                 </Typography>
               </div>
               <div className={classes.profileAvatarSlot}>
-                <AccountCircle
-                  className={classes.avatar}
-                  style={{ color: theme.palette.primary.contrastText }}
-                />
+                <Avatar className={classes.avatar}>
+                  {initialsOf(user?.name || currentUser?.name)}
+                </Avatar>
               </div>
             </div>
             <Menu
@@ -751,7 +821,7 @@ const LoggedInLayout = ({ children, themeToggle }) => {
               </NestedMenuItem>
               <MenuItem onClick={handleOpenAboutModal}>
                 {i18n.t("about.aboutthe")}{" "}
-                {currentUser?.super ? "ticketz" : theme.appName}
+                {theme.appName}
               </MenuItem>
               <MenuItem onClick={handleClickLogout}>
                 {i18n.t("mainDrawer.appBar.user.logout")}
@@ -773,7 +843,11 @@ const LoggedInLayout = ({ children, themeToggle }) => {
       <main className={classes.content}>
         <div className={classes.appBarSpacer} />
         <OnlyForSuperUser user={currentUser} yes={() => <GoogleAnalytics />} />
-        {children ? children : null}
+        {/* Entrada suave a cada troca de tela (por seção, para não remontar
+            a tela de atendimento ao trocar de conversa). */}
+        <div key={pageKey} className={`${classes.pageWrap} tz-page-enter`}>
+          {children ? children : null}
+        </div>
       </main>
     </div>
   );

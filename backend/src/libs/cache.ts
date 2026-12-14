@@ -18,7 +18,7 @@ function getRedisClient(): Redis {
   return redis;
 }
 const REDIS_MANDATORY_CLEAR_KEY = "mandatory-clear-counter";
-const preserveKeys = ["TICKETZ_JWT_SECRET", "TICKETZ_JWT_REFRESH_SECRET"];
+const preserveKeys = ["APP_JWT_SECRET", "APP_JWT_REFRESH_SECRET"];
 
 function encryptParams(params: unknown) {
   const str = JSON.stringify(params);

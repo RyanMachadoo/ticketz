@@ -78,6 +78,11 @@ const messages = {
         }
       },
       login: {
+        welcome: "Bem-vindo de volta",
+        subtitle: "Entre com seu e-mail e senha para acessar o painel.",
+        tagline: "Atendimento, CRM e automações em um só lugar.",
+        description: "Todas as conversas da sua empresa em uma única tela, com filas, equipes e IA trabalhando juntas.",
+        features: ["WhatsApp oficial e QR Code", "Funis de vendas e automações", "Agentes de IA no atendimento"],
         title: "Login",
         form: {
           email: "Email",
@@ -139,6 +144,9 @@ const messages = {
         token: "Token"
       },
       dashboard: {
+        subtitle: "Visão geral do atendimento da empresa",
+        now: "Agora",
+        inPeriod: "No período",
         usersOnline: "Usuários online",
         ticketsWaiting: "Atendimentos aguardando",
         ticketsOpen: "Atendimentos abertos",
@@ -1592,6 +1600,12 @@ const messages = {
           rodizioAgent: "Agente do rodízio de vendedores",
           rodizioAgentAuto: "Automático (1º agente com vendedores)",
           defaultAgent: "Agente de IA padrão desta conexão",
+          defaultQueue: "Fila padrão",
+          defaultQueueNone: "Nenhuma",
+          defaultQueueHelper:
+            "Conversas que chegam sem fila entram nesta fila, para os usuários vinculados a ela verem. Ao salvar, as conversas abertas/aguardando sem fila desta conexão também vão para ela.",
+          defaultQueueMenuHelper:
+            "Esta conexão tem menu de filas: o menu decide a fila e a fila padrão não é usada. Para usá-la, remova as filas do menu.",
           defaultAgentNone: "Nenhum (só por fila)",
           defaultAgentHelper:
             "Atua no primeiro contato e em tickets sem fila com IA (e sem atendente humano). Permite um agente por conexão, além do agente por fila.",
@@ -1923,6 +1937,7 @@ const messages = {
           tasks: "Tarefas"
         },
         appBar: {
+          impersonated: "Acesso como outra empresa",
           i18n: {
             language: "Português 🇧🇷",
             language_short: "pt_BR"
@@ -2757,6 +2772,7 @@ const messages = {
         ERR_SOURCE_NAME_REQUIRED: "Informe o nome da fonte.",
         ERR_SOURCE_KEY_IN_USE: "Já existe uma fonte com essa chave.",
         ERR_SOURCE_ACTIVE: "Desative a fonte antes de excluir.",
+        ERR_DEFAULT_QUEUE_NOT_FOUND: "Fila padrão não encontrada.",
         ERR_CONTENT_NOT_FOUND: "Conteúdo não encontrado.",
         ERR_CONTENT_NAME_REQUIRED: "Informe o nome do conteúdo.",
         ERR_CONTENT_CATEGORY_NOT_FOUND: "Categoria não encontrada.",

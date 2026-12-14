@@ -14,10 +14,10 @@ import {
 import Company from "./Company";
 
 /**
- * Webhook de saída (ticketz -> sistema externo, ex.: n8n).
- * Quando um evento assinado acontece, o ticketz faz um POST para `url`.
+ * Webhook de saída (sistema -> sistema externo, ex.: n8n).
+ * Quando um evento assinado acontece, o sistema faz um POST para `url`.
  * `events` guarda a lista de eventos assinados (ex.: ["message.received"]).
- * `secret` (opcional) assina o corpo em HMAC-SHA256 no header X-Ticketz-Signature.
+ * `secret` (opcional) assina o corpo em HMAC-SHA256 no header X-Webhook-Signature.
  */
 @Table({ tableName: "Webhooks" })
 class Webhook extends Model<Webhook> {

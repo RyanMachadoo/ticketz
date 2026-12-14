@@ -23,6 +23,7 @@ import FlowEditor from "../pages/FlowEditor/";
 import CrmMetrics from "../pages/CrmMetrics/";
 import CrmSources from "../pages/CrmSources/";
 import Contents from "../pages/Contents/";
+import DeliveryReports from "../pages/DeliveryReports/";
 import WaUsage from "../pages/WaUsage/";
 import AIAgents from "../pages/AIAgents/";
 import AITraces from "../pages/AITraces/";
@@ -125,6 +126,12 @@ const Routes = () => {
                   exact
                   path="/crm-sources"
                   component={CrmSources}
+                  isPrivate
+                />
+                <Route
+                  exact
+                  path="/delivery-reports"
+                  component={DeliveryReports}
                   isPrivate
                 />
                 <Route
