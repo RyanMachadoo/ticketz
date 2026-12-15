@@ -1,13 +1,13 @@
 /**
- * Exemplo: Newcon (consórcio) → ticketz. Consultas SQL são MODELOS
+ * Exemplo: Newcon (consórcio) → sistema de atendimento. Consultas SQL são MODELOS
  * ("PREENCHER"); o mapeamento e os eventos estão prontos.
  */
-import { TicketzCrmClient } from "../ticketzCrmClient";
+import { CrmClient } from "../crmClient";
 import { Tarefa } from "./sincronizador";
 
-export const newcon = new TicketzCrmClient({
-  baseUrl: process.env.TICKETZ_URL as string,
-  token: process.env.TICKETZ_TOKEN_NEWCON as string
+export const newcon = new CrmClient({
+  baseUrl: process.env.CRM_URL as string,
+  token: process.env.CRM_TOKEN_NEWCON as string
 });
 
 interface LinhaCota {

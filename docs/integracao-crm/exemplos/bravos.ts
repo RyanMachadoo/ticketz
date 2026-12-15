@@ -1,16 +1,16 @@
 /**
- * Exemplo: Bravos (oficina e vendas) → ticketz.
+ * Exemplo: Bravos (oficina e vendas) → sistema de atendimento.
  *
  * ATENÇÃO: as consultas SQL abaixo são MODELOS. Os nomes de tabelas e colunas
  * do Bravos/Linx DMS precisam ser preenchidos por quem conhece o banco
  * (procure por "PREENCHER"). O resto (mapeamento, eventos, envio) está pronto.
  */
-import { TicketzCrmClient } from "../ticketzCrmClient";
+import { CrmClient } from "../crmClient";
 import { Tarefa } from "./sincronizador";
 
-export const bravos = new TicketzCrmClient({
-  baseUrl: process.env.TICKETZ_URL as string,
-  token: process.env.TICKETZ_TOKEN_BRAVOS as string,
+export const bravos = new CrmClient({
+  baseUrl: process.env.CRM_URL as string,
+  token: process.env.CRM_TOKEN_BRAVOS as string,
   logger: m => console.log(m)
 });
 

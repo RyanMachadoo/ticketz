@@ -6,10 +6,10 @@ import { agendar, Consulta, Tarefa } from "./sincronizador";
 import { bravos, tarefaOS, tarefaVendas } from "./bravos";
 import { newcon, tarefaCotas } from "./newcon";
 import { locadora, tarefaLocacoes } from "./locadora";
-import { TicketzCrmClient } from "../ticketzCrmClient";
+import { CrmClient } from "../crmClient";
 
 export async function iniciarSincronizacao(consultaBravos: Consulta, consultaNewcon: Consulta) {
   await Promise.all([bravos.ping(), newcon.ping(), locadora.ping()]); // falha cedo se token/URL errados
-  agendar(new Map<Tarefa<any>, TicketzCrmClient>([[tarefaOS, bravos], [tarefaVendas, bravos], [tarefaLocacoes, locadora]]), consultaBravos);
-  agendar(new Map<Tarefa<any>, TicketzCrmClient>([[tarefaCotas, newcon]]), consultaNewcon);
+  agendar(new Map<Tarefa<any>, CrmClient>([[tarefaOS, bravos], [tarefaVendas, bravos], [tarefaLocacoes, locadora]]), consultaBravos);
+  agendar(new Map<Tarefa<any>, CrmClient>([[tarefaCotas, newcon]]), consultaNewcon);
 }

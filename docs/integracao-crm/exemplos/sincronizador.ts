@@ -1,12 +1,12 @@
 /**
  * Sincronizador incremental genérico: a cada X minutos busca no sistema o que
- * mudou desde a última execução ("marca d'água") e envia ao ticketz.
+ * mudou desde a última execução ("marca d'água") e envia ao sistema de atendimento.
  *
  * Plugue a função de consulta do seu API (pool MySQL do Bravos/Newcon etc.).
  * A marca d'água fica num arquivo JSON; troque por uma tabela se preferir.
  */
 import { promises as fs } from "fs";
-import { CrmRecord, TicketzCrmClient } from "../ticketzCrmClient";
+import { CrmRecord, CrmClient } from "../crmClient";
 
 export type Consulta = <T = any>(sql: string, params?: unknown[]) => Promise<T[]>;
 
@@ -17,7 +17,7 @@ export interface Tarefa<Linha> {
   alteradoEm: (linha: Linha) => Date; // coluna de "última alteração" da linha
 }
 
-const ARQUIVO = process.env.TICKETZ_MARCAS || "./ticketz-marcas.json";
+const ARQUIVO = process.env.CRM_MARCAS || "./crm-marcas.json";
 
 async function lerMarcas(): Promise<Record<string, string>> {
   try {
@@ -32,14 +32,14 @@ async function gravarMarcas(m: Record<string, string>): Promise<void> {
 }
 
 /** Roda uma tarefa: lê desde a marca, envia em lotes e avança a marca. */
-export async function sincronizar<L>(crm: TicketzCrmClient, consulta: Consulta, tarefa: Tarefa<L>, inicial = new Date(Date.now() - 24 * 3600 * 1000)) {
+export async function sincronizar<L>(crm: CrmClient, consulta: Consulta, tarefa: Tarefa<L>, inicial = new Date(Date.now() - 24 * 3600 * 1000)) {
   const marcas = await lerMarcas();
   const desde = marcas[tarefa.nome] ? new Date(marcas[tarefa.nome]) : inicial;
   const linhas = await consulta<L>(tarefa.sql, [desde]);
   if (!linhas.length) return { tarefa: tarefa.nome, enviados: 0 };
   const registros = linhas.map(tarefa.mapear).filter((r): r is CrmRecord => !!r);
   const res = await crm.sendRecords(registros);
-  res.erros.forEach(e => console.warn(`[ticketz] ${tarefa.nome} recusado`, e));
+  res.erros.forEach(e => console.warn(`[crm] ${tarefa.nome} recusado`, e));
   // só avança depois de enviar: se cair no meio, reenvia (reenvio é seguro)
   const maior = linhas.reduce((max, l) => (tarefa.alteradoEm(l) > max ? tarefa.alteradoEm(l) : max), desde);
   marcas[tarefa.nome] = maior.toISOString();
@@ -48,7 +48,7 @@ export async function sincronizar<L>(crm: TicketzCrmClient, consulta: Consulta, 
 }
 
 /** Agenda várias tarefas (padrão a cada 5 min), uma por vez, sem sobrepor. */
-export function agendar(crmPorTarefa: Map<Tarefa<any>, TicketzCrmClient>, consulta: Consulta, minutos = 5) {
+export function agendar(crmPorTarefa: Map<Tarefa<any>, CrmClient>, consulta: Consulta, minutos = 5) {
   let rodando = false;
   const ciclo = async () => {
     if (rodando) return;
@@ -57,9 +57,9 @@ export function agendar(crmPorTarefa: Map<Tarefa<any>, TicketzCrmClient>, consul
       for (const [tarefa, crm] of crmPorTarefa) {
         try {
           // eslint-disable-next-line no-await-in-loop
-          console.log("[ticketz]", await sincronizar(crm, consulta, tarefa));
+          console.log("[crm]", await sincronizar(crm, consulta, tarefa));
         } catch (e) {
-          console.error(`[ticketz] ${tarefa.nome} falhou`, e);
+          console.error(`[crm] ${tarefa.nome} falhou`, e);
         }
       }
     } finally {

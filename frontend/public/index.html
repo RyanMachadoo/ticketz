@@ -279,7 +279,7 @@
       window.renderError = message => {
         // During restart transition, suppress error rendering — the
         // backend is expected to be down.
-        if (window.__ticketzRestartTransition) return;
+        if (window.__appRestartTransition) return;
 
         const splashScreen = document.getElementById("splash-screen");
         splashScreen.innerHTML = `
@@ -299,7 +299,7 @@
 
       window.mentionRenderer = mention => {
         return (
-          `<span class="ticketzMention" onclick='window.mentionClick(${JSON.stringify(mention).replace(/'/g, "\\'")})'>@` +
+          `<span class="mentionLink" onclick='window.mentionClick(${JSON.stringify(mention).replace(/'/g, "\\'")})'>@` +
           (mention?.name || mention?.number || "invalid mention") +
           "</span>"
         );
@@ -308,7 +308,7 @@
       const configureSplash = async config => {
         // During restart transition, skip backend fetches — the
         // backend is expected to be down.
-        if (window.__ticketzRestartTransition) return;
+        if (window.__appRestartTransition) return;
 
         const protocol = config.BACKEND_PROTOCOL || "https";
         const hostname = config.BACKEND_HOST || window.location.hostname;
@@ -335,7 +335,7 @@
             root.style.setProperty("--primary", color);
             // Persist the resolved primary color so the restart
             // transition can render it while the backend is down.
-            localStorage.setItem("ticketzPrimaryColor", color);
+            localStorage.setItem("appPrimaryColor", color);
           });
 
         // Persist the login background image so the restart transition
@@ -345,7 +345,7 @@
           .then(data => {
             if (data) {
               localStorage.setItem(
-                "ticketzBackgroundImage",
+                "appBackgroundImage",
                 backendUrl + "/public/" + data
               );
             }
@@ -373,7 +373,7 @@
         fetch(settingsBaseUrl + "/appName")
           .then(response => response.json())
           .then(data => {
-            document.title = data || "ticketz";
+            document.title = data || "Atendimento";
           });
       };
 
@@ -413,7 +413,7 @@
 
         // Signal to other parts of the page that the backend is restarting
         // so they suppress error rendering and skip backend fetches.
-        window.__ticketzRestartTransition = true;
+        window.__appRestartTransition = true;
 
         // Stop the normal splash progress
         clearInterval(interval);
@@ -422,12 +422,12 @@
         // restart transition matches the configured branding while the
         // backend is down.
         const root = document.documentElement;
-        const storedPrimaryColor = localStorage.getItem("ticketzPrimaryColor");
+        const storedPrimaryColor = localStorage.getItem("appPrimaryColor");
         if (storedPrimaryColor) {
           root.style.setProperty("--primary", storedPrimaryColor);
         }
         const storedBackgroundImage = localStorage.getItem(
-          "ticketzBackgroundImage"
+          "appBackgroundImage"
         );
         if (storedBackgroundImage) {
           const splashBackground = document.getElementById(

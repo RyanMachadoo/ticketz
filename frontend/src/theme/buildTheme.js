@@ -1,7 +1,7 @@
 import { createTheme, alpha, darken, lighten } from "@material-ui/core/styles";
 
 /**
- * Tema visual do ticketz (14/12/2026 — padrão "SaaS clean", validado com o
+ * Tema visual do sistema (14/12/2026 — padrão "SaaS clean", validado com o
  * Ryan). A cor principal continua vindo do Whitelabel (primaryColorLight /
  * primaryColorDark), então cada empresa cliente mantém a sua marca; o resto
  * (neutros, sombras, cantos, tipografia e animações) é fixo.
@@ -220,8 +220,7 @@ export default function buildTheme({
         inputBackground: isLight ? "#FFFFFF" : "#1C2433",
         barraSuperior: n.paper,
         boxticket: n.subtle,
-        campaigntab: n.subtle,
-        ticketzproad: { main: "#39ACE7", contrastText: "white" }
+        campaigntab: n.subtle
       },
       props: {
         MuiButtonBase: { disableRipple: false },

@@ -175,7 +175,7 @@ const messages = {
           closed: "Fechado"
         },
         blog: {
-          title: "Blog do Ticketz",
+          title: "Blog",
           loading: "Carregando posts...",
           error: "Nao foi possivel carregar os posts do blog agora.",
           empty: "Nenhum post encontrado.",
@@ -527,6 +527,119 @@ const messages = {
           blocked: "Envio bloqueado.",
           unblocked: "Envio liberado."
         }
+      },
+      deliveryReports: {
+        title: "Relatórios de entrega",
+        adminOnly: "Somente administradores podem ver os relatórios de entrega.",
+        export: "Exportar Excel",
+        from: "De",
+        to: "Até",
+        lastDays: "Últimos {{n}} dias",
+        connection: "Conexão",
+        allConnections: "Todas as conexões",
+        template: "Template",
+        allTemplates: "Todos os templates",
+        definitions: "Lida = o cliente abriu a mensagem. Entregue = chegou no aparelho, mas ainda não foi lida. Enviada = saiu da conexão, sem confirmação de entrega. Falha = não chegou. As taxas usam como base as mensagens tentadas (enviadas + entregues + lidas + falhas).",
+        tabs: {
+          overview: "Visão geral",
+          items: "Por envio",
+          failures: "Falhas",
+          compare: "Conexões e templates",
+          timing: "Melhor horário",
+          engagement: "Respostas e cliques"
+        },
+        source: {
+          campaign: "Campanha",
+          content: "Conteúdo",
+          flow: "Fluxo"
+        },
+        sourcePlural: {
+          campaign: "Campanhas",
+          content: "Conteúdos",
+          flow: "Fluxos"
+        },
+        status: {
+          read: "Lidas",
+          delivered: "Só entregues",
+          sent: "Só enviadas",
+          failed: "Falharam",
+          pending: "Pendentes",
+          skipped: "Não enviadas"
+        },
+        kpi: {
+          attempted: "Tentadas",
+          attemptedSub: "Enviadas + entregues + lidas + falhas",
+          readOfDelivered: "{{v}} das entregues",
+          deliveredSub: "{{v}} chegaram ao aparelho",
+          sentSub: "Sem confirmação de entrega",
+          untracked: "{{n}} sem rastreio (envios antigos)",
+          skippedSub: "Opt-out, limite ou cancelamento",
+          reached: "Alcançados"
+        },
+        timing: "Tempos",
+        avgToDeliver: "Tempo médio até entregar",
+        avgToRead: "Tempo médio até ler",
+        replyRate: "Taxa de resposta",
+        bySource: "Por origem",
+        readShort: "lidas",
+        daily: "Dia a dia",
+        itemsHint: "Clique em um envio para ver cada destinatário e o status da mensagem.",
+        columns: {
+          item: "Envio",
+          lastAt: "Último envio",
+          distribution: "Distribuição",
+          attempted: "Tentadas",
+          deliveredRate: "% entregue",
+          readRate: "% lida",
+          failedRate: "% falha",
+          replied: "Responderam",
+          clicked: "Clicaram",
+          replyRate: "% resposta",
+          clickRate: "% clique",
+          reason: "Motivo",
+          whatToDo: "O que fazer",
+          count: "Qtd.",
+          share: "% das falhas",
+          items: "Envios afetados",
+          contact: "Contato",
+          deliveredOk: "Entregues",
+          lastReason: "Último motivo",
+          byConnection: "Conexão",
+          byTemplate: "Template",
+          avgToRead: "Média até ler",
+          sentAt: "Enviada em",
+          status: "Status",
+          deliveredAt: "Entregue em",
+          readAt: "Lida em",
+          engagement: "Interação"
+        },
+        reasons: "Motivos de falha",
+        noFailures: "Nenhuma falha no período.",
+        failingNumbers: "Números que falham repetidamente",
+        failingNumbersHint: "Números com 2 ou mais falhas no período. Revise ou remova das listas.",
+        noFailingNumbers: "Nenhum número com falhas repetidas.",
+        skippedReasons: "Não enviadas (motivos)",
+        noSkipped: "Nenhuma mensagem deixou de ser enviada.",
+        byConnection: "Por conexão",
+        byTemplate: "Por template",
+        official: "API oficial",
+        qrcode: "QR Code",
+        heatTitle: "Taxa de leitura por dia e horário do envio",
+        heatHint: "Quanto mais escura a célula, maior a taxa de leitura dos envios feitos naquele dia e hora (horário de Brasília).",
+        heatCell: "{{attempted}} tentadas · {{read}} lidas · {{rate}}",
+        heatEmpty: "Sem envios",
+        weekdays: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+        timeToRead: "Tempo entre o envio e a leitura",
+        engagementHint: "Resposta = o cliente mandou qualquer mensagem para a mesma conexão em até {{h}}h depois do envio. Clique = o cliente tocou em um botão ou respondeu citando a mensagem.",
+        emptyPeriod: "Nenhum envio no período e filtros escolhidos.",
+        all: "Todos",
+        untrackedShort: "sem rastreio",
+        clicked: "clicou",
+        replied: "respondeu",
+        empty: "Nenhum destinatário com esse status.",
+        more: "Carregar mais",
+        recipientsCount: "{{n}} destinatários",
+        close: "Fechar"
       },
       contents: {
         title: "Conteúdos",
@@ -1491,7 +1604,7 @@ const messages = {
         title: "Integrações",
         add: "Adicionar webhook",
         hint:
-          "Cadastre webhooks para o ticketz enviar eventos (mensagens, tickets) para o n8n ou outro sistema e disparar automações.",
+          "Cadastre webhooks para o sistema enviar eventos (mensagens, tickets) para o n8n ou outro sistema e disparar automações.",
         empty: "Nenhum webhook cadastrado.",
         test: "Enviar evento de teste",
         statusActive: "Ativo",
@@ -1502,7 +1615,7 @@ const messages = {
         neverDelivered: "Nenhuma entrega ainda",
         confirmDeleteTitle: "Excluir webhook",
         confirmDeleteMessage:
-          "Tem certeza? O ticketz deixará de enviar eventos para esta URL.",
+          "Tem certeza? O sistema deixará de enviar eventos para esta URL.",
         table: {
           name: "Nome",
           url: "URL",
@@ -1519,7 +1632,7 @@ const messages = {
           url: "URL do webhook (n8n)",
           secret: "Secret (opcional)",
           secretHelper:
-            "Se preenchido, o corpo é assinado em HMAC-SHA256 no header X-Ticketz-Signature.",
+            "Se preenchido, o corpo é assinado em HMAC-SHA256 no header X-Webhook-Signature.",
           events: "Eventos que disparam este webhook",
           checkAll: "Marcar todos",
           uncheckAll: "Desmarcar todos",
@@ -1918,6 +2031,7 @@ const messages = {
           waApi: "WA API",
           integrations: "Integrações",
           crmSources: "Fontes de dados (CRM)",
+          deliveryReports: "Relatórios de entrega",
           crm: "Funis (CRM)",
           flows: "Fluxos",
           crmMetrics: "Métricas do CRM",
@@ -2254,20 +2368,20 @@ const messages = {
       },
       about: {
         aboutthe: "Sobre o",
-        copyright: "© 2024 - Funcionando com ticketz",
+        copyright: "Software livre licenciado sob a AGPLv3",
         buttonclose: "Fechar",
-        title: "Sobre o ticketz",
+        title: "Sobre o sistema",
         abouttitle: "Origem e melhorias",
-        aboutdetail:
-          "O ticketz é derivado indireto do projeto Whaticket com melhorias compartilhadas pelos desenvolvedores do sistema EquipeChat através do canal VemFazer no youtube, posteriormente melhoradas por Claudemir Todo Bom",
+        aboutdetail: "Este sistema é derivado indireto do projeto Whaticket Community, com melhorias compartilhadas pelos desenvolvedores do sistema EquipeChat através do canal VemFazer no YouTube e posteriormente melhoradas por Claudemir Todo Bom.",
         aboutauthorsite: "Site do autor",
         aboutwhaticketsite: "Site do Whaticket Community no Github",
         aboutvemfazersite: "Site do canal Vem Fazer no Github",
         licenseheading: "Licença em Código Aberto",
-        licensedetail:
-          "O ticketz está licenciado sob a GNU Affero General Public License versão 3, isso significa que qualquer usuário que tiver acesso a esta aplicação tem o direito de obter acesso ao código fonte. Mais informações nos links abaixo:",
+        licensedetail: "Este sistema está licenciado sob a GNU Affero General Public License versão 3 (AGPLv3). Isso significa que qualquer usuário que tiver acesso a esta aplicação tem o direito de obter o código-fonte da versão em uso. Mais informações nos links abaixo:",
         licensefulltext: "Texto completo da licença",
-        licensesourcecode: "Código fonte do ticketz"
+        licensesourcecode: "Código-fonte desta versão",
+        licenseShort: "Software livre licenciado sob a AGPLv3.",
+        sourceCodeOnRequest: "O código-fonte desta versão pode ser solicitado ao administrador do sistema."
       },
       schedules: {
         title: "Agendamentos",
@@ -2766,6 +2880,8 @@ const messages = {
         ERR_FLOW_TEST_FAILED: "Não foi possível iniciar o teste.",
         ERR_FLOW_INVALID: "O fluxo tem pontos a corrigir.",
         ERR_METRICS_INVALID_PERIOD: "Período inválido: a data inicial deve ser antes da final.",
+        ERR_REPORT_PERIOD_TOO_LONG: "Período muito longo: use no máximo 366 dias.",
+        ERR_REPORT_ITEM_REQUIRED: "Escolha um envio para ver os destinatários.",
         ERR_METRICS_PERIOD_TOO_LONG: "Período muito longo: escolha até 2 anos.",
         ERR_SOURCE_NOT_FOUND: "Fonte não encontrada.",
         ERR_SOURCE_INVALID_KEY: "Chave inválida: use letras minúsculas, números, _ ou - (2 a 40).",
@@ -2853,8 +2969,7 @@ const messages = {
         title: "Insira o token da sua conexão no Wavoip",
         instructions:
           "Acessando o endereço abaixo você pode criar uma conta com 50 ligações gratuitas para teste",
-        coupon:
-          "Ao contratar o serviço use o cupom TICKETZ para ganhar um desconto!"
+        coupon: ""
       },
       openHours: {
         title: "Horários de Funcionamento",
@@ -2908,50 +3023,6 @@ const messages = {
           fri: "Sexta",
           sat: "Sábado",
           sun: "Domingo"
-        }
-      },
-      ticketz: {
-        registration: {
-          header: "Cadastre-se na base de usuários do Ticketz",
-          description:
-            "Preencha os campos abaixo para se cadastrar na base de usuários do Ticketz e receber novidades sobre o projeto.",
-          name: "Nome",
-          country: "País",
-          phoneNumber: "Número de Whatsapp",
-          submit: "Cadastrar"
-        },
-        proAd: {
-          imageAlt: "Captura de tela do Ticketz PRO",
-          title: "Ticketz PRO",
-          features: {
-            officialChannels:
-              "Whatsapp Oficial - Instagram - Messenger e outros",
-            exclusiveFeatures: "Features exclusivas",
-            advancedSupport: "Suporte Avançado",
-            easyMigration: "Migração Facilitada"
-          },
-          subscribePrice: "Assine por {{monthlyPrice}}/mês",
-          subscribeSubtitle: "direto dentro do sistema",
-          ctaUpgrade: "Clique para instruções de Upgrade",
-          ctaVisitSite: "Clique para visitar o site!",
-          instructions: {
-            title: "Instruções de Upgrade",
-            stepIntro:
-              "Se você instalou as imagens disponibilizadas pelo projeto em um servidor ou VPS utilizando as instruções facilitadas tudo o que você precisa fazer é acessar seu servidor e digitar o comando abaixo:",
-            stepInstall:
-              'Em instantes o Ticketz PRO estará instalado com todos os teus dados, agora só precisa ir até o menu de usuário, clicar em "Assinatura do Ticketz PRO" e fazer a sua assinatura.',
-            helpPrefix:
-              "Se a tua instalação for diferente ou acredita que precisa de auxílio para instalar o Ticketz Pro, ",
-            helpLink: "entre em contato",
-            helpSuffix: " que nós ajudamos!"
-          }
-        },
-        support: {
-          title: "Apoie o projeto Ticketz Open Source",
-          mercadopagotitle: "Cartão de Crédito",
-          recurringbrl: "Doação recorrente em R$",
-          paypaltitle: "Cartão de Crédito",
-          international: "Internacional em US$"
         }
       }
     }

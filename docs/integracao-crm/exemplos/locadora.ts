@@ -1,13 +1,13 @@
 /**
- * Exemplo: Locadora (também no Bravos) → ticketz, com token próprio da fonte
+ * Exemplo: Locadora (também no Bravos) → sistema de atendimento, com token próprio da fonte
  * "locadora". Consultas SQL são MODELOS ("PREENCHER").
  */
-import { TicketzCrmClient } from "../ticketzCrmClient";
+import { CrmClient } from "../crmClient";
 import { Tarefa } from "./sincronizador";
 
-export const locadora = new TicketzCrmClient({
-  baseUrl: process.env.TICKETZ_URL as string,
-  token: process.env.TICKETZ_TOKEN_LOCADORA as string
+export const locadora = new CrmClient({
+  baseUrl: process.env.CRM_URL as string,
+  token: process.env.CRM_TOKEN_LOCADORA as string
 });
 
 interface LinhaLocacao {

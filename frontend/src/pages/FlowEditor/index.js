@@ -64,7 +64,7 @@ const nodeTypes = Object.keys(NODE_DEFS).reduce(
   (acc, k) => ({ ...acc, [k]: FlowNodeView }),
   {}
 );
-const DND_TYPE = "application/x-ticketz-flow-node";
+const DND_TYPE = "application/x-flow-node";
 
 const edgeView = e => ({
   ...e,
