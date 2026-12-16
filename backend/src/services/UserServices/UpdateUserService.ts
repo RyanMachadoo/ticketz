@@ -12,6 +12,9 @@ interface UserData {
   profile?: string;
   companyId?: number;
   queueIds?: number[];
+  whatsappNumber?: string;
+  isSeller?: boolean;
+  isReception?: boolean;
 }
 
 interface Request {
@@ -60,19 +63,29 @@ const UpdateUserService = async ({
     throw new AppError((err as Error).message);
   }
 
+  // Carteira/loja (16/12/2026): o próprio usuário pode trocar o WhatsApp;
+  // vendedor/recepção só o admin define.
+  const extra: any = {};
+  if (userData.whatsappNumber !== undefined) {
+    extra.whatsappNumber = String(userData.whatsappNumber || "").replace(/\D/g, "") || null;
+  }
   if (requestUser.profile === "admin") {
+    if (userData.isSeller !== undefined) extra.isSeller = !!userData.isSeller;
+    if (userData.isReception !== undefined) extra.isReception = !!userData.isReception;
     await user.update({
       email,
       password,
       profile,
-      name
+      name,
+      ...extra
     });
     await user.$set("queues", queueIds);
   } else {
     await user.update({
       email,
       password,
-      name
+      name,
+      ...extra
     });
   }
 
@@ -85,6 +98,9 @@ const UpdateUserService = async ({
     name: user.name,
     email: user.email,
     profile: user.profile,
+    whatsappNumber: user.whatsappNumber,
+    isSeller: user.isSeller,
+    isReception: user.isReception,
     companyId: user.companyId,
     company,
     queues: user.queues

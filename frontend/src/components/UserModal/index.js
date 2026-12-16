@@ -17,6 +17,9 @@ import Select from "@material-ui/core/Select";
 import InputLabel from "@material-ui/core/InputLabel";
 import MenuItem from "@material-ui/core/MenuItem";
 import FormControl from "@material-ui/core/FormControl";
+import FormControlLabel from "@material-ui/core/FormControlLabel";
+import Checkbox from "@material-ui/core/Checkbox";
+import Typography from "@material-ui/core/Typography";
 
 import { i18n } from "../../translate/i18n";
 
@@ -72,7 +75,10 @@ const UserModal = ({ open, onClose, userId }) => {
     name: "",
     email: "",
     password: "",
-    profile: "user"
+    profile: "user",
+    whatsappNumber: "",
+    isSeller: false,
+    isReception: false
   };
 
   const { user: loggedInUser } = useContext(AuthContext);
@@ -86,7 +92,13 @@ const UserModal = ({ open, onClose, userId }) => {
       try {
         const { data } = await api.get(`/users/${userId}`);
         setUser(prevState => {
-          return { ...prevState, ...data };
+          return {
+            ...prevState,
+            ...data,
+            whatsappNumber: data.whatsappNumber || "",
+            isSeller: !!data.isSeller,
+            isReception: !!data.isReception
+          };
         });
         const userQueueIds = data.queues?.map(queue => queue.id);
         setSelectedQueueIds(userQueueIds);
@@ -219,6 +231,71 @@ const UserModal = ({ open, onClose, userId }) => {
                     />
                   </FormControl>
                 </div>
+                <Field
+                  as={TextField}
+                  label={i18n.t("userModal.form.whatsappNumber")}
+                  name="whatsappNumber"
+                  placeholder="5516999999999"
+                  helperText={i18n.t("userModal.form.whatsappNumberHint")}
+                  variant="outlined"
+                  margin="dense"
+                  fullWidth
+                  inputProps={{ "data-testid": "user-whatsapp" }}
+                />
+                <Can
+                  role={loggedInUser.profile}
+                  perform="user-modal:editProfile"
+                  yes={() => (
+                    <div style={{ marginTop: 4 }}>
+                      <Field name="isSeller">
+                        {({ field, form }) => (
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                color="primary"
+                                checked={!!field.value}
+                                onChange={e =>
+                                  form.setFieldValue("isSeller", e.target.checked)
+                                }
+                                inputProps={{ "data-testid": "user-is-seller" }}
+                              />
+                            }
+                            label={i18n.t("userModal.form.isSeller")}
+                          />
+                        )}
+                      </Field>
+                      <Field name="isReception">
+                        {({ field, form }) => (
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                color="primary"
+                                checked={!!field.value}
+                                onChange={e =>
+                                  form.setFieldValue(
+                                    "isReception",
+                                    e.target.checked
+                                  )
+                                }
+                                inputProps={{
+                                  "data-testid": "user-is-reception"
+                                }}
+                              />
+                            }
+                            label={i18n.t("userModal.form.isReception")}
+                          />
+                        )}
+                      </Field>
+                      <Typography
+                        variant="caption"
+                        color="textSecondary"
+                        display="block"
+                      >
+                        {i18n.t("userModal.form.storeHint")}
+                      </Typography>
+                    </div>
+                  )}
+                />
                 <Can
                   role={loggedInUser.profile}
                   perform="user-modal:editQueues"

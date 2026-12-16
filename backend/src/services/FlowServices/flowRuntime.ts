@@ -5,6 +5,7 @@ import { FlowSendWindow } from "../../models/Flow";
  *
  * Variáveis no formato das campanhas ({nome}), que o Ryan já usa:
  *   {nome} {primeiro_nome} {numero} {email} {referencia} {resposta}
+ *   {vendedor} {vendedor_nome} (dono do cliente na carteira)
  *   {negocio.titulo} {negocio.valor} {negocio.etapa} {negocio.funil}
  *   {evento.CAMPO} ou só {CAMPO} (campos enviados no evento da API, ex.: {loja})
  *   {api.ID_DO_BLOCO.caminho} (retorno de um bloco "Chamar API")
@@ -23,6 +24,8 @@ export interface FlowVars {
   records?: Record<string, any>;
   // resultados dos blocos de IA, por id do bloco
   ai?: Record<string, any>;
+  // dono do cliente na carteira (16/12/2026)
+  seller?: { name?: string } | null;
 }
 
 const stripAccents = (s: string): string =>
@@ -57,6 +60,10 @@ export function resolveVar(name: string, vars: FlowVars): any {
       return vars.reference || "";
     case "resposta":
       return vars.reply?.text || "";
+    case "vendedor":
+      return String(vars.seller?.name || "").split(" ")[0] || "";
+    case "vendedor_nome":
+      return vars.seller?.name || "";
     default:
       break;
   }

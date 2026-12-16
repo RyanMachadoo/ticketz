@@ -13,7 +13,8 @@ import {
   ForeignKey,
   BelongsTo,
   BelongsToMany,
-  HasOne
+  HasOne,
+  DataType
 } from "sequelize-typescript";
 import ContactCustomField from "./ContactCustomField";
 import Ticket from "./Ticket";
@@ -22,6 +23,7 @@ import Schedule from "./Schedule";
 import ContactTag from "./ContactTag";
 import Tag from "./Tag";
 import WhatsappLidMap from "./WhatsappLidMap";
+import User from "./User";
 
 @Table
 class Contact extends Model {
@@ -46,6 +48,17 @@ class Contact extends Model {
   // CPF/CNPJ (só dígitos). Casa o cliente com os sistemas (Bravos, Newcon...)
   @Column
   document: string;
+
+  // Carteira (16/12/2026): vendedor dono do cliente.
+  @ForeignKey(() => User)
+  @Column(DataType.INTEGER)
+  walletUserId: number;
+
+  @BelongsTo(() => User, "walletUserId")
+  walletUser: User;
+
+  @Column(DataType.DATE)
+  walletAssignedAt: Date;
 
   @Default("")
   @Column

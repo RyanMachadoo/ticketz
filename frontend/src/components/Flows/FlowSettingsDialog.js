@@ -54,7 +54,12 @@ const FlowSettingsDialog = ({
         sendWindow:
           flow.sendWindow && flow.sendWindow.days
             ? JSON.parse(JSON.stringify(flow.sendWindow))
-            : defaultWindow()
+            : defaultWindow(),
+        stopRules: {
+          dealWon: !!flow.stopRules?.dealWon,
+          dealLost: !!flow.stopRules?.dealLost,
+          events: (flow.stopRules?.events || []).join(", ")
+        }
       });
     }
   }, [open, flow]);
@@ -198,6 +203,62 @@ const FlowSettingsDialog = ({
                 </Box>
               );
             })}
+        </Box>
+
+        <Box mt={2} data-testid="flow-stop-rules">
+          <Typography variant="subtitle2">
+            {i18n.t("flows.settings.stopTitle")}
+          </Typography>
+          <Typography variant="caption" color="textSecondary" display="block">
+            {i18n.t("flows.settings.stopHint")}
+          </Typography>
+          <FormControlLabel
+            control={
+              <Checkbox
+                color="primary"
+                checked={!!form.stopRules.dealWon}
+                disabled={readOnly}
+                onChange={e =>
+                  setForm({
+                    ...form,
+                    stopRules: { ...form.stopRules, dealWon: e.target.checked }
+                  })
+                }
+              />
+            }
+            label={i18n.t("flows.settings.stopDealWon")}
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                color="primary"
+                checked={!!form.stopRules.dealLost}
+                disabled={readOnly}
+                onChange={e =>
+                  setForm({
+                    ...form,
+                    stopRules: { ...form.stopRules, dealLost: e.target.checked }
+                  })
+                }
+              />
+            }
+            label={i18n.t("flows.settings.stopDealLost")}
+          />
+          <TextField
+            label={i18n.t("flows.settings.stopEvents")}
+            value={form.stopRules.events}
+            disabled={readOnly}
+            placeholder="venda_faturada, venda_entregue"
+            onChange={e =>
+              setForm({
+                ...form,
+                stopRules: { ...form.stopRules, events: e.target.value }
+              })
+            }
+            variant="outlined"
+            margin="dense"
+            fullWidth
+          />
         </Box>
       </DialogContent>
       <DialogActions>

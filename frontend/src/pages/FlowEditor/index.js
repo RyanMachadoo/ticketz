@@ -527,7 +527,8 @@ const FlowEditorInner = () => {
         name: form.name,
         description: form.description,
         whatsappId: form.whatsappId || null,
-        sendWindow: form.sendWindow
+        sendWindow: form.sendWindow,
+        stopRules: form.stopRules
       });
       setFlow(f => ({ ...data, graph: f.graph }));
       setSettingsOpen(false);

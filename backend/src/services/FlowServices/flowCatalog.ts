@@ -136,13 +136,13 @@ function validateNode(node: FlowNode, issues: ValidationIssue[]): void {
         "Pergunta: informe o prazo para responder.");
       break;
     case "notify":
-      need(d.target === "quality" || /\d{10,}/.test(String(d.number || "").replace(/\D/g, "")), issues, id,
-        "Avisar responsável: escolha qualidade da conexão ou informe o número.");
-      need(String(d.text || "").trim(), issues, id, "Avisar responsável: escreva a mensagem.");
+      need(d.target === "quality" || d.target === "owner" || /\d{10,}/.test(String(d.number || "").replace(/\D/g, "")), issues, id,
+        "Avisar responsável: escolha qualidade, vendedor dono do cliente ou informe o número.");
+      need(d.target === "quality" || String(d.text || "").trim(), issues, id, "Avisar responsável: escreva a mensagem.");
       break;
     case "transfer":
       need(d.mode === "rodizio" || (d.mode === "queue" && d.queueId), issues, id,
-        "Transferir: escolha rodízio de vendedores ou uma fila.");
+        "Transferir: escolha vendedor (dono da carteira ou rodízio) ou uma fila.");
       break;
     case "deal_create":
       need(d.pipelineId && d.stageId, issues, id, "Criar negócio: escolha funil e etapa.");

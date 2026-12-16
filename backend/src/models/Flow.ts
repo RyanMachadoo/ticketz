@@ -39,6 +39,12 @@ export interface FlowGraph {
  * Janela de envio: dias da semana (0=domingo ... 6=sábado) com faixa de horas
  * [início, fim). Fora da janela, os envios aguardam o próximo horário.
  */
+export interface FlowStopRules {
+  dealWon?: boolean;
+  dealLost?: boolean;
+  events?: string[];
+}
+
 export interface FlowSendWindow {
   enabled: boolean;
   days: Record<string, [number, number] | null>;
@@ -99,6 +105,11 @@ class Flow extends Model<Flow> {
 
   @Column(DataType.JSONB)
   sendWindow: FlowSendWindow;
+
+  // Encerrar execuções quando o cliente compra/desiste (16/12/2026):
+  // { dealWon, dealLost, events: ["venda_faturada", ...] }
+  @Column(DataType.JSONB)
+  stopRules: FlowStopRules;
 
   // per_reference: bloqueia só o mesmo evento (mesma O.S/venda); sem
   // referência, 1 execução aberta por cliente.

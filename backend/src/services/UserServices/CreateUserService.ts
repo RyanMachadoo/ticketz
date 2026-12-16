@@ -13,6 +13,9 @@ interface Request {
   queueIds?: number[];
   companyId?: number;
   profile?: string;
+  whatsappNumber?: string;
+  isSeller?: boolean;
+  isReception?: boolean;
 }
 
 interface Response {
@@ -28,7 +31,10 @@ const CreateUserService = async ({
   name,
   queueIds = [],
   companyId,
-  profile = "admin"
+  profile = "admin",
+  whatsappNumber,
+  isSeller,
+  isReception
 }: Request): Promise<Response> => {
   if (companyId !== undefined) {
     const company = await Company.findOne({
@@ -84,7 +90,10 @@ const CreateUserService = async ({
       password,
       name,
       companyId,
-      profile
+      profile,
+      whatsappNumber: String(whatsappNumber || "").replace(/\D/g, "") || null,
+      isSeller: !!isSeller,
+      isReception: !!isReception
     },
     { include: ["queues", "company"] }
   );

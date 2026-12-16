@@ -527,6 +527,89 @@ const messages = {
           unblocked: "Envío liberado."
         }
       },
+      visits: {
+        title: "Visitas a la tienda",
+        date: "Día",
+        seller: "Vendedor",
+        allSellers: "Todos los vendedores",
+        scaleTitle: "Turno de hoy",
+        scaleHint: "Marque quién está en la tienda. El turno rota entre los presentes; el cliente preferencial no gasta turno.",
+        nextTurn: "Siguiente en el turno",
+        present: "En la tienda",
+        absent: "Fuera de la tienda",
+        noWhatsapp: "Sin WhatsApp registrado: no recibe el aviso",
+        noSellers: "Ningún usuario marcado como vendedor (Usuarios > Vendedor).",
+        formTitle: "Registrar visita",
+        fields: {
+          numero: "WhatsApp del cliente",
+          nome: "Nombre",
+          documento: "Documento (opcional)",
+          pipeline: "Embudo",
+          interest: "Interés",
+          interestPlaceholder: "Modelo / qué busca",
+          notes: "Observación"
+        },
+        ownerOf: "Cliente de la cartera de {{name}}",
+        knownNoOwner: "Cliente ya registrado, sin vendedor en la cartera",
+        previousVisits: "{{n}} visita(s) anterior(es)",
+        rotation: "Turno",
+        preferred: "Preferencial",
+        nobodyPresent: "Nadie presente en el turno",
+        submit: "Registrar y avisar al vendedor",
+        listTitle: "Visitas del día ({{n}})",
+        cols: {
+          time: "Hora",
+          client: "Cliente",
+          seller: "Vendedor",
+          distribution: "Distribución",
+          interest: "Interés",
+          deal: "Negocio",
+          status: "Situación"
+        },
+        ownerKeptShort: "cartera de {{name}}",
+        status: {
+          open: "Abierta",
+          won: "Vendida",
+          lost: "Perdida"
+        },
+        markWon: "Vendida",
+        markLost: "Perdida",
+        empty: "Ninguna visita en este día.",
+        toasts: {
+          sent: "Visita registrada. Se avisó a {{name}} por WhatsApp.",
+          noNotice: "Visita registrada para {{name}}, pero el aviso no salió: {{error}}",
+          ownerKept: "El cliente sigue en la cartera de {{owner}}.",
+          won: "Visita marcada como vendida. El flujo de mensajes se detuvo.",
+          lost: "Visita marcada como perdida. El flujo de mensajes se detuvo."
+        }
+      },
+      wallet: {
+        title: "Cartera de clientes",
+        search: "Buscar nombre, teléfono o documento",
+        cardNums: "{{clients}} clientes · {{visits}} visitas/30d · {{won}} ventas/30d",
+        withoutOwner: "Sin dueño",
+        withoutOwnerNums: "{{n}} cliente(s) que visitaron sin dueño",
+        selected: "{{n}} seleccionado(s)",
+        transferTo: "Transferir a",
+        transfer: "Transferir",
+        transferred: "{{n}} cliente(s) transferido(s).",
+        cols: {
+          client: "Cliente",
+          owner: "Vendedor",
+          since: "En la cartera desde",
+          lastVisit: "Última visita",
+          lastMessage: "Última conversación",
+          deals: "Negocios abiertos",
+          flows: "Flujos activos"
+        },
+        visitsCount: "{{n}} visitas",
+        today: "hoy",
+        yesterday: "ayer",
+        daysAgo: "hace {{n}} días",
+        openChat: "Abrir conversación",
+        empty: "Ningún cliente en la cartera.",
+        more: "Cargar más"
+      },
       deliveryReports: {
         title: "Informes de entrega",
         adminOnly: "Solo los administradores pueden ver los informes de entrega.",
@@ -1281,7 +1364,8 @@ const messages = {
           afterEvent: "después del evento",
           upTo: "Hasta",
           quality: "Calidad de la conexión",
-          rodizio: "Rotación de vendedores"
+          rodizio: "Dueño de la cartera o rotación",
+          owner: "Vendedor dueño del cliente"
         },
         config: {
           consultSource: "Fuente",
@@ -1352,9 +1436,9 @@ const messages = {
           notifyQuality: "Número de calidad (configurado en la conexión)",
           notifyNumber: "Otro número",
           number: "Número",
-          notifyHint: "Se envía por la conexión no oficial configurada para avisos. Use variables: {nome}, {numero}, {resposta}, {referencia}...",
+          notifyHint: "Se envía por el número oficial con la plantilla aviso_interno. Use variables: {nome}, {numero}, {resposta}, {referencia}...",
           transferTo: "Transferir a",
-          transferRodizio: "Rotación de vendedores",
+          transferRodizio: "Vendedor: dueño de la cartera o rotación",
           transferQueue: "Cola",
           queue: "Cola",
           reason: "Motivo (lo ve el vendedor)",
@@ -1413,7 +1497,9 @@ const messages = {
           aiGoalPlaceholder: "Ej.: Descubrir el modelo de interés y agendar una visita a la tienda.",
           aiAgentTimeout: "Plazo sin respuesta",
           aiAgentHint: "El agente responde cuando el cliente escribe. Objetivo alcanzado: sigue por \"objetivo alcanzado\". Transfirió a un agente humano: sigue por \"transfirió\". El resumen queda en {ia.ID.resumo}.",
-          deleteBlock: "Eliminar bloque"
+          deleteBlock: "Eliminar bloque",
+          notifyOwner: "Vendedor dueño del cliente (cartera)",
+          notifyQualityHint: "Se envía por el número oficial con la plantilla aviso_qualidade (cliente, WhatsApp, respuesta y referencia)."
         },
         settings: {
           title: "Configuración del flujo",
@@ -1424,7 +1510,12 @@ const messages = {
           windowEnabled: "Respetar horario de envío",
           windowHint: "Los mensajes al cliente fuera del horario esperan al siguiente horario permitido (hora de Brasilia). Los avisos internos y acciones de CRM no esperan.",
           until: "a",
-          noSend: "No envía"
+          noSend: "No envía",
+          stopTitle: "Terminar el flujo automáticamente",
+          stopHint: "Detiene los mensajes al cliente cuando compra o desiste. Una ejecución ligada a un negocio solo se detiene por ese negocio.",
+          stopDealWon: "Cuando el negocio se gane",
+          stopDealLost: "Cuando el negocio se pierda",
+          stopEvents: "Cuando llegue uno de estos eventos (separados por coma)"
         },
         test: {
           title: "Probar flujo (borrador)",
@@ -1889,7 +1980,12 @@ const messages = {
           name: "Nombre",
           email: "Correo electrónico",
           password: "Contraseña",
-          profile: "Perfil"
+          profile: "Perfil",
+          whatsappNumber: "WhatsApp personal",
+          whatsappNumberHint: "Recibe los avisos de clientes desde el número oficial (con código de país y área).",
+          isSeller: "Vendedor (turno de la tienda y cartera)",
+          isReception: "Recepción (registra visitas y distribuye clientes)",
+          storeHint: "El vendedor ve solo su cartera. Recepción ve todas y registra visitas."
         },
         buttons: {
           okAdd: "Agregar",
@@ -2051,7 +2147,15 @@ const messages = {
           logout: "Cerrar sesión",
           management: "Gerencia",
           kanban: "Kanban",
-          tasks: "Tareas"
+          tasks: "Tareas",
+          groupService: "Atención",
+          groupSales: "Ventas",
+          groupAutomation: "Automatización y marketing",
+          groupReports: "Informes",
+          wallet: "Cartera",
+          visits: "Visitas a la tienda",
+          contactLists: "Listas de contactos",
+          campaignsConfig: "Config. de campañas"
         },
         appBar: {
           impersonated: "Acceso como otra empresa",
@@ -2964,7 +3068,17 @@ const messages = {
         ERR_QUEUE_COLOR_ALREADY_EXISTS:
           "Este color ya está en uso, elija otro.",
         ERR_WAPP_GREETING_REQUIRED:
-          "El mensaje de saludo es obligatorio cuando hay más de una cola."
+          "El mensaje de saludo es obligatorio cuando hay más de una cola.",
+        ERR_VISIT_NAME_REQUIRED: "Indique el nombre del cliente.",
+        ERR_VISIT_PHONE_REQUIRED: "Indique un WhatsApp válido del cliente (con código de área).",
+        ERR_VISIT_PIPELINE_REQUIRED: "Elija el embudo de la visita.",
+        ERR_VISIT_SELLER_REQUIRED: "Elija el vendedor del cliente preferencial.",
+        ERR_VISIT_NO_SELLER_PRESENT: "Ningún vendedor marcado como presente en el turno de hoy.",
+        ERR_VISIT_SELLER_NOT_FOUND: "Vendedor no encontrado.",
+        ERR_VISIT_NOT_FOUND: "Visita no encontrada.",
+        ERR_VISIT_INVALID_STATUS: "Resultado de la visita inválido.",
+        ERR_WALLET_USER_NOT_FOUND: "Usuario de destino no encontrado.",
+        ERR_WALLET_NOTHING_TO_TRANSFER: "Seleccione los clientes a transferir."
       },
       phoneCall: {
         hangup: "Cortar"

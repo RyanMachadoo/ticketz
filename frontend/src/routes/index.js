@@ -24,6 +24,8 @@ import CrmMetrics from "../pages/CrmMetrics/";
 import CrmSources from "../pages/CrmSources/";
 import Contents from "../pages/Contents/";
 import DeliveryReports from "../pages/DeliveryReports/";
+import Wallet from "../pages/Wallet/";
+import Visits from "../pages/Visits/";
 import WaUsage from "../pages/WaUsage/";
 import AIAgents from "../pages/AIAgents/";
 import AITraces from "../pages/AITraces/";
@@ -128,6 +130,8 @@ const Routes = () => {
                   component={CrmSources}
                   isPrivate
                 />
+                <Route exact path="/wallet" component={Wallet} isPrivate />
+                <Route exact path="/visits" component={Visits} isPrivate />
                 <Route
                   exact
                   path="/delivery-reports"

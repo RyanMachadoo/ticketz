@@ -68,6 +68,7 @@ import ExternalRecord from "../models/ExternalRecord";
 import ContentCategory from "../models/ContentCategory";
 import Content from "../models/Content";
 import ContentDelivery from "../models/ContentDelivery";
+import StoreVisit from "../models/StoreVisit";
 import ContactOptOut from "../models/ContactOptOut";
 
 const dbConfig = require("../config/database");
@@ -150,7 +151,8 @@ const models = [
   ContentCategory,
   Content,
   ContentDelivery,
-  ContactOptOut
+  ContactOptOut,
+  StoreVisit
 ];
 
 sequelize.addModels(models);

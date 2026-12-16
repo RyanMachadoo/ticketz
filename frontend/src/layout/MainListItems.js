@@ -1,10 +1,9 @@
 import React, { useContext, useEffect, useReducer, useState } from "react";
-import { Link as RouterLink, useHistory, useLocation } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 
 import ListItem from "@material-ui/core/ListItem";
 import ListItemIcon from "@material-ui/core/ListItemIcon";
 import ListItemText from "@material-ui/core/ListItemText";
-import ListSubheader from "@material-ui/core/ListSubheader";
 import Divider from "@material-ui/core/Divider";
 import { Badge, Collapse, List, Tooltip } from "@material-ui/core";
 import DashboardOutlinedIcon from "@material-ui/icons/DashboardOutlined";
@@ -46,9 +45,10 @@ import AssessmentIcon from "@material-ui/icons/Assessment";
 import StorageIcon from "@material-ui/icons/Storage";
 import DateRangeIcon from "@material-ui/icons/DateRange";
 import DoneAllIcon from "@material-ui/icons/DoneAll";
+import AccountBalanceWalletOutlinedIcon from "@material-ui/icons/AccountBalanceWalletOutlined";
+import StorefrontOutlinedIcon from "@material-ui/icons/StorefrontOutlined";
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
-import { Can } from "../components/Can";
 import { SocketContext } from "../context/Socket/SocketContext";
 import { isArray } from "lodash";
 import api from "../services/api";
@@ -64,6 +64,18 @@ const useStyles = makeStyles(theme => ({
     height: 26,
     marginTop: "-15px",
     marginBottom: "-10px"
+  },
+  groupHeader: {
+    paddingTop: 2,
+    paddingBottom: 2,
+    opacity: 0.75,
+    "&:hover": { opacity: 1 }
+  },
+  groupTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase"
   }
 }));
 
@@ -175,11 +187,8 @@ const MainListItems = props => {
   const { whatsApps } = useContext(WhatsAppsContext);
   const { user, handleLogout } = useContext(AuthContext);
   const [connectionWarning, setConnectionWarning] = useState(false);
-  const [openCampaignSubmenu, setOpenCampaignSubmenu] = useState(false);
-  const [openKanbanSubmenu, setOpenKanbanSubmenu] = useState(false);
 
   const [showCampaigns, setShowCampaigns] = useState(false);
-  const history = useHistory();
   const [invisible, setInvisible] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
   const [searchParam] = useState("");
@@ -282,315 +291,298 @@ const MainListItems = props => {
     handleLogout();
   };
 
+  const isAdmin = user.profile === "admin";
+  const canStore = isAdmin || !!user.isReception || !!user.isSeller;
+  const L = key => i18n.t(`mainDrawer.listItems.${key}`);
+  const chatIcon = (
+    <Badge color="secondary" variant="dot" invisible={invisible}>
+      <ForumIcon />
+    </Badge>
+  );
+  const connIcon = (
+    <Badge badgeContent={connectionWarning ? "!" : 0} color="error">
+      <SyncAltIcon />
+    </Badge>
+  );
+
+  // Menu em grupos recolhíveis (16/12/2026). Mesmas permissões de antes:
+  // itens de administração só para admin; Carteira/Visitas para vendedores,
+  // recepção e admin.
+  const groups = [
+    {
+      key: "service",
+      title: L("groupService"),
+      items: [
+        { to: "/tickets", label: L("tickets"), icon: <WhatsAppIcon /> },
+        {
+          to: "/contacts",
+          label: L("contacts"),
+          icon: <ContactPhoneOutlinedIcon />
+        },
+        { to: "/chats", label: L("chats"), icon: chatIcon },
+        { to: "/todolist", label: L("tasks"), icon: <BorderColorIcon /> },
+        { to: "/schedules", label: L("schedules"), icon: <EventIcon /> },
+        {
+          to: "/quick-messages",
+          label: L("quickMessages"),
+          icon: <FlashOnIcon />
+        },
+        { to: "/tags", label: L("tags"), icon: <LocalOfferIcon /> }
+      ]
+    },
+    {
+      key: "sales",
+      title: L("groupSales"),
+      items: [
+        { to: "/crm", label: L("crm"), icon: <ViewColumnIcon /> },
+        {
+          to: "/wallet",
+          label: L("wallet"),
+          icon: <AccountBalanceWalletOutlinedIcon />,
+          show: canStore
+        },
+        {
+          to: "/visits",
+          label: L("visits"),
+          icon: <StorefrontOutlinedIcon />,
+          show: canStore
+        },
+        { to: "/crm-metrics", label: L("crmMetrics"), icon: <AssessmentIcon /> }
+      ]
+    },
+    {
+      key: "automation",
+      title: L("groupAutomation"),
+      items: [
+        { to: "/flows", label: L("flows"), icon: <DeviceHubIcon /> },
+        { to: "/contents", label: L("contents"), icon: <DateRangeIcon /> },
+        {
+          to: "/campaigns",
+          label: L("campaigns"),
+          icon: <EventAvailableIcon />,
+          show: isAdmin && showCampaigns
+        },
+        {
+          to: "/contact-lists",
+          label: L("contactLists"),
+          icon: <PeopleIcon />,
+          show: isAdmin && showCampaigns
+        },
+        {
+          to: "/campaigns-config",
+          label: L("campaignsConfig"),
+          icon: <ListIcon />,
+          show: isAdmin && showCampaigns
+        }
+      ]
+    },
+    {
+      key: "reports",
+      title: L("groupReports"),
+      items: [
+        {
+          to: "/",
+          label: "Dashboard",
+          icon: <DashboardOutlinedIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/delivery-reports",
+          label: L("deliveryReports"),
+          icon: <DoneAllIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/ctwa-report",
+          label: L("ctwaReport"),
+          icon: <AdsClickIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/wa-usage",
+          label: L("waUsage"),
+          icon: <MonetizationOnIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/ai-traces",
+          label: L("aiTraces"),
+          icon: <InsightsIcon />,
+          show: isAdmin
+        }
+      ]
+    },
+    {
+      key: "admin",
+      title: L("administration"),
+      items: [
+        {
+          to: "/connections",
+          label: L("connections"),
+          icon: connIcon,
+          show: isAdmin
+        },
+        {
+          to: "/queues",
+          label: L("queues"),
+          icon: <AccountTreeOutlinedIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/users",
+          label: L("users"),
+          icon: <PeopleAltOutlinedIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/ai-agents",
+          label: L("aiAgents"),
+          icon: <SmartToyIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/integrations",
+          label: L("integrations"),
+          icon: <SettingsInputComponentIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/crm-sources",
+          label: L("crmSources"),
+          icon: <StorageIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/messages-api",
+          label: L("messagesAPI"),
+          icon: <CodeRoundedIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/wa-api",
+          label: L("waApi"),
+          icon: <WhatsAppIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/financeiro",
+          label: L("financeiro"),
+          icon: <LocalAtmIcon />,
+          show: isAdmin
+        },
+        {
+          to: "/announcements",
+          label: L("annoucements"),
+          icon: <AnnouncementIcon />,
+          show: isAdmin && !!user.super
+        },
+        {
+          to: "/settings",
+          label: L("settings"),
+          icon: <SettingsOutlinedIcon />,
+          show: isAdmin
+        }
+      ]
+    }
+  ]
+    .map(g => ({ ...g, items: g.items.filter(i => i.show !== false) }))
+    .filter(g => g.items.length);
+
+  const location = useLocation();
+  const groupOfPath = groups.find(g =>
+    g.items.some(i =>
+      i.to === "/"
+        ? location.pathname === "/"
+        : location.pathname === i.to || location.pathname.startsWith(`${i.to}/`)
+    )
+  );
+  const [openGroups, setOpenGroups] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("menuGroups") || "null");
+      if (saved && typeof saved === "object") return saved;
+    } catch (e) {
+      // sem preferência salva
+    }
+    return { service: true, sales: true };
+  });
+  const isOpen = key => !!openGroups[key] || groupOfPath?.key === key;
+  const toggleGroup = (key, e) => {
+    e.stopPropagation();
+    const next = { ...openGroups, [key]: !isOpen(key) };
+    setOpenGroups(next);
+    try {
+      localStorage.setItem("menuGroups", JSON.stringify(next));
+    } catch (err) {
+      // armazenamento indisponível: só não lembra
+    }
+  };
+  const collapsed = !!props.collapsed;
+
   return (
-    <DrawerCollapsedContext.Provider value={!!props.collapsed}>
+    <DrawerCollapsedContext.Provider value={collapsed}>
       <div onClick={drawerClose}>
-        <Can
-          role={user.profile}
-          perform={"drawer-service-items:view"}
-          style={{
-            overflowY: "scroll"
-          }}
-          no={() => (
-            <>
-              <ListSubheader
-                hidden={!drawerOpen}
-                style={{
-                  position: "relative",
-                  fontSize: "17px",
-                  textAlign: "left",
-                  paddingLeft: 20
-                }}
-                inset
-                color="inherit"
+        {groups.map((g, gi) => (
+          <React.Fragment key={g.key}>
+            {gi > 0 && <Divider style={{ margin: "6px 0" }} />}
+            {!collapsed && drawerOpen && (
+              <ListItem
+                button
+                dense
+                className={classes.groupHeader}
+                onClick={e => toggleGroup(g.key, e)}
+                data-testid={`menu-group-${g.key}`}
               >
-                {i18n.t("mainDrawer.listItems.service")}
-              </ListSubheader>
-              <>
-                <ListItemLink
-                  to="/tickets"
-                  primary={i18n.t("mainDrawer.listItems.tickets")}
-                  icon={<WhatsAppIcon />}
+                <ListItemText
+                  primary={g.title}
+                  primaryTypographyProps={{ className: classes.groupTitle }}
                 />
-                <ListItemLink
-                  to="/crm"
-                  primary={i18n.t("mainDrawer.listItems.crm")}
-                  icon={<ViewColumnIcon />}
-                />
-                <ListItemLink
-                  to="/flows"
-                  primary={i18n.t("mainDrawer.listItems.flows")}
-                  icon={<DeviceHubIcon />}
-                />
-                <ListItemLink
-                  to="/crm-metrics"
-                  primary={i18n.t("mainDrawer.listItems.crmMetrics")}
-                  icon={<AssessmentIcon />}
-                />
-                <ListItemLink
-                  to="/contents"
-                  primary={i18n.t("mainDrawer.listItems.contents")}
-                  icon={<DateRangeIcon />}
-                />
-                <ListItemLink
-                  to="/todolist"
-                  primary={i18n.t("mainDrawer.listItems.tasks")}
-                  icon={<BorderColorIcon />}
-                />
-                <ListItemLink
-                  to="/quick-messages"
-                  primary={i18n.t("mainDrawer.listItems.quickMessages")}
-                  icon={<FlashOnIcon />}
-                />
-                <ListItemLink
-                  to="/contacts"
-                  primary={i18n.t("mainDrawer.listItems.contacts")}
-                  icon={<ContactPhoneOutlinedIcon />}
-                />
-                <ListItemLink
-                  to="/schedules"
-                  primary={i18n.t("mainDrawer.listItems.schedules")}
-                  icon={<EventIcon />}
-                />
-                <ListItemLink
-                  to="/tags"
-                  primary={i18n.t("mainDrawer.listItems.tags")}
-                  icon={<LocalOfferIcon />}
-                />
-                <ListItemLink
-                  to="/chats"
-                  primary={i18n.t("mainDrawer.listItems.chats")}
-                  icon={
-                    <Badge
-                      color="secondary"
-                      variant="dot"
-                      invisible={invisible}
-                    >
-                      <ForumIcon />
-                    </Badge>
-                  }
-                />
-                <ListItemLink
-                  to="/helps"
-                  primary={i18n.t("mainDrawer.listItems.helps")}
-                  icon={<HelpOutlineIcon />}
-                />
-              </>
-            </>
-          )}
+                {isOpen(g.key) ? (
+                  <ExpandLessIcon fontSize="small" />
+                ) : (
+                  <ExpandMoreIcon fontSize="small" />
+                )}
+              </ListItem>
+            )}
+            <Collapse
+              in={collapsed || !drawerOpen || isOpen(g.key)}
+              timeout="auto"
+            >
+              <List component="div" disablePadding>
+                {g.items.map(i => (
+                  <ListItemLink
+                    key={i.to}
+                    to={i.to}
+                    primary={i.label}
+                    icon={i.icon}
+                  />
+                ))}
+              </List>
+            </Collapse>
+          </React.Fragment>
+        ))}
+        <Divider style={{ margin: "6px 0" }} />
+        <ListItemLink
+          to="/helps"
+          primary={L("helps")}
+          icon={<HelpOutlineIcon />}
         />
-
-        <Can
-          role={user.profile}
-          perform={"drawer-admin-items:view"}
-          yes={() => (
-            <>
-              <Divider />
-              <ListSubheader
-                hidden={!drawerOpen}
-                style={{
-                  position: "relative",
-                  fontSize: "17px",
-                  textAlign: "left",
-                  paddingLeft: 20
-                }}
-                inset
-                color="inherit"
-              >
-                {i18n.t("mainDrawer.listItems.management")}
-              </ListSubheader>
-              <ListItemLink
-                small
-                to="/"
-                primary="Dashboard"
-                icon={<DashboardOutlinedIcon />}
-              />
-            </>
-          )}
-        />
-        <Can
-          role={user.profile}
-          perform="drawer-admin-items:view"
-          yes={() => (
-            <>
-              <Divider />
-              <ListSubheader
-                hidden={!drawerOpen}
-                style={{
-                  position: "relative",
-                  fontSize: "17px",
-                  textAlign: "left",
-                  paddingLeft: 20
-                }}
-                inset
-                color="inherit"
-              >
-                {i18n.t("mainDrawer.listItems.administration")}
-              </ListSubheader>
-
-              {showCampaigns && (
-                <>
-                  <ListItem
-                    button
-                    onClick={() => setOpenCampaignSubmenu(prev => !prev)}
-                  >
-                    <ListItemIcon>
-                      <EventAvailableIcon />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={i18n.t("mainDrawer.listItems.campaigns")}
-                    />
-                    {openCampaignSubmenu ? (
-                      <ExpandLessIcon />
-                    ) : (
-                      <ExpandMoreIcon />
-                    )}
-                  </ListItem>
-                  <Collapse
-                    style={{ paddingLeft: 15 }}
-                    in={openCampaignSubmenu}
-                    timeout="auto"
-                    unmountOnExit
-                  >
-                    <List component="div" disablePadding>
-                      <ListItem
-                        onClick={() => history.push("/campaigns")}
-                        button
-                      >
-                        <ListItemIcon>
-                          <ListIcon />
-                        </ListItemIcon>
-                        <ListItemText primary="Listagem" />
-                      </ListItem>
-                      <ListItem
-                        onClick={() => history.push("/contact-lists")}
-                        button
-                      >
-                        <ListItemIcon>
-                          <PeopleIcon />
-                        </ListItemIcon>
-                        <ListItemText primary="Listas de Contatos" />
-                      </ListItem>
-                      <ListItem
-                        onClick={() => history.push("/campaigns-config")}
-                        button
-                      >
-                        <ListItemIcon>
-                          <SettingsOutlinedIcon />
-                        </ListItemIcon>
-                        <ListItemText primary="Configurações" />
-                      </ListItem>
-                    </List>
-                  </Collapse>
-                </>
-              )}
-              <ListItemLink
-                to="/delivery-reports"
-                primary={i18n.t("mainDrawer.listItems.deliveryReports")}
-                icon={<DoneAllIcon />}
-              />
-              {user.super && (
-                <ListItemLink
-                  to="/announcements"
-                  primary={i18n.t("mainDrawer.listItems.annoucements")}
-                  icon={<AnnouncementIcon />}
-                />
-              )}
-              <ListItemLink
-                to="/connections"
-                primary={i18n.t("mainDrawer.listItems.connections")}
-                icon={
-                  <Badge
-                    badgeContent={connectionWarning ? "!" : 0}
-                    color="error"
-                  >
-                    <SyncAltIcon />
-                  </Badge>
-                }
-              />
-              <ListItemLink
-                to="/queues"
-                primary={i18n.t("mainDrawer.listItems.queues")}
-                icon={<AccountTreeOutlinedIcon />}
-              />
-              <ListItemLink
-                to="/users"
-                primary={i18n.t("mainDrawer.listItems.users")}
-                icon={<PeopleAltOutlinedIcon />}
-              />
-              <ListItemLink
-                to="/messages-api"
-                primary={i18n.t("mainDrawer.listItems.messagesAPI")}
-                icon={<CodeRoundedIcon />}
-              />
-              <ListItemLink
-                to="/wa-api"
-                primary={i18n.t("mainDrawer.listItems.waApi")}
-                icon={<WhatsAppIcon />}
-              />
-              <ListItemLink
-                to="/integrations"
-                primary={i18n.t("mainDrawer.listItems.integrations")}
-                icon={<SettingsInputComponentIcon />}
-              />
-              <ListItemLink
-                to="/crm-sources"
-                primary={i18n.t("mainDrawer.listItems.crmSources")}
-                icon={<StorageIcon />}
-              />
-              <ListItemLink
-                to="/wa-usage"
-                primary={i18n.t("mainDrawer.listItems.waUsage")}
-                icon={<MonetizationOnIcon />}
-              />
-              <ListItemLink
-                to="/ai-agents"
-                primary={i18n.t("mainDrawer.listItems.aiAgents")}
-                icon={<SmartToyIcon />}
-              />
-              <ListItemLink
-                to="/ai-traces"
-                primary={i18n.t("mainDrawer.listItems.aiTraces")}
-                icon={<InsightsIcon />}
-              />
-              <ListItemLink
-                to="/ctwa-report"
-                primary={i18n.t("mainDrawer.listItems.ctwaReport")}
-                icon={<AdsClickIcon />}
-              />
-              <ListItemLink
-                to="/financeiro"
-                primary={i18n.t("mainDrawer.listItems.financeiro")}
-                icon={<LocalAtmIcon />}
-              />
-
-              <ListItemLink
-                to="/settings"
-                primary={i18n.t("mainDrawer.listItems.settings")}
-                icon={<SettingsOutlinedIcon />}
-              />
-
-              {drawerOpen && (
-                <>
-                  <Divider />
-                  <Typography
-                    style={{
-                      fontSize: "12px",
-                      padding: "10px",
-                      textAlign: "right",
-                      fontWeight: "bold"
-                    }}
-                  >
-                    {`${gitinfo.tagName || gitinfo.branchName + " " + gitinfo.commitHash}`}
-                    &nbsp;/&nbsp;
-                    {`${gitinfo.buildTimestamp}`}
-                  </Typography>
-                </>
-              )}
-            </>
-          )}
-        />
-        <Divider />
+        {isAdmin && drawerOpen && !collapsed && (
+          <>
+            <Divider />
+            <Typography
+              style={{
+                fontSize: "12px",
+                padding: "10px",
+                textAlign: "right",
+                fontWeight: "bold"
+              }}
+            >
+              {`${gitinfo.tagName || gitinfo.branchName + " " + gitinfo.commitHash}`}
+              &nbsp;/&nbsp;
+              {`${gitinfo.buildTimestamp}`}
+            </Typography>
+          </>
+        )}
       </div>
     </DrawerCollapsedContext.Provider>
   );

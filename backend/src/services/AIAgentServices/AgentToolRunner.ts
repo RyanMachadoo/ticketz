@@ -588,6 +588,7 @@ export async function transferTicketToHuman(params: {
   motivo?: string;
   sellerPreference?: string;
   agentId?: number | null; // força o agente do rodízio (ex.: conexão aponta pro agente)
+  origin?: string; // origem no aviso ao vendedor (ex.: "Campanha")
 }): Promise<TransferResult> {
   const {
     companyId,
@@ -596,7 +597,8 @@ export async function transferTicketToHuman(params: {
     filaNome,
     motivo,
     sellerPreference,
-    agentId
+    agentId,
+    origin
   } = params;
   const ticket = await Ticket.findByPk(ticketId);
   if (!ticket) return { targetQueueId: null, seller: null };
@@ -687,7 +689,10 @@ export async function transferTicketToHuman(params: {
     contactNumber: fullTicket?.contact?.number || "",
     motivo,
     preference: sellerPreference,
-    whatsappId: ticket.whatsappId || fullTicket?.whatsappId
+    whatsappId: ticket.whatsappId || fullTicket?.whatsappId,
+    contactId: ticket.contactId,
+    ticketId,
+    origin: origin || (agent?.name ? `IA (${agent.name})` : "Atendimento")
   });
 
   // Webhook de saída: lead enviado ao vendedor do rodízio (IA ou campanha).

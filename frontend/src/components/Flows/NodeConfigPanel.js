@@ -596,6 +596,7 @@ const NodeConfigPanel = ({ node, onChange, onDelete, lists, readOnly }) => {
               onChange={v => set({ target: v })}
               options={[
                 { value: "quality", label: t("notifyQuality") },
+                { value: "owner", label: t("notifyOwner") },
                 { value: "number", label: t("notifyNumber") }
               ]}
             />
@@ -608,16 +609,18 @@ const NodeConfigPanel = ({ node, onChange, onDelete, lists, readOnly }) => {
                 placeholder="5516999999999"
               />
             )}
-            <Field
-              label={t("message")}
-              value={d.text}
-              readOnly={readOnly}
-              onChange={v => set({ text: v })}
-              multiline
-              minRows={4}
-            />
+            {d.target !== "quality" && (
+              <Field
+                label={t("message")}
+                value={d.text}
+                readOnly={readOnly}
+                onChange={v => set({ text: v })}
+                multiline
+                minRows={4}
+              />
+            )}
             <Typography variant="caption" color="textSecondary">
-              {t("notifyHint")}
+              {t(d.target === "quality" ? "notifyQualityHint" : "notifyHint")}
             </Typography>
           </>
         );

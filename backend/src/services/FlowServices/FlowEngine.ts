@@ -15,7 +15,6 @@ import CrmDeal from "../../models/CrmDeal";
 import CrmStage from "../../models/CrmStage";
 import CrmPipeline from "../../models/CrmPipeline";
 import GetDefaultWhatsApp from "../../helpers/GetDefaultWhatsApp";
-import { SendMessage } from "../../helpers/SendMessage";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import * as EvoHubProvider from "../EvoHubServices/EvoHubProvider";
 import { renderTemplateText } from "../CampaignService/renderTemplate";
@@ -24,6 +23,8 @@ import UpdateTicketService from "../TicketServices/UpdateTicketService";
 import CreateMessageService from "../MessageServices/CreateMessageService";
 import SendWhatsAppMessage from "../WbotServices/SendWhatsAppMessage";
 import { handoffToSeller } from "../AIAgentServices/AgentSellerService";
+import { firstName, prettyPhone, sendTeamNotice } from "../TeamNotifyServices/TeamNotifyService";
+import { getOwner } from "../WalletServices/WalletService";
 import { dispatchWebhookEvent } from "../WebhookServices/DispatchWebhook";
 import { logger } from "../../utils/logger";
 import ExternalRecord from "../../models/ExternalRecord";
@@ -194,8 +195,10 @@ async function buildVars(run: FlowRun, contact: Contact): Promise<FlowVars> {
       };
     }
   }
+  const owner = await getOwner(contact);
   return {
     contact: { name: contact?.name, number: contact?.number, email: contact?.email },
+    seller: owner ? { name: owner.name } : null,
     event: ctx.event || {},
     reference: run.reference,
     reply: ctx.reply || {},
@@ -479,41 +482,72 @@ async function runNode(
     }
 
     case "notify": {
+      // Avisos à equipe saem SEMPRE pelo número oficial com template
+      // (16/12/2026: a conexão QR Code estava sendo banida).
       const official = await resolveConnection(run.companyId, flow?.whatsappId);
       let number = onlyDigits(d.number);
-      let notifyId = Number(d.whatsappId) || 0;
+      let who = "responsável";
       if (d.target === "quality") {
         number = onlyDigits(official?.qualityNumber) ||
           onlyDigits(await GetCompanySetting(run.companyId, "automationQualityNumber", ""));
-        notifyId = notifyId || Number(official?.notifyWhatsappId) ||
-          Number(await GetCompanySetting(run.companyId, "automationQualityWhatsappId", "")) || 0;
+        who = "qualidade";
+      } else if (d.target === "owner") {
+        const owner = await getOwner(contact);
+        if (!owner) return { handles: ["next"], message: "Cliente sem dono na carteira: aviso não enviado", status: "skipped" };
+        number = onlyDigits(owner.whatsappNumber);
+        who = owner.name;
       }
       if (run.isTest) number = onlyDigits(contact.number);
-      if (!number) throw Object.assign(new Error("Número do responsável não configurado."), { response: { status: 400 } });
-      let sender: Whatsapp | null = notifyId ? await Whatsapp.findByPk(notifyId) : null;
-      if (!sender) sender = await GetDefaultWhatsApp(run.companyId);
-      if (!sender || sender.channel === "whatsapp_oficial") {
-        throw Object.assign(new Error("Aviso interno precisa de uma conexão Baileys (WhatsApp comum)."), {
-          response: { status: 400 }
-        });
+      if (!number) throw Object.assign(new Error(`WhatsApp do ${who} não cadastrado.`), { response: { status: 400 } });
+      const prefix = run.isTest ? "[TESTE] " : "";
+      const notice = d.target === "quality"
+        ? await sendTeamNotice(run.companyId, "quality", number, [
+          `${prefix}${contact.name || "-"}`,
+          prettyPhone(contact.number),
+          render("{resposta}", vars) || "-",
+          render("{referencia}", vars) || "-"
+        ], { whatsappId: official?.id })
+        : await sendTeamNotice(run.companyId, "internal", number, [
+          `${prefix}${render(d.text, vars)}`,
+          contact.name || "-",
+          prettyPhone(contact.number)
+        ], { whatsappId: official?.id });
+      if (!notice.ok) {
+        throw Object.assign(new Error(`Aviso não enviado: ${notice.error}`), { response: { status: 400 } });
       }
-      const body = `${run.isTest ? "[TESTE] " : ""}${render(d.text, vars)}`;
-      await SendMessage(sender, { number, body });
-      return { handles: ["next"], message: `Aviso enviado para ${number}` };
+      return { handles: ["next"], message: `Aviso (${notice.template}) enviado para ${who} (${number})` };
     }
 
     case "transfer": {
       if (d.mode === "rodizio") {
+        // Dono da carteira primeiro (a conversa fica no nome dele); sem dono,
+        // rodízio. Aviso pelo número oficial (template).
         const c = await resolveConnection(run.companyId, flow?.whatsappId);
+        let ticketId = run.ticketId || null;
+        if (contact.walletUserId && c && !run.isTest) {
+          const open = ticketId ? await Ticket.findByPk(ticketId) : null;
+          if (!open || open.status === "closed") {
+            ticketId = (await FindOrCreateTicketService(contact, c.id, run.companyId, { incrementUnread: false })).ticket.id;
+            if (!run.ticketId) await run.update({ ticketId });
+          }
+        }
         const result = await handoffToSeller({
           companyId: run.companyId,
           contactName: contact.name,
           contactNumber: contact.number,
           motivo: render(d.motivo || "Lead enviado por fluxo automático.", vars),
-          whatsappId: c?.id
+          whatsappId: c?.id,
+          contactId: contact.id,
+          ticketId,
+          origin: `Fluxo "${flow?.name || "automático"}"`
         } as any);
-        if (!result) throw Object.assign(new Error("Rodízio sem vendedor disponível."), { response: { status: 400 } });
-        return { handles: ["next"], message: `Lead enviado ao vendedor ${result.sellerName}` };
+        if (!result) throw Object.assign(new Error("Nenhum vendedor disponível (sem dono na carteira e rodízio vazio)."), { response: { status: 400 } });
+        return {
+          handles: ["next"],
+          message: result.viaOwner
+            ? `Cliente da carteira: enviado ao dono ${result.sellerName}${result.noticeSent ? "" : " (aviso no WhatsApp não enviado)"}`
+            : `Lead enviado ao vendedor ${result.sellerName}`
+        };
       }
       const c = await conn();
       let ticket = run.ticketId ? await Ticket.findByPk(run.ticketId) : null;
@@ -1150,8 +1184,9 @@ export async function triggerApiEvent(
   companyId: number,
   eventKey: string,
   contact: Contact,
-  opts: { reference?: string | null; eventAt?: Date | null; payload?: Record<string, any> }
-): Promise<{ started: any[]; skipped: any[] }> {
+  opts: { reference?: string | null; eventAt?: Date | null; payload?: Record<string, any>; dealId?: number | null }
+): Promise<{ started: any[]; skipped: any[]; stopped?: number }> {
+  const stopped = await stopRunsFor(companyId, contact.id, { event: eventKey });
   const flows = (await activeFlows(companyId, "api")).filter(
     f => norm(f.triggerConfig?.eventKey) === norm(eventKey)
   );
@@ -1164,13 +1199,56 @@ export async function triggerApiEvent(
       contact,
       reference: opts.reference,
       eventAt: opts.eventAt,
-      payload: opts.payload
+      payload: opts.payload,
+      dealId: opts.dealId || null
     });
     if (res.run) started.push({ flowId: flow.id, flow: flow.name, runId: res.run.id });
     else skipped.push({ flowId: flow.id, flow: flow.name, reason: res.skipped });
   }
   if (!flows.length) skipped.push({ reason: `nenhum fluxo ativo para o evento "${eventKey}"` });
-  return { started, skipped };
+  return { started, skipped, stopped };
+}
+
+/**
+ * Regras de parada (16/12/2026): encerra as execuções abertas do cliente nos
+ * fluxos que pedem isso quando chega um evento (ex.: venda_faturada) ou um
+ * negócio é ganho/perdido. Execução ligada a um negócio só para pelo PRÓPRIO
+ * negócio; sem negócio, qualquer negócio do cliente vale. Nunca lança.
+ */
+export async function stopRunsFor(
+  companyId: number,
+  contactId: number,
+  cause: { event?: string; dealId?: number; dealStatus?: "won" | "lost" }
+): Promise<number> {
+  try {
+    const runs = await FlowRun.findAll({
+      where: { companyId, contactId, isTest: false, status: { [Op.notIn]: FINAL } },
+      include: [{ model: Flow, attributes: ["id", "name", "stopRules"] }]
+    });
+    let n = 0;
+    for (const run of runs) {
+      const rules = run.flow?.stopRules || {};
+      let reason = "";
+      if (cause.event) {
+        const evs = (rules.events || []).map(norm);
+        if (evs.includes(norm(cause.event))) reason = `Encerrada: chegou o evento "${cause.event}"`;
+      } else if (cause.dealStatus) {
+        const want = cause.dealStatus === "won" ? rules.dealWon : rules.dealLost;
+        const sameDeal = !run.dealId || Number(run.dealId) === Number(cause.dealId);
+        if (want && sameDeal) reason = cause.dealStatus === "won" ? "Encerrada: negócio ganho" : "Encerrada: negócio perdido";
+      }
+      if (reason) {
+        // eslint-disable-next-line no-await-in-loop
+        await cancelRun(run, reason);
+        n += 1;
+        logger.info(`[Fluxos] execução ${run.id} (${run.flow?.name}) ${reason.toLowerCase()}`);
+      }
+    }
+    return n;
+  } catch (err: any) {
+    logger.error(`[Fluxos] erro nas regras de parada (contato ${contactId}): ${err?.message}`);
+    return 0;
+  }
 }
 
 /** Negócio criado / mudou de etapa / ganho / perdido. Nunca lança. */
@@ -1181,6 +1259,12 @@ export async function onDealEvent(
   depth = 0
 ): Promise<void> {
   try {
+    if (kind === "won" || kind === "lost") {
+      await stopRunsFor(companyId, deal.contactId, { dealId: deal.id, dealStatus: kind });
+      // eslint-disable-next-line global-require
+      const { onVisitDealClosed } = require("../StoreVisitServices/StoreVisitService");
+      await onVisitDealClosed(deal.id, kind);
+    }
     const flows = (await activeFlows(companyId, "deal")).filter(f => {
       const c = f.triggerConfig || {};
       if (Number(c.pipelineId) !== Number(deal.pipelineId)) return false;

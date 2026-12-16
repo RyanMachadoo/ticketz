@@ -318,7 +318,9 @@ export const nodeSummary = (node, ctx = {}) => {
     case "notify":
       return d.target === "quality"
         ? i18n.t("flows.summary.quality")
-        : d.number || i18n.t("flows.summary.configure");
+        : d.target === "owner"
+          ? i18n.t("flows.summary.owner")
+          : d.number || i18n.t("flows.summary.configure");
     case "transfer":
       return d.mode === "rodizio"
         ? i18n.t("flows.summary.rodizio")

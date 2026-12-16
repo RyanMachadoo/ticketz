@@ -214,6 +214,7 @@ export async function handleCampaignButtonLead(params: {
       ticketId,
       transferQueueId,
       agentId: agent?.id || null,
+      origin: "Campanha",
       motivo: `Lead de campanha — o cliente tocou em "${btn}".`
     });
 

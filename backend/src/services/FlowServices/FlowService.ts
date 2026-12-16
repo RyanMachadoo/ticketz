@@ -1,6 +1,6 @@
 import { Op, fn, col } from "sequelize";
 import AppError from "../../errors/AppError";
-import Flow, { FlowSendWindow } from "../../models/Flow";
+import Flow, { FlowSendWindow, FlowStopRules } from "../../models/Flow";
 import FlowVersion from "../../models/FlowVersion";
 import FlowRun from "../../models/FlowRun";
 import FlowRunLog from "../../models/FlowRunLog";
@@ -56,6 +56,16 @@ export async function listFlows(companyId: number): Promise<any[]> {
     return { ...f.toJSON(), stats };
   });
 }
+
+/** Regras de parada (16/12/2026). */
+const sanitizeStopRules = (r: any): FlowStopRules | null => {
+  if (!r || typeof r !== "object") return null;
+  const events = (Array.isArray(r.events) ? r.events : String(r.events || "").split(/[,;\s]+/))
+    .map((e: any) => String(e || "").trim().toLowerCase())
+    .filter((e: string) => /^[a-z0-9_.-]{2,60}$/.test(e));
+  const out: FlowStopRules = { dealWon: !!r.dealWon, dealLost: !!r.dealLost, events: (Array.from(new Set(events)) as string[]).slice(0, 20) };
+  return out.dealWon || out.dealLost || out.events.length ? out : null;
+};
 
 const sanitizeWindow = (w: any): FlowSendWindow => {
   if (!w || typeof w !== "object") return DEFAULT_SEND_WINDOW;
@@ -115,6 +125,7 @@ export async function updateFlow(
   }
   if (data.whatsappId !== undefined) patch.whatsappId = data.whatsappId ? Number(data.whatsappId) : null;
   if (data.sendWindow !== undefined) patch.sendWindow = sanitizeWindow(data.sendWindow);
+  if (data.stopRules !== undefined) patch.stopRules = sanitizeStopRules(data.stopRules);
   await flow.update(patch);
   return getFlow(companyId, flowId);
 }

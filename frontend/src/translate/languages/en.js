@@ -526,6 +526,89 @@ const messages = {
           unblocked: "Sending released."
         }
       },
+      visits: {
+        title: "Store visits",
+        date: "Day",
+        seller: "Salesperson",
+        allSellers: "All salespeople",
+        scaleTitle: "Today's rotation",
+        scaleHint: "Mark who is in the store. Turns rotate among those present; preferred clients don't use a turn.",
+        nextTurn: "Next in turn",
+        present: "In the store",
+        absent: "Out of the store",
+        noWhatsapp: "No WhatsApp registered: won't receive the notice",
+        noSellers: "No user marked as salesperson (Users > Salesperson).",
+        formTitle: "Register visit",
+        fields: {
+          numero: "Client WhatsApp",
+          nome: "Name",
+          documento: "Tax ID (optional)",
+          pipeline: "Pipeline",
+          interest: "Interest",
+          interestPlaceholder: "Model / what they want",
+          notes: "Notes"
+        },
+        ownerOf: "Client in {{name}}'s portfolio",
+        knownNoOwner: "Known client, no salesperson in portfolio",
+        previousVisits: "{{n}} previous visit(s)",
+        rotation: "Rotation",
+        preferred: "Preferred",
+        nobodyPresent: "Nobody present in the rotation",
+        submit: "Register and notify salesperson",
+        listTitle: "Visits of the day ({{n}})",
+        cols: {
+          time: "Time",
+          client: "Client",
+          seller: "Salesperson",
+          distribution: "Assignment",
+          interest: "Interest",
+          deal: "Deal",
+          status: "Status"
+        },
+        ownerKeptShort: "{{name}}'s portfolio",
+        status: {
+          open: "Open",
+          won: "Sold",
+          lost: "Lost"
+        },
+        markWon: "Sold",
+        markLost: "Lost",
+        empty: "No visits on this day.",
+        toasts: {
+          sent: "Visit registered. {{name}} was notified on WhatsApp.",
+          noNotice: "Visit registered for {{name}}, but the notice failed: {{error}}",
+          ownerKept: "The client stays in {{owner}}'s portfolio.",
+          won: "Visit marked as sold. The message flow was stopped.",
+          lost: "Visit marked as lost. The message flow was stopped."
+        }
+      },
+      wallet: {
+        title: "Client portfolio",
+        search: "Search name, phone or tax ID",
+        cardNums: "{{clients}} clients · {{visits}} visits/30d · {{won}} sales/30d",
+        withoutOwner: "No owner",
+        withoutOwnerNums: "{{n}} visiting client(s) without owner",
+        selected: "{{n}} selected",
+        transferTo: "Transfer to",
+        transfer: "Transfer",
+        transferred: "{{n}} client(s) transferred.",
+        cols: {
+          client: "Client",
+          owner: "Salesperson",
+          since: "In portfolio since",
+          lastVisit: "Last visit",
+          lastMessage: "Last conversation",
+          deals: "Open deals",
+          flows: "Active flows"
+        },
+        visitsCount: "{{n}} visits",
+        today: "today",
+        yesterday: "yesterday",
+        daysAgo: "{{n}} days ago",
+        openChat: "Open conversation",
+        empty: "No clients in the portfolio.",
+        more: "Load more"
+      },
       deliveryReports: {
         title: "Delivery reports",
         adminOnly: "Only administrators can see delivery reports.",
@@ -1280,7 +1363,8 @@ const messages = {
           afterEvent: "after the event",
           upTo: "Up to",
           quality: "Connection quality number",
-          rodizio: "Seller rotation"
+          rodizio: "Portfolio owner or rotation",
+          owner: "Client's salesperson"
         },
         config: {
           consultSource: "Source",
@@ -1351,9 +1435,9 @@ const messages = {
           notifyQuality: "Quality number (set on the connection)",
           notifyNumber: "Another number",
           number: "Number",
-          notifyHint: "Sent through the non-official connection set for notices. Use variables: {nome}, {numero}, {resposta}, {referencia}...",
+          notifyHint: "Sent from the official number with the aviso_interno template. Use variables: {nome}, {numero}, {resposta}, {referencia}...",
           transferTo: "Transfer to",
-          transferRodizio: "Seller rotation",
+          transferRodizio: "Salesperson: portfolio owner or rotation",
           transferQueue: "Queue",
           queue: "Queue",
           reason: "Reason (shown to the seller)",
@@ -1412,7 +1496,9 @@ const messages = {
           aiGoalPlaceholder: "E.g.: Find out the model of interest and schedule a store visit.",
           aiAgentTimeout: "No-reply deadline",
           aiAgentHint: "The agent replies when the customer writes. Goal reached: continues through \"goal reached\". Transferred to a human: continues through \"transferred\". The summary is stored in {ia.ID.resumo}.",
-          deleteBlock: "Delete block"
+          deleteBlock: "Delete block",
+          notifyOwner: "Client's portfolio salesperson",
+          notifyQualityHint: "Sent from the official number with the aviso_qualidade template (client, WhatsApp, answer and reference)."
         },
         settings: {
           title: "Flow settings",
@@ -1423,7 +1509,12 @@ const messages = {
           windowEnabled: "Respect sending hours",
           windowHint: "Customer messages outside these hours wait for the next allowed time (Brasília time). Internal notices and CRM actions do not wait.",
           until: "to",
-          noSend: "No sending"
+          noSend: "No sending",
+          stopTitle: "Stop the flow automatically",
+          stopHint: "Stops messages to the client when they buy or give up. A run linked to a deal stops only for that deal.",
+          stopDealWon: "When the deal is won",
+          stopDealLost: "When the deal is lost",
+          stopEvents: "When one of these events arrives (comma separated)"
         },
         test: {
           title: "Test flow (draft)",
@@ -1885,7 +1976,12 @@ const messages = {
           name: "Name",
           email: "Email",
           password: "Password",
-          profile: "Profile"
+          profile: "Profile",
+          whatsappNumber: "Personal WhatsApp",
+          whatsappNumberHint: "Receives client notices from the official number (with country and area code).",
+          isSeller: "Salesperson (store rotation and portfolio)",
+          isReception: "Reception (registers visits and assigns clients)",
+          storeHint: "Salespeople see only their own portfolio. Reception sees all and registers visits."
         },
         buttons: {
           okAdd: "Add",
@@ -2047,7 +2143,15 @@ const messages = {
           logout: "Logout",
           management: "Management",
           kanban: "Kanban",
-          tasks: "Tasks"
+          tasks: "Tasks",
+          groupService: "Service",
+          groupSales: "Sales",
+          groupAutomation: "Automation & marketing",
+          groupReports: "Reports",
+          wallet: "Client portfolio",
+          visits: "Store visits",
+          contactLists: "Contact lists",
+          campaignsConfig: "Campaign settings"
         },
         appBar: {
           impersonated: "Signed in as another company",
@@ -2954,7 +3058,17 @@ const messages = {
         ERR_SUBSCRIPTION_CHECK_FAILED: "Subscription check failed.",
         ERR_WAPP_NOT_FOUND: "Connection unavailable.",
         ERR_SUBSCRIPTION_EXPIRED: "Your subscription has expired.",
-        ERR_UNKOWN: "Unknown error."
+        ERR_UNKOWN: "Unknown error.",
+        ERR_VISIT_NAME_REQUIRED: "Enter the client's name.",
+        ERR_VISIT_PHONE_REQUIRED: "Enter a valid client WhatsApp (with area code).",
+        ERR_VISIT_PIPELINE_REQUIRED: "Choose the visit pipeline.",
+        ERR_VISIT_SELLER_REQUIRED: "Choose the salesperson for the preferred client.",
+        ERR_VISIT_NO_SELLER_PRESENT: "No salesperson marked as present in today's rotation.",
+        ERR_VISIT_SELLER_NOT_FOUND: "Salesperson not found.",
+        ERR_VISIT_NOT_FOUND: "Visit not found.",
+        ERR_VISIT_INVALID_STATUS: "Invalid visit result.",
+        ERR_WALLET_USER_NOT_FOUND: "Target user not found.",
+        ERR_WALLET_NOTHING_TO_TRANSFER: "Select the clients to transfer."
       },
       phoneCall: {
         hangup: "Hang up"

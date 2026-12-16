@@ -46,6 +46,7 @@ import metricsRoutes from "./metricsRoutes";
 import integrationRoutes from "./integrationRoutes";
 import contentRoutes from "./contentRoutes";
 import deliveryReportRoutes from "./deliveryReportRoutes";
+import storeRoutes from "./storeRoutes";
 import crmRoutes from "./crmRoutes";
 import flowRoutes from "./flowRoutes";
 
@@ -67,6 +68,7 @@ routes.use(metricsRoutes);
 routes.use(integrationRoutes);
 routes.use(contentRoutes);
 routes.use(deliveryReportRoutes);
+routes.use(storeRoutes);
 routes.use(crmRoutes);
 routes.use(flowRoutes);
 routes.use(contactRoutes);

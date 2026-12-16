@@ -53,6 +53,26 @@ class User extends Model<User> {
   @Column
   super: boolean;
 
+  // Carteira / loja (16/12/2026): WhatsApp pessoal (avisos pelo número
+  // oficial), vendedor da escala da loja, recepção (registra visitas),
+  // presença do dia e última vez que recebeu cliente pela escala.
+  @Column(DataType.STRING)
+  whatsappNumber: string;
+
+  @Default(false)
+  @Column
+  isSeller: boolean;
+
+  @Default(false)
+  @Column
+  isReception: boolean;
+
+  @Column(DataType.DATEONLY)
+  presentOn: string;
+
+  @Column(DataType.DATE)
+  lastStoreAssignAt: Date;
+
   @CreatedAt
   createdAt: Date;
 

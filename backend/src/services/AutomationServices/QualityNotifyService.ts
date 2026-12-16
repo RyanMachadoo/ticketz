@@ -2,10 +2,9 @@ import Whatsapp from "../../models/Whatsapp";
 import AutomationEnrollment from "../../models/AutomationEnrollment";
 import AutomationStep from "../../models/AutomationStep";
 import AutomationJourney from "../../models/AutomationJourney";
-import GetDefaultWhatsApp from "../../helpers/GetDefaultWhatsApp";
-import { SendMessage } from "../../helpers/SendMessage";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import { logger } from "../../utils/logger";
+import { prettyPhone, sendTeamNotice } from "../TeamNotifyServices/TeamNotifyService";
 
 const onlyDigits = (s: string): string => String(s || "").replace(/\D/g, "");
 
@@ -67,42 +66,20 @@ export async function notifyQuality(params: {
       return false;
     }
 
-    // Conexão do aviso: notifyWhatsappId da conexão, senão settings, senão padrão.
-    let notifyId = Number(official?.notifyWhatsappId) || 0;
-    if (!notifyId) {
-      const raw = await GetCompanySetting(
-        companyId,
-        "automationQualityWhatsappId",
-        ""
-      );
-      notifyId = Number(raw) || 0;
-    }
-    let connection: Whatsapp | null = null;
-    if (notifyId) connection = await Whatsapp.findByPk(notifyId);
-    if (!connection) connection = await GetDefaultWhatsApp(companyId);
-    if (!connection) {
-      logger.warn(
-        `[Automação][qualidade] sem conexão para enviar o aviso (enrollment=${enrollment.id}).`
-      );
+    // 16/12/2026: aviso pelo número oficial (template aviso_qualidade); a
+    // conexão QR Code estava sendo banida.
+    const notice = await sendTeamNotice(companyId, "quality", number, [
+      enrollment.contactName || "-",
+      prettyPhone(enrollment.contactNumber),
+      `${step.name}: ${buttonText}`,
+      enrollment.externalRef || "-"
+    ], { whatsappId: official?.id || null });
+    if (!notice.ok) {
+      logger.warn(`[Automação][qualidade] aviso não enviado (enrollment=${enrollment.id}): ${notice.error}`);
       return false;
     }
-
-    const data = enrollment.data || {};
-    const linhas = [
-      "⚠️ *Qualidade — nota baixa na pesquisa*",
-      `Cliente: ${enrollment.contactName || "-"} (${enrollment.contactNumber})`,
-      `Pesquisa: ${step.name} — resposta: "${buttonText}" (banda ${band})`,
-      enrollment.externalRef ? `Ref (O.S./venda): ${enrollment.externalRef}` : "",
-      data.loja ? `Loja: ${data.loja}` : "",
-      data.modelo ? `Modelo: ${data.modelo}` : "",
-      "",
-      `Entre em contato com o cliente: https://wa.me/${enrollment.contactNumber}`
-    ].filter(Boolean);
-    const body = linhas.join("\n");
-
-    await SendMessage(connection, { number, body });
     logger.info(
-      `[Automação][qualidade] aviso enviado ao responsável (${number}) via conexão ${connection.id} (enrollment=${enrollment.id}).`
+      `[Automação][qualidade] aviso enviado ao responsável (${number}) pelo número oficial (enrollment=${enrollment.id}).`
     );
     return true;
   } catch (err: any) {

@@ -41,7 +41,10 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     name,
     profile,
     companyId: bodyCompanyId,
-    queueIds
+    queueIds,
+    whatsappNumber,
+    isSeller,
+    isReception
   } = req.body;
   let userCompanyId: number | null = null;
 
@@ -67,7 +70,10 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     name,
     profile,
     companyId: newUserCompanyId,
-    queueIds
+    queueIds,
+    whatsappNumber,
+    isSeller,
+    isReception
   });
 
   const io = getIO();
