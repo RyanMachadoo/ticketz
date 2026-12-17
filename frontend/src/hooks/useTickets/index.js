@@ -19,7 +19,13 @@ const useTickets = ({
   queueIds,
   withUnreadMessages,
   notClosed,
-  all
+  all,
+  // Visualização por pastas (17/12/2026)
+  whatsappIds,
+  userIds,
+  filterQueueIds,
+  noQueue,
+  allQueues
 }) => {
   const [loading, setLoading] = useState(true);
   const [tickets, setTickets] = useState([]);
@@ -47,7 +53,12 @@ const useTickets = ({
               queueIds,
               withUnreadMessages,
               notClosed,
-              all
+              all,
+              whatsappIds,
+              userIds,
+              filterQueueIds,
+              noQueue,
+              allQueues
             }
           });
           setTickets(data.tickets);
@@ -77,6 +88,11 @@ const useTickets = ({
     isSearch,
     notClosed,
     all,
+    whatsappIds,
+    userIds,
+    filterQueueIds,
+    noQueue,
+    allQueues,
     refreshTrigger
   ]);
 
@@ -102,6 +118,11 @@ const useTickets = ({
           withUnreadMessages,
           notClosed,
           all,
+          whatsappIds,
+          userIds,
+          filterQueueIds,
+          noQueue,
+          allQueues,
           minUpdatedAt
         }
       });
@@ -121,7 +142,12 @@ const useTickets = ({
       queueIds,
       withUnreadMessages,
       notClosed,
-      all
+      all,
+      whatsappIds,
+      userIds,
+      filterQueueIds,
+      noQueue,
+      allQueues
     ]
   );
 

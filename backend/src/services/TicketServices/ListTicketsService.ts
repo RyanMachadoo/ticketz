@@ -5,11 +5,12 @@ import {
   col,
   Filterable,
   Includeable,
-  WhereOptions
+  WhereOptions,
+  literal
 } from "sequelize";
 import { startOfDay, endOfDay, parseISO } from "date-fns";
 
-import { intersection } from "lodash";
+import { intersection, uniq } from "lodash";
 import AppError from "../../errors/AppError";
 import Ticket from "../../models/Ticket";
 import Contact from "../../models/Contact";
@@ -42,6 +43,12 @@ interface Request {
   tags: number[];
   users: number[];
   companyId: number;
+  // Visualização por pastas (17/12/2026)
+  whatsappIds?: number[];
+  userIds?: number[];
+  filterQueueIds?: number[];
+  noQueue?: boolean;
+  allQueues?: boolean;
 }
 
 interface Response {
@@ -67,7 +74,12 @@ const ListTicketsService = async ({
   withUnreadMessages,
   notClosed,
   all,
-  companyId
+  companyId,
+  whatsappIds,
+  userIds,
+  filterQueueIds,
+  noQueue,
+  allQueues
 }: Request): Promise<Response> => {
   let ticketId: number;
 
@@ -152,10 +164,15 @@ const ListTicketsService = async ({
 
   if (showAll === "true" && user.profile === "admin") {
     andedOrs.length = 0;
+    // allQueues: admin vendo a empresa inteira (pastas), sem depender das
+    // filas marcadas no seletor.
     whereCondition = {
       [Op.and]: andedOrs,
       queueId: { [Op.or]: [queueIds, null] }
     };
+    if (allQueues) {
+      delete whereCondition.queueId;
+    }
     if (groupsTab) {
       whereCondition.isGroup = groups === "true";
     }
@@ -166,6 +183,18 @@ const ListTicketsService = async ({
       ...whereCondition,
       status
     };
+  }
+
+  // Filtros das pastas: sempre somados (AND) à visibilidade acima, então
+  // nunca mostram conversas que o usuário já não poderia ver.
+  if (Array.isArray(whatsappIds) && whatsappIds.length > 0) {
+    andedOrs.push({ whatsappId: { [Op.in]: whatsappIds } });
+  }
+  if (Array.isArray(filterQueueIds) && filterQueueIds.length > 0) {
+    andedOrs.push({ queueId: { [Op.in]: filterQueueIds } });
+  }
+  if (noQueue) {
+    andedOrs.push({ queueId: null });
   }
 
   if (searchParam) {
@@ -288,26 +317,16 @@ const ListTicketsService = async ({
     };
   }
 
-  if (Array.isArray(users) && users.length > 0) {
-    const ticketsUserFilter: number[][] = [];
-    // eslint-disable-next-line no-restricted-syntax
-    for await (const u of users) {
-      const ticketUsers = await Ticket.findAll({
-        where: { userId: u }
-      });
-      if (ticketUsers) {
-        ticketsUserFilter.push(ticketUsers.map(t => t.id));
-      }
-    }
-
-    const ticketsIntersection: number[] = intersection(...ticketsUserFilter);
-
-    whereCondition = {
-      ...whereCondition,
-      id: {
-        [Op.in]: ticketsIntersection
-      }
-    };
+  // Atendentes: conversas de QUALQUER um dos selecionados. (Antes era a
+  // interseção — com 2+ atendentes a lista vinha sempre vazia.)
+  const allUserIds = uniq([
+    ...(Array.isArray(users) ? users : []),
+    ...(Array.isArray(userIds) ? userIds : [])
+  ])
+    .map(Number)
+    .filter(n => Number.isInteger(n) && n > 0);
+  if (allUserIds.length > 0) {
+    andedOrs.push({ userId: { [Op.in]: allUserIds } });
   }
 
   const limit = all ? undefined : 40;
@@ -351,6 +370,22 @@ const ListTicketsService = async ({
   const tickets = await Ticket.findAll({
     where: whereCondition,
     include: includeCondition,
+    attributes: {
+      include: [
+        // Tempo de espera: data da última mensagem do cliente ainda sem
+        // resposta (null quando a última mensagem foi nossa).
+        [
+          literal(`(
+            SELECT CASE WHEN m."fromMe" THEN NULL ELSE m."createdAt" END
+            FROM "Messages" m
+            WHERE m."ticketId" = "Ticket"."id" AND m."isDeleted" IS NOT TRUE
+            ORDER BY m."createdAt" DESC
+            LIMIT 1
+          )`),
+          "waitingSince"
+        ]
+      ]
+    },
     limit,
     order: [
       ["updatedAt", "DESC"],

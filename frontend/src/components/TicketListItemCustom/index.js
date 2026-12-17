@@ -39,6 +39,7 @@ import { getInitials } from "../../helpers/getInitials";
 import pastRelativeDate from "../../helpers/pastRelativeDate";
 import { isContactsCard } from "../../helpers/contactsCard";
 import TagsLine from "../TagsLine";
+import AccessTimeIcon from "@material-ui/icons/AccessTime";
 
 const useStyles = makeStyles(theme => ({
   ticket: {
@@ -191,8 +192,135 @@ const useStyles = makeStyles(theme => ({
   },
   ticketContainer: {
     animation: "tzFadeIn 240ms both"
+  },
+  // Tempo de espera do cliente (visualização por pastas, 17/12/2026)
+  waitBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 2,
+    height: 18,
+    padding: "0 6px",
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 700,
+    whiteSpace: "nowrap",
+    lineHeight: 1,
+    "& svg": { fontSize: 12 }
+  },
+  // Lista compacta
+  compactItem: {
+    position: "relative",
+    minHeight: 58,
+    paddingTop: 6,
+    paddingBottom: 6,
+    paddingLeft: 16,
+    paddingRight: 10,
+    gap: 10,
+    transition: "background-color 150ms",
+    "&.Mui-selected": {
+      backgroundColor: alpha(theme.palette.primary.main, 0.08),
+      "&:hover": { backgroundColor: alpha(theme.palette.primary.main, 0.12) }
+    }
+  },
+  compactQueueColor: {
+    position: "absolute",
+    left: 5,
+    top: 8,
+    bottom: 8,
+    width: 3,
+    borderRadius: 3
+  },
+  compactBody: {
+    flex: 1,
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 2
+  },
+  compactRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    minWidth: 0
+  },
+  compactName: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13.5,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap"
+  },
+  compactMsg: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12.5,
+    color: theme.palette.text.secondary,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap"
+  },
+  compactTime: {
+    fontSize: 11,
+    color: theme.palette.text.secondary,
+    whiteSpace: "nowrap"
+  },
+  compactUnread: {
+    minWidth: 18,
+    height: 18,
+    padding: "0 5px",
+    borderRadius: 9,
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#fff",
+    backgroundColor: theme.palette.success.main,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center"
   }
 }));
+
+// "12 min", "2 h 05", "3 d"
+export const formatWait = ms => {
+  const min = Math.max(0, Math.floor(ms / 60000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h ${String(min % 60).padStart(2, "0")}`;
+  return `${Math.floor(h / 24)} d`;
+};
+
+const WaitBadge = ({ ticket, thresholds, now, className, style }) => {
+  const theme = useTheme();
+  if (!thresholds || !ticket.waitingSince || ticket.status === "closed") {
+    return null;
+  }
+  const ms = (now || Date.now()) - new Date(ticket.waitingSince).getTime();
+  if (!Number.isFinite(ms)) return null;
+  const min = ms / 60000;
+  let color = theme.palette.success.main;
+  let level = "ok";
+  if (min >= thresholds.red) {
+    color = theme.palette.error.main;
+    level = "red";
+  } else if (min >= thresholds.yellow) {
+    color = theme.palette.warning.main;
+    level = "yellow";
+  }
+  const time = formatWait(ms);
+  return (
+    <Tooltip title={i18n.t("inbox.waiting", { time })}>
+      <span
+        className={className}
+        data-testid="wait-badge"
+        data-level={level}
+        style={{ color, backgroundColor: alpha(color, 0.12), ...style }}
+      >
+        <AccessTimeIcon />
+        {time}
+      </span>
+    </Tooltip>
+  );
+};
 
 const chipBase = {
   height: 18,
@@ -203,7 +331,14 @@ const chipBase = {
   marginRight: 4
 };
 
-const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
+const TicketListItemCustom = ({
+  ticket,
+  setTabOpen,
+  groupActionButtons,
+  compact,
+  waitThresholds,
+  now
+}) => {
   const classes = useStyles();
   const theme = useTheme();
 
@@ -332,10 +467,21 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
     </Tooltip>
   );
 
+  const waitBadge = (
+    <WaitBadge
+      ticket={ticket}
+      thresholds={waitThresholds}
+      now={now}
+      className={classes.waitBadge}
+      style={{ position: "relative", top: -6, marginRight: 4 }}
+    />
+  );
+
   const renderTicketInfo = () => {
     if (ticketUser && ticket.status !== "pending") {
       return (
         <>
+          {waitBadge}
           {userChip}
           {connectionChip}
           {queueChip}
@@ -349,6 +495,7 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
     }
     return (
       <>
+        {waitBadge}
         {connectionChip}
         {queueChip}
         {chatbotIcon}
@@ -373,8 +520,121 @@ const TicketListItemCustom = ({ ticket, setTabOpen, groupActionButtons }) => {
     );
   };
 
+  const lastMessagePreview = () => {
+    if (["composing", "recording"].includes(ticket?.presence)) {
+      return (
+        <span className={classes.presence}>
+          {i18n.t(`presence.${ticket.presence}`)}
+        </span>
+      );
+    }
+    if (!ticket.lastMessage) return null;
+    if (ticket.lastMessage.includes("data:image/png;base64"))
+      return "Localização";
+    if (isContactsCard(ticket.lastMessage)) return "🪪";
+    return (
+      <WhatsMarked oneline>{ticket.lastMessage.split("\n")[0]}</WhatsMarked>
+    );
+  };
+
+  const pendingLocked =
+    (groupActionButtons || !ticket.isGroup) && ticket.status === "pending";
+
+  if (compact) {
+    return (
+      <div
+        key={`ticket-${ticket.id}`}
+        className={classes.ticketContainer}
+        data-testid="ticket-item"
+        data-ticket-id={ticket.id}
+      >
+        <ListItem
+          dense
+          button
+          onClick={() => {
+            if (pendingLocked) return;
+            handleSelectTicket(ticket);
+          }}
+          selected={ticketId && +ticketId === ticket.id}
+          className={clsx(classes.compactItem, {
+            [classes.pendingTicket]: ticket.status === "pending"
+          })}
+        >
+          <span
+            className={classes.compactQueueColor}
+            style={{ backgroundColor: ticket.queue?.color || "#7C7C7C" }}
+          />
+          <Avatar
+            style={{
+              backgroundColor: generateColor(ticket?.contact?.number),
+              color: "white",
+              fontWeight: 600,
+              width: 34,
+              height: 34,
+              fontSize: 13
+            }}
+            src={ticket?.contact?.profilePicUrl}
+          >
+            {getInitials(ticket?.contact?.name || "")}
+          </Avatar>
+          <div className={classes.compactBody}>
+            <div className={classes.compactRow}>
+              <Typography
+                component="span"
+                className={classes.compactName}
+                style={{ fontWeight: ticket.unreadMessages ? 700 : 500 }}
+              >
+                {formatWhatsappContactName(ticket.contact, ticket)}
+              </Typography>
+              <WaitBadge
+                ticket={ticket}
+                thresholds={waitThresholds}
+                now={now}
+                className={classes.waitBadge}
+              />
+              <span className={classes.compactTime}>
+                {ticket.updatedAt &&
+                  pastRelativeDate(parseISO(ticket.updatedAt))}
+              </span>
+            </div>
+            <div className={classes.compactRow}>
+              <span className={classes.compactMsg}>{lastMessagePreview()}</span>
+              {ticket.status === "open" && ticketUser && (
+                <span className={classes.compactTime}>{ticketUser}</span>
+              )}
+              {ticket.unreadMessages > 0 && (
+                <span className={classes.compactUnread}>
+                  {ticket.unreadMessages}
+                </span>
+              )}
+              {pendingLocked && (
+                <Tooltip title="Aceitar Conversa">
+                  <DoneIcon
+                    data-testid="compact-accept"
+                    onClick={e => {
+                      e.stopPropagation();
+                      handleAcceptTicket(ticket.id);
+                    }}
+                    fontSize="small"
+                    className={clsx(classes.actionIcon, classes.actionAccept)}
+                  />
+                </Tooltip>
+              )}
+            </div>
+          </div>
+        </ListItem>
+        <Divider component="li" />
+      </div>
+    );
+  }
+
   return (
-    <div key={`ticket-${ticket.id}`} className={classes.ticketContainer}>
+    <div
+      key={`ticket-${ticket.id}`}
+      className={classes.ticketContainer}
+      data-testid="ticket-item"
+      data-ticket-id={ticket.id}
+    >
       <TicketMessagesDialog
         open={openTicketMessageDialog}
         handleClose={() => setOpenTicketMessageDialog(false)}

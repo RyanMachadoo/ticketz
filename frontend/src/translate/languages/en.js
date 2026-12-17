@@ -2048,6 +2048,57 @@ const messages = {
           save: "Save"
         }
       },
+      inbox: {
+        folders: {
+          mine: "Mine",
+          pending: "Waiting",
+          all: "All",
+          groups: "Groups",
+          closed: "Closed",
+          connections: "Connections",
+          queues: "Queues",
+          users: "Agents",
+          views: "Saved views",
+          noQueue: "No queue"
+        },
+        folderTitle: {
+          connection: "Connection",
+          queue: "Queue",
+          user: "Agent"
+        },
+        status: {
+          all: "All",
+          open: "In service",
+          pending: "Waiting"
+        },
+        sort: {
+          recent: "Most recent",
+          wait: "Longest wait"
+        },
+        empty: {
+          title: "Nothing here",
+          message: "No conversations in this folder with these filters."
+        },
+        search: "Search contact, number or message",
+        searchResults: "Search results",
+        unreadOnly: "Unread only",
+        tags: "Tags",
+        compact: "Compact list",
+        comfortable: "Detailed list",
+        showFolders: "Show folders",
+        hideFolders: "Hide folders",
+        newTicket: "New conversation",
+        saveView: "Save view",
+        viewName: "View name",
+        viewSaved: "View saved",
+        deleteView: "Delete view",
+        noViews: "Save the filters you use often here.",
+        waiting: "Customer waiting for a reply for {{time}}",
+        count: "{{count}} in list",
+        clearFilters: "Clear filters",
+        cancel: "Cancel",
+        save: "Save"
+      },
       ticketsManager: {
         buttons: {
           newTicket: "New"
@@ -3068,7 +3119,9 @@ const messages = {
         ERR_VISIT_NOT_FOUND: "Visit not found.",
         ERR_VISIT_INVALID_STATUS: "Invalid visit result.",
         ERR_WALLET_USER_NOT_FOUND: "Target user not found.",
-        ERR_WALLET_NOTHING_TO_TRANSFER: "Select the clients to transfer."
+        ERR_WALLET_NOTHING_TO_TRANSFER: "Select the clients to transfer.",
+        ERR_TICKET_VIEWS_LIMIT: "Limit of 20 saved views. Delete one to save another.",
+        ERR_TICKET_VIEWS_INVALID: "Invalid saved views."
       },
       phoneCall: {
         hangup: "Hang up"

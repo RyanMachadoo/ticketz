@@ -73,6 +73,10 @@ class User extends Model<User> {
   @Column(DataType.DATE)
   lastStoreAssignAt: Date;
 
+  // Visões salvas da tela de conversas (pastas + filtros), por atendente.
+  @Column(DataType.JSONB)
+  ticketViews: any;
+
   @CreatedAt
   createdAt: Date;
 

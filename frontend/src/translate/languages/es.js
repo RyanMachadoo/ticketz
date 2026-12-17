@@ -2053,6 +2053,57 @@ const messages = {
           save: "Guardar"
         }
       },
+      inbox: {
+        folders: {
+          mine: "Mías",
+          pending: "Esperando",
+          all: "Todas",
+          groups: "Grupos",
+          closed: "Cerradas",
+          connections: "Conexiones",
+          queues: "Colas",
+          users: "Agentes",
+          views: "Vistas guardadas",
+          noQueue: "Sin cola"
+        },
+        folderTitle: {
+          connection: "Conexión",
+          queue: "Cola",
+          user: "Agente"
+        },
+        status: {
+          all: "Todas",
+          open: "Atendiendo",
+          pending: "Esperando"
+        },
+        sort: {
+          recent: "Más recientes",
+          wait: "Mayor espera"
+        },
+        empty: {
+          title: "Nada por aquí",
+          message: "Ninguna conversación en esta carpeta con estos filtros."
+        },
+        search: "Buscar contacto, número o mensaje",
+        searchResults: "Resultados de la búsqueda",
+        unreadOnly: "Solo no leídas",
+        tags: "Etiquetas",
+        compact: "Lista compacta",
+        comfortable: "Lista detallada",
+        showFolders: "Mostrar carpetas",
+        hideFolders: "Ocultar carpetas",
+        newTicket: "Nueva conversación",
+        saveView: "Guardar vista",
+        viewName: "Nombre de la vista",
+        viewSaved: "Vista guardada",
+        deleteView: "Eliminar vista",
+        noViews: "Guarde aquí los filtros que usa siempre.",
+        waiting: "Cliente esperando respuesta hace {{time}}",
+        count: "{{count}} en la lista",
+        clearFilters: "Limpiar filtros",
+        cancel: "Cancelar",
+        save: "Guardar"
+      },
       ticketsManager: {
         buttons: {
           newTicket: "Nuevo"
@@ -3078,7 +3129,9 @@ const messages = {
         ERR_VISIT_NOT_FOUND: "Visita no encontrada.",
         ERR_VISIT_INVALID_STATUS: "Resultado de la visita inválido.",
         ERR_WALLET_USER_NOT_FOUND: "Usuario de destino no encontrado.",
-        ERR_WALLET_NOTHING_TO_TRANSFER: "Seleccione los clientes a transferir."
+        ERR_WALLET_NOTHING_TO_TRANSFER: "Seleccione los clientes a transferir.",
+        ERR_TICKET_VIEWS_LIMIT: "Límite de 20 vistas guardadas. Elimine una para guardar otra.",
+        ERR_TICKET_VIEWS_INVALID: "Vistas guardadas inválidas."
       },
       phoneCall: {
         hangup: "Cortar"

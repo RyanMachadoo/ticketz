@@ -30,6 +30,24 @@ type IndexQuery = {
   contactId: string;
   tags: string;
   users: string;
+  whatsappIds?: string;
+  userIds?: string;
+  filterQueueIds?: string;
+  noQueue?: string;
+  allQueues?: string;
+};
+
+// Lê um array de ids vindo da query (JSON "[1,2]"); ignora lixo.
+const parseIds = (raw?: string): number[] => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return (Array.isArray(parsed) ? parsed : [parsed])
+      .map(Number)
+      .filter(n => Number.isInteger(n) && n > 0);
+  } catch {
+    return [];
+  }
 };
 
 interface TicketData {
@@ -59,7 +77,12 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
     users: userIdsStringified,
     withUnreadMessages,
     notClosed,
-    all
+    all,
+    whatsappIds,
+    userIds,
+    filterQueueIds,
+    noQueue,
+    allQueues
   } = req.query as IndexQuery;
 
   const userId = req.user.id;
@@ -99,7 +122,12 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
     withUnreadMessages,
     notClosed: !!notClosed,
     all: !!all,
-    companyId
+    companyId,
+    whatsappIds: parseIds(whatsappIds),
+    userIds: parseIds(userIds),
+    filterQueueIds: parseIds(filterQueueIds),
+    noQueue: noQueue === "true",
+    allQueues: allQueues === "true"
   });
 
   return res.status(200).json({

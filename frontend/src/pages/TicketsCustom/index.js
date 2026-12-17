@@ -1,12 +1,11 @@
 import React from "react";
 import { useParams } from "react-router-dom";
-import Grid from "@material-ui/core/Grid";
 import Paper from "@material-ui/core/Paper";
 import { makeStyles, alpha } from "@material-ui/core/styles";
 import Typography from "@material-ui/core/Typography";
 import ForumOutlinedIcon from "@material-ui/icons/ForumOutlined";
 
-import TicketsManager from "../../components/TicketsManagerTabs/";
+import TicketsInbox from "../../components/TicketsInbox";
 import Ticket from "../../components/Ticket/";
 
 import { i18n } from "../../translate/i18n";
@@ -43,12 +42,16 @@ const useStyles = makeStyles(theme => ({
     }
   },
 
+  // Coluna das conversas (pastas + lista): a largura vem do próprio
+  // componente (pastas abertas/fechadas), limitada a 62% da tela.
   contactsWrapper: {
     display: "flex",
     height: "100%",
     flexDirection: "column",
     overflowY: "hidden",
-    maxWidth: 534,
+    flex: "0 1 auto",
+    maxWidth: "62%",
+    minWidth: 0,
     paddingRight: theme.spacing(0.75),
     [theme.breakpoints.down("sm")]: { paddingRight: 0 }
   },
@@ -57,8 +60,8 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     height: "100%",
     flexDirection: "column",
-    flexGrow: 1,
-    maxWidth: "unset",
+    flex: "1 1 0",
+    minWidth: 0,
     paddingLeft: theme.spacing(0.75),
     [theme.breakpoints.down("sm")]: { paddingLeft: 0 }
   },
@@ -100,35 +103,25 @@ const TicketsCustom = () => {
   return (
     <div className={classes.chatContainer}>
       <div className={classes.chatPapper}>
-        <Grid container spacing={0}>
-          <Grid
-            item
-            md={5}
-            className={`${classes.contactsWrapper} ${classes.leftPane}`}
-          >
-            <TicketsManager />
-          </Grid>
-          <Grid
-            item
-            md={7}
-            className={`${classes.messagesWrapper} ${classes.rightPane}`}
-          >
-            {ticketId ? (
-              <>
-                <Ticket />
-              </>
-            ) : (
-              <Paper variant="outlined" className={classes.welcomeMsg}>
-                <div className={classes.welcomeIcon}>
-                  <ForumOutlinedIcon />
-                </div>
-                <Typography className={classes.welcomeTitle}>
-                  {i18n.t("chat.noTicketMessage")}
-                </Typography>
-              </Paper>
-            )}
-          </Grid>
-        </Grid>
+        <div className={`${classes.contactsWrapper} ${classes.leftPane}`}>
+          <TicketsInbox />
+        </div>
+        <div className={`${classes.messagesWrapper} ${classes.rightPane}`}>
+          {ticketId ? (
+            <>
+              <Ticket />
+            </>
+          ) : (
+            <Paper variant="outlined" className={classes.welcomeMsg}>
+              <div className={classes.welcomeIcon}>
+                <ForumOutlinedIcon />
+              </div>
+              <Typography className={classes.welcomeTitle}>
+                {i18n.t("chat.noTicketMessage")}
+              </Typography>
+            </Paper>
+          )}
+        </div>
       </div>
     </div>
   );
