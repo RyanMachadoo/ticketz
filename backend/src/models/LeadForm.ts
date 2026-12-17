@@ -51,6 +51,10 @@ class LeadForm extends Model<LeadForm> {
   @Column
   redirectUrl: string;
 
+  // Construtor (17/12/2026): { fields, appearance, flowId }
+  @Column(DataType.JSONB)
+  config: Record<string, any>;
+
   @Default(true)
   @Column
   isActive: boolean;

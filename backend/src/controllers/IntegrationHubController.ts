@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import * as Forms from "../services/IntegrationServices/LeadFormService";
 import * as Tokens from "../services/IntegrationServices/ApiTokenService";
+import { RENDERER_JS } from "../services/IntegrationServices/leadFormRenderer";
 
 /** Área de Integrações: formulários, tokens de API e envio público. */
 
@@ -147,4 +148,67 @@ export const publicSubmit = async (
         msg
       )}</p></body>`
     );
+};
+
+// ------------------------------------------------------------------
+// Construtor de formulários (17/12/2026)
+// ------------------------------------------------------------------
+
+export const flowOptions = async (
+  req: Request,
+  res: Response
+): Promise<Response> => res.json(await Forms.listFlowOptions(cid(req)));
+
+export const createFlowForForm = async (
+  req: Request,
+  res: Response
+): Promise<Response> =>
+  res.json(
+    await Forms.createFlowForForm(cid(req), Number(req.user.id), req.body)
+  );
+
+const publicBase = (req: Request) => {
+  const env = String(process.env.BACKEND_URL || "").replace(/\/+$/, "");
+  if (env) return env;
+  const proto = String(
+    req.headers["x-forwarded-proto"] || req.protocol || "https"
+  ).split(",")[0];
+  return `${proto}://${req.get("host")}`;
+};
+
+/** GET /public/forms/renderer.js — desenho do formulário (prévia do sistema). */
+export const rendererJs = async (
+  _req: Request,
+  res: Response
+): Promise<Response> =>
+  res
+    .type("application/javascript")
+    .set("Cache-Control", "public, max-age=300")
+    .send(RENDERER_JS);
+
+/**
+ * GET /public/forms/:publicKey/embed.js — script de 1 linha colado no site.
+ * Desenha o formulário onde o <script> estiver. Mudanças feitas no sistema
+ * aparecem no site em até 1 minuto (cache curto).
+ */
+export const embedJs = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  res.type("application/javascript").set("Cache-Control", "public, max-age=60");
+  const form = await Forms.findPublicForm(req.params.publicKey);
+  if (!form) {
+    return res.send(
+      'console.warn("[formulário] não encontrado ou desativado: confira o script copiado do sistema.");'
+    );
+  }
+  const cfg = Forms.embedConfig(
+    form,
+    `${publicBase(req)}/public/forms/${form.publicKey}`
+  );
+  // JSON dentro de <script>: protege contra "</script>" em textos do formulário
+  const json = JSON.stringify(cfg).replace(/</g, "\\u003c");
+  return res.send(
+    `${RENDERER_JS}\n(function(){var s=document.currentScript;window.LeadFormEmbed.mount(s,${json});})();`
+  );
 };

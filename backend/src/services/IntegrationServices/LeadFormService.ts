@@ -36,7 +36,7 @@ export const DEFAULT_FIELD_MAP: Record<string, string[]> = {
 };
 
 const HONEYPOT = "_hp";
-const RESERVED = new Set([HONEYPOT, "_redirect"]);
+const RESERVED = new Set([HONEYPOT, "_redirect", "_src"]);
 const MAX_FIELDS = 60;
 const MAX_VALUE = 1000;
 const UTM_KEYS = [
@@ -125,6 +125,238 @@ const cleanRedirect = (raw: any): string | null => {
   return v;
 };
 
+/* ------------------------------------------------------------------ */
+/* Construtor: campos, aparência e fluxo de destino (17/12/2026)       */
+/* ------------------------------------------------------------------ */
+
+export const FIELD_TYPES = [
+  "text",
+  "email",
+  "tel",
+  "textarea",
+  "select",
+  "checkbox"
+];
+const FIXED_FIELDS = ["nome", "telefone"];
+const MAX_BUILDER_FIELDS = 20;
+
+const DEFAULT_APPEARANCE = {
+  title: "Fale com a gente",
+  subtitle: "Preencha e respondemos pelo WhatsApp.",
+  buttonText: "Enviar",
+  color: "#2563EB",
+  radius: 12,
+  theme: "light",
+  successMessage:
+    "Recebemos seus dados! Em breve falamos com você pelo WhatsApp."
+};
+
+export const defaultConfig = () => ({
+  fields: [
+    {
+      name: "nome",
+      type: "text",
+      label: "Nome",
+      required: true,
+      placeholder: "Seu nome"
+    },
+    {
+      name: "telefone",
+      type: "tel",
+      label: "WhatsApp",
+      required: true,
+      placeholder: "(16) 99999-9999"
+    }
+  ],
+  appearance: { ...DEFAULT_APPEARANCE },
+  flowId: null as number | null
+});
+
+const txt = (v: any, max: number) =>
+  String(v ?? "")
+    .replace(/[\u0000-\u001f]/g, " ")
+    .trim()
+    .slice(0, max);
+
+const cleanFields = (raw: any) => {
+  const list = Array.isArray(raw) ? raw.slice(0, MAX_BUILDER_FIELDS) : [];
+  const used = new Set<string>();
+  const out: any[] = [];
+  list.forEach((f: any) => {
+    const type = FIELD_TYPES.includes(f?.type) ? f.type : "text";
+    const label = txt(f?.label, 80);
+    let name = slug(f?.name || label) || "campo";
+    if (RESERVED.has(name) || name.startsWith("utm_")) name = `campo_${name}`;
+    let unique = name;
+    let i = 2;
+    while (used.has(unique)) unique = `${name}_${i++}`;
+    used.add(unique);
+    const field: any = {
+      name: unique,
+      type,
+      label: label || unique,
+      required: !!f?.required,
+      placeholder: txt(f?.placeholder, 80)
+    };
+    if (type === "select") {
+      const opts = (
+        Array.isArray(f?.options)
+          ? f.options
+          : String(f?.options || "").split(/\n/)
+      )
+        .map((o: any) => txt(o, 80))
+        .filter(Boolean);
+      field.options = Array.from(new Set(opts)).slice(0, 40);
+    }
+    out.push(field);
+  });
+  // nome e telefone sempre existem; telefone sempre obrigatório
+  FIXED_FIELDS.forEach(name => {
+    if (!out.some(f => f.name === name)) {
+      out.unshift(defaultConfig().fields.find(f => f.name === name));
+    }
+  });
+  const phone = out.find(f => f.name === "telefone");
+  phone.type = "tel";
+  phone.required = true;
+  return out;
+};
+
+const cleanAppearance = (raw: any) => {
+  const a = { ...DEFAULT_APPEARANCE };
+  if (!raw || typeof raw !== "object") return a;
+  if (raw.title !== undefined) a.title = txt(raw.title, 80);
+  if (raw.subtitle !== undefined) a.subtitle = txt(raw.subtitle, 200);
+  if (raw.buttonText !== undefined)
+    a.buttonText = txt(raw.buttonText, 40) || DEFAULT_APPEARANCE.buttonText;
+  if (/^#[0-9a-f]{6}$/i.test(String(raw.color || "")))
+    a.color = String(raw.color);
+  if ([0, 6, 12, 20].includes(Number(raw.radius)))
+    a.radius = Number(raw.radius);
+  if (["light", "dark"].includes(raw.theme)) a.theme = raw.theme;
+  if (raw.successMessage !== undefined)
+    a.successMessage =
+      txt(raw.successMessage, 300) || DEFAULT_APPEARANCE.successMessage;
+  return a;
+};
+
+const cleanConfig = (raw: any, previous?: any) => {
+  const base =
+    previous && typeof previous === "object" ? previous : defaultConfig();
+  const src = raw && typeof raw === "object" ? raw : {};
+  const flowIdRaw = src.flowId !== undefined ? src.flowId : base.flowId;
+  const flowId = Number(flowIdRaw);
+  return {
+    fields: cleanFields(src.fields !== undefined ? src.fields : base.fields),
+    appearance: cleanAppearance(
+      src.appearance !== undefined ? src.appearance : base.appearance
+    ),
+    flowId: Number.isInteger(flowId) && flowId > 0 ? flowId : null
+  };
+};
+
+const triggerEventOf = (flow: Flow): string => {
+  const published = norm((flow as any).triggerConfig?.eventKey);
+  const draftNode = ((flow as any).graph?.nodes || []).find(
+    (n: any) => n?.type === "trigger_api"
+  );
+  return String(draftNode?.data?.eventKey || published || "").trim();
+};
+
+const hasApiTrigger = (flow: Flow) =>
+  (flow as any).triggerType === "api" ||
+  ((flow as any).graph?.nodes || []).some(
+    (n: any) => n?.type === "trigger_api"
+  );
+
+/** Fluxos que podem receber os leads (gatilho "Evento da API"). */
+export const listFlowOptions = async (companyId: number) => {
+  const flows = await Flow.findAll({
+    where: { companyId },
+    attributes: [
+      "id",
+      "name",
+      "isActive",
+      "publishedVersionId",
+      "triggerType",
+      "triggerConfig",
+      "graph"
+    ],
+    order: [["name", "ASC"]]
+  });
+  return flows.filter(hasApiTrigger).map(f => ({
+    id: f.id,
+    name: f.name,
+    eventKey: triggerEventOf(f),
+    isActive: !!f.isActive,
+    published: !!(f as any).publishedVersionId
+  }));
+};
+
+/** Cria um fluxo novo já com o gatilho "Evento da API" do formulário. */
+export const createFlowForForm = async (
+  companyId: number,
+  userId: number,
+  body: any
+) => {
+  const formName = txt(body?.formName, 70) || "Formulário";
+  const eventKey = cleanEvent(body?.eventKey, formName);
+  // eslint-disable-next-line global-require
+  const FS = require("../FlowServices/FlowService");
+  const flow = await FS.createFlow(companyId, userId, {
+    name: `Formulário: ${formName}`
+  });
+  await FS.updateFlow(companyId, userId, flow.id, {
+    graph: {
+      nodes: [
+        {
+          id: "gatilho",
+          type: "trigger_api",
+          position: { x: 0, y: 0 },
+          data: { eventKey }
+        }
+      ],
+      edges: []
+    }
+  });
+  return {
+    id: flow.id,
+    name: flow.name,
+    eventKey,
+    isActive: false,
+    published: false
+  };
+};
+
+const flowEventFor = async (companyId: number, flowId: number | null) => {
+  if (!flowId) return null;
+  const flow = await Flow.findOne({ where: { id: flowId, companyId } });
+  if (!flow) throw new AppError("ERR_LEAD_FORM_FLOW_NOT_FOUND", 404);
+  if (!hasApiTrigger(flow))
+    throw new AppError("ERR_LEAD_FORM_FLOW_NO_TRIGGER", 400);
+  const ev = triggerEventOf(flow);
+  if (!ev) throw new AppError("ERR_LEAD_FORM_FLOW_NO_EVENT", 400);
+  return ev;
+};
+
+/** Configuração pública usada pelo script do site (sem dados internos). */
+export const embedConfig = (form: LeadForm, endpoint: string) => {
+  const cfg = form.config ? cleanConfig(form.config) : defaultConfig();
+  return {
+    endpoint,
+    fields: cfg.fields,
+    appearance: cfg.appearance,
+    redirectUrl: form.redirectUrl || null
+  };
+};
+
+export const findPublicForm = async (publicKey: string) => {
+  const form = await LeadForm.findOne({
+    where: { publicKey: String(publicKey || "") }
+  });
+  return form && form.isActive ? form : null;
+};
+
 /** Fluxos ativos com gatilho "Evento da API" por evento (minúsculo). */
 const activeFlowsByEvent = async (companyId: number) => {
   const flows = await Flow.findAll({
@@ -147,6 +379,7 @@ const activeFlowsByEvent = async (companyId: number) => {
 
 const serialize = (f: LeadForm, flows: Record<string, any[]> = {}) => ({
   id: f.id,
+  config: f.config ? cleanConfig(f.config) : defaultConfig(),
   name: f.name,
   publicKey: f.publicKey,
   eventKey: f.eventKey,
@@ -179,11 +412,14 @@ export const createLeadForm = async (companyId: number, body: any) => {
     .trim()
     .slice(0, 80);
   if (!name) throw new AppError("ERR_LEAD_FORM_NAME_REQUIRED", 400);
+  const config = cleanConfig(body?.config);
+  const flowEvent = await flowEventFor(companyId, config.flowId);
   const form = await LeadForm.create({
     companyId,
     name,
     publicKey: newKey(),
-    eventKey: cleanEvent(body?.eventKey, name),
+    config,
+    eventKey: flowEvent || cleanEvent(body?.eventKey, name),
     allowedOrigins: cleanOrigins(body?.allowedOrigins),
     fieldMap: cleanFieldMap(body?.fieldMap),
     redirectUrl: cleanRedirect(body?.redirectUrl),
@@ -207,6 +443,12 @@ export const updateLeadForm = async (
   }
   if (body?.eventKey !== undefined)
     patch.eventKey = cleanEvent(body.eventKey, patch.name || form.name);
+  if (body?.config !== undefined) {
+    patch.config = cleanConfig(body.config, form.config || undefined);
+    // o fluxo escolhido manda no evento
+    const flowEvent = await flowEventFor(companyId, patch.config.flowId);
+    if (flowEvent) patch.eventKey = flowEvent;
+  }
   if (body?.allowedOrigins !== undefined)
     patch.allowedOrigins = cleanOrigins(body.allowedOrigins);
   if (body?.fieldMap !== undefined)
@@ -427,6 +669,11 @@ export const submitLeadForm = async (
   const results: { contatoId: number; fluxosIniciados: number }[] = [];
   let lastError: string | null = null;
 
+  const fromEmbed = raw._src === "embed";
+  const builderFields: any[] = fromEmbed
+    ? (form.config ? cleanConfig(form.config) : defaultConfig()).fields
+    : [];
+
   for (const lead of leads) {
     const fields = flatten(
       Object.fromEntries(
@@ -445,6 +692,41 @@ export const submitLeadForm = async (
       const v = pick(fields, [k]);
       if (v) utm[k] = v.slice(0, 200);
     });
+
+    // Formulário do script: confere os obrigatórios montados no construtor.
+    const missing = builderFields
+      .filter(f => f.required && f.name !== "telefone")
+      .filter(f => {
+        const v = String(fields[f.name] ?? "")
+          .trim()
+          .toLowerCase();
+        return f.type === "checkbox"
+          ? !["on", "true", "1", "sim", "yes"].includes(v)
+          : !v;
+      });
+    if (missing.length) {
+      lastError = "ERR_LEAD_FORM_REQUIRED_FIELD";
+      // eslint-disable-next-line no-await-in-loop
+      await record("invalid", {
+        error:
+          `campo obrigatório: ${missing.map(f => f.label).join(", ")}`.slice(
+            0,
+            300
+          ),
+        payload: fields
+      });
+      continue;
+    }
+    builderFields
+      .filter(f => f.type === "checkbox")
+      .forEach(f => {
+        const v = String(fields[f.name] ?? "")
+          .trim()
+          .toLowerCase();
+        fields[f.name] = ["on", "true", "1", "sim", "yes"].includes(v)
+          ? "sim"
+          : "não";
+      });
 
     if (!phone) {
       lastError = phoneRaw

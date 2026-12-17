@@ -10,6 +10,18 @@ integrationHubRoutes.get("/lead-forms", isAuth, isAdmin, Hub.listForms);
 integrationHubRoutes.post("/lead-forms", isAuth, isAdmin, Hub.createForm);
 // eventos dos formulários: sugestões no gatilho do fluxo (qualquer usuário)
 integrationHubRoutes.get("/lead-forms/events", isAuth, Hub.formEvents);
+integrationHubRoutes.get(
+  "/lead-forms/flow-options",
+  isAuth,
+  isAdmin,
+  Hub.flowOptions
+);
+integrationHubRoutes.post(
+  "/lead-forms/flow",
+  isAuth,
+  isAdmin,
+  Hub.createFlowForForm
+);
 integrationHubRoutes.put(
   "/lead-forms/:formId",
   isAuth,

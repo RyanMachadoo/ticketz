@@ -3,6 +3,9 @@ import { useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 import { makeStyles, alpha } from "@material-ui/core/styles";
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Button,
   Chip,
   Dialog,
@@ -17,9 +20,6 @@ import {
   TableCell,
   TableHead,
   TableRow,
-  Tab,
-  Tabs,
-  TextField,
   Tooltip,
   Typography
 } from "@material-ui/core";
@@ -29,6 +29,7 @@ import CodeIcon from "@material-ui/icons/Code";
 import ListAltIcon from "@material-ui/icons/ListAlt";
 import FileCopyOutlinedIcon from "@material-ui/icons/FileCopyOutlined";
 import WarningIcon from "@material-ui/icons/WarningRounded";
+import ExpandMoreIcon from "@material-ui/icons/ExpandMore";
 
 import MainContainer from "../../components/MainContainer";
 import MainHeader from "../../components/MainHeader";
@@ -37,6 +38,7 @@ import Title from "../../components/Title";
 import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import IntegrationsNav from "../../components/IntegrationsNav";
+import LeadFormEditor from "../../components/LeadFormEditor";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { getBackendURL } from "../../services/config";
 import api from "../../services/api";
@@ -99,10 +101,11 @@ const useStyles = makeStyles(theme => ({
     wordBreak: "break-all",
     marginBottom: theme.spacing(1.5)
   },
-  fieldRow: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr 1fr",
-    gap: theme.spacing(1)
+  steps: {
+    margin: theme.spacing(1.5, 0, 0),
+    paddingLeft: theme.spacing(2.5),
+    fontSize: 14,
+    lineHeight: 1.7
   },
   payload: {
     fontFamily: "monospace",
@@ -121,17 +124,6 @@ const STATUS_COLORS = {
 };
 
 const fmtDate = v => (v ? new Date(v).toLocaleString() : "—");
-
-const emptyForm = {
-  name: "",
-  eventKey: "",
-  allowedOrigins: "",
-  redirectUrl: "",
-  telefone: "",
-  nome: "",
-  email: "",
-  isActive: true
-};
 
 const CopyBlock = ({ text, classes, testid }) => {
   const copy = () => {
@@ -154,54 +146,6 @@ const CopyBlock = ({ text, classes, testid }) => {
   );
 };
 
-const snippets = (url, form) => {
-  const html = `<form action="${url}" method="POST">
-  <input name="nome" placeholder="Seu nome" required>
-  <input name="telefone" placeholder="WhatsApp com DDD" required>
-  <input name="email" type="email" placeholder="E-mail">
-  <!-- campos extras chegam no fluxo como {evento.nome_do_campo} -->
-  <input type="hidden" name="modelo" value="T-Cross">
-  <!-- anti-robô: deixe escondido e vazio -->
-  <input name="_hp" style="display:none" tabindex="-1" autocomplete="off">
-  <!-- UTMs da URL da página -->
-  <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium">
-  <input type="hidden" name="utm_campaign">
-  <button type="submit">Quero ser atendido</button>
-</form>
-<script>
-  // copia as UTMs da URL para o formulário
-  var p = new URLSearchParams(location.search);
-  ["utm_source","utm_medium","utm_campaign"].forEach(function (k) {
-    var el = document.querySelector('[name="' + k + '"]');
-    if (el && p.get(k)) el.value = p.get(k);
-  });
-</script>`;
-  const js = `const p = new URLSearchParams(location.search);
-await fetch("${url}", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    nome: "Maria",
-    telefone: "16 99999-9999",
-    email: "maria@email.com",
-    modelo: "T-Cross",
-    utm_source: p.get("utm_source"),
-    utm_campaign: p.get("utm_campaign")
-  })
-});
-// resposta: { ok: true, resultados: [{ contatoId, fluxosIniciados }] }`;
-  const server = `POST ${url}
-Content-Type: application/json
-
-{ "nome": "Maria", "telefone": "5516999999999", "email": "maria@email.com" }
-
-• RD Station (webhook de conversão): envia { "leads": [ ... ] } — cada lead é processado.
-• Elementor / WordPress: use "Webhook" com esta URL; campos aninhados são lidos.
-• Envios de servidor (sem navegador) não passam pela lista de sites permitidos.
-• Evento disparado nos fluxos: "${form.eventKey}"`;
-  return { html, js, server };
-};
-
 const LeadForms = () => {
   const classes = useStyles();
   const history = useHistory();
@@ -209,13 +153,12 @@ const LeadForms = () => {
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [edit, setEdit] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [install, setInstall] = useState(null);
-  const [installTab, setInstallTab] = useState("html");
   const [subs, setSubs] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const base = getBackendURL().replace(/\/$/, "");
   const formUrl = f => `${base}/public/forms/${f.publicKey}`;
+  const scriptTag = f => `<script src="${formUrl(f)}/embed.js"></script>`;
 
   const load = useCallback(async () => {
     try {
@@ -241,51 +184,6 @@ const LeadForms = () => {
       </MainContainer>
     );
   }
-
-  const openEdit = f =>
-    setEdit(
-      f
-        ? {
-            id: f.id,
-            name: f.name,
-            eventKey: f.eventKey,
-            allowedOrigins: (f.allowedOrigins || []).join("\n"),
-            redirectUrl: f.redirectUrl || "",
-            telefone: (f.fieldMap?.telefone || []).join(", "),
-            nome: (f.fieldMap?.nome || []).join(", "),
-            email: (f.fieldMap?.email || []).join(", "),
-            isActive: f.isActive
-          }
-        : { ...emptyForm }
-    );
-
-  const save = async () => {
-    setSaving(true);
-    const body = {
-      name: edit.name,
-      eventKey: edit.eventKey,
-      allowedOrigins: edit.allowedOrigins,
-      redirectUrl: edit.redirectUrl,
-      fieldMap: { telefone: edit.telefone, nome: edit.nome, email: edit.email },
-      isActive: edit.isActive
-    };
-    try {
-      const { data } = edit.id
-        ? await api.put(`/lead-forms/${edit.id}`, body)
-        : await api.post("/lead-forms", body);
-      toast.success(t("saved"));
-      setEdit(null);
-      await load();
-      if (!edit.id) {
-        setInstallTab("html");
-        setInstall(data);
-      }
-    } catch (err) {
-      toastError(err);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const toggle = async f => {
     try {
@@ -323,7 +221,29 @@ const LeadForms = () => {
     }
   };
 
-  const sn = install ? snippets(formUrl(install), install) : null;
+  const flowCell = f => {
+    const id = f.config?.flowId;
+    const active = f.flows.find(x => x.id === id) || f.flows[0];
+    if (active) {
+      return (
+        <Chip
+          size="small"
+          label={active.name}
+          clickable
+          onClick={() => history.push(`/flows/${active.id}`)}
+          style={{ backgroundColor: "#DCFCE7", color: "#166534" }}
+        />
+      );
+    }
+    return (
+      <Tooltip title={t("noFlowHint")}>
+        <span className={classes.warn} data-testid="form-no-flow">
+          <WarningIcon />
+          {id ? t("flowNotActive") : t("noFlow")}
+        </span>
+      </Tooltip>
+    );
+  };
 
   return (
     <MainContainer>
@@ -336,13 +256,24 @@ const LeadForms = () => {
         {confirm?.type === "delete" ? t("confirmDelete") : t("confirmKey")}
       </ConfirmationModal>
 
+      <LeadFormEditor
+        open={!!edit}
+        form={edit?.form || null}
+        onClose={() => setEdit(null)}
+        onSaved={(data, isNew) => {
+          setEdit(null);
+          load();
+          if (isNew) setInstall(data);
+        }}
+      />
+
       <MainHeader>
         <Title>{t("title")}</Title>
         <MainHeaderButtonsWrapper>
           <Button
             variant="contained"
             color="primary"
-            onClick={() => openEdit(null)}
+            onClick={() => setEdit({ form: null })}
             data-testid="form-new"
           >
             {t("new")}
@@ -363,8 +294,7 @@ const LeadForms = () => {
           <TableHead>
             <TableRow>
               <TableCell>{t("col.name")}</TableCell>
-              <TableCell>{t("col.event")}</TableCell>
-              <TableCell>{t("col.flows")}</TableCell>
+              <TableCell>{t("col.flow")}</TableCell>
               <TableCell align="center">{t("col.count")}</TableCell>
               <TableCell>{t("col.last")}</TableCell>
               <TableCell align="center">{t("col.active")}</TableCell>
@@ -373,10 +303,10 @@ const LeadForms = () => {
           </TableHead>
           <TableBody>
             {loading ? (
-              <TableRowSkeleton columns={7} />
+              <TableRowSkeleton columns={6} />
             ) : forms.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} align="center">
+                <TableCell colSpan={6} align="center">
                   <Typography color="textSecondary" style={{ padding: 16 }}>
                     {t("empty")}
                   </Typography>
@@ -385,32 +315,13 @@ const LeadForms = () => {
             ) : (
               forms.map(f => (
                 <TableRow key={f.id} data-testid={`form-row-${f.id}`}>
-                  <TableCell>{f.name}</TableCell>
-                  <TableCell className={classes.mono}>{f.eventKey}</TableCell>
                   <TableCell>
-                    {f.flows.length ? (
-                      f.flows.map(fl => (
-                        <Chip
-                          key={fl.id}
-                          size="small"
-                          label={fl.name}
-                          clickable
-                          onClick={() => history.push(`/flows/${fl.id}`)}
-                          style={{ margin: 2 }}
-                        />
-                      ))
-                    ) : (
-                      <Tooltip title={t("noFlowHint", { event: f.eventKey })}>
-                        <span
-                          className={classes.warn}
-                          data-testid="form-no-flow"
-                        >
-                          <WarningIcon />
-                          {t("noFlow")}
-                        </span>
-                      </Tooltip>
-                    )}
+                    <div style={{ fontWeight: 600 }}>{f.name}</div>
+                    <div className={classes.mono} style={{ color: "#6B7280" }}>
+                      {(f.config?.fields || []).map(x => x.label).join(" · ")}
+                    </div>
                   </TableCell>
+                  <TableCell>{flowCell(f)}</TableCell>
                   <TableCell align="center">{f.submissionsCount}</TableCell>
                   <TableCell>{fmtDate(f.lastSubmissionAt)}</TableCell>
                   <TableCell align="center">
@@ -425,10 +336,7 @@ const LeadForms = () => {
                     <Tooltip title={t("install")}>
                       <IconButton
                         size="small"
-                        onClick={() => {
-                          setInstallTab("html");
-                          setInstall(f);
-                        }}
+                        onClick={() => setInstall(f)}
                         data-testid={`form-install-${f.id}`}
                       >
                         <CodeIcon fontSize="small" />
@@ -446,7 +354,7 @@ const LeadForms = () => {
                     <Tooltip title={t("edit")}>
                       <IconButton
                         size="small"
-                        onClick={() => openEdit(f)}
+                        onClick={() => setEdit({ form: f })}
                         data-testid={`form-edit-${f.id}`}
                       >
                         <EditIcon fontSize="small" />
@@ -468,112 +376,7 @@ const LeadForms = () => {
         </Table>
       </Paper>
 
-      {/* Cadastro / edição */}
-      <Dialog
-        open={!!edit}
-        onClose={() => setEdit(null)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>{edit?.id ? t("editTitle") : t("newTitle")}</DialogTitle>
-        {edit && (
-          <DialogContent>
-            <TextField
-              label={t("f.name")}
-              value={edit.name}
-              onChange={e => setEdit({ ...edit, name: e.target.value })}
-              fullWidth
-              margin="dense"
-              variant="outlined"
-              autoFocus
-              inputProps={{ maxLength: 80, "data-testid": "form-name" }}
-            />
-            <TextField
-              label={t("f.event")}
-              value={edit.eventKey}
-              onChange={e =>
-                setEdit({ ...edit, eventKey: e.target.value.trim() })
-              }
-              helperText={t("f.eventHint")}
-              fullWidth
-              margin="dense"
-              variant="outlined"
-              inputProps={{ maxLength: 60, "data-testid": "form-event" }}
-            />
-            <TextField
-              label={t("f.origins")}
-              value={edit.allowedOrigins}
-              onChange={e =>
-                setEdit({ ...edit, allowedOrigins: e.target.value })
-              }
-              helperText={t("f.originsHint")}
-              fullWidth
-              multiline
-              minRows={2}
-              margin="dense"
-              variant="outlined"
-              inputProps={{ "data-testid": "form-origins" }}
-            />
-            <TextField
-              label={t("f.redirect")}
-              value={edit.redirectUrl}
-              onChange={e => setEdit({ ...edit, redirectUrl: e.target.value })}
-              helperText={t("f.redirectHint")}
-              fullWidth
-              margin="dense"
-              variant="outlined"
-              inputProps={{ "data-testid": "form-redirect" }}
-            />
-            <Typography variant="subtitle2" style={{ marginTop: 12 }}>
-              {t("f.fields")}
-            </Typography>
-            <Typography variant="caption" color="textSecondary">
-              {t("f.fieldsHint")}
-            </Typography>
-            <div className={classes.fieldRow}>
-              {["telefone", "nome", "email"].map(k => (
-                <TextField
-                  key={k}
-                  label={t(`f.${k}`)}
-                  value={edit[k]}
-                  onChange={e => setEdit({ ...edit, [k]: e.target.value })}
-                  placeholder={t("f.default")}
-                  margin="dense"
-                  variant="outlined"
-                  multiline
-                  InputLabelProps={{ shrink: true }}
-                />
-              ))}
-            </div>
-            <div
-              style={{ display: "flex", alignItems: "center", marginTop: 8 }}
-            >
-              <Switch
-                color="primary"
-                checked={edit.isActive}
-                onChange={e => setEdit({ ...edit, isActive: e.target.checked })}
-              />
-              <Typography variant="body2">{t("f.active")}</Typography>
-            </div>
-          </DialogContent>
-        )}
-        <DialogActions>
-          <Button onClick={() => setEdit(null)}>
-            {i18n.t("integrationsHub.cancel")}
-          </Button>
-          <Button
-            color="primary"
-            variant="contained"
-            onClick={save}
-            disabled={saving || !edit?.name?.trim()}
-            data-testid="form-save"
-          >
-            {i18n.t("integrationsHub.save")}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Como instalar */}
+      {/* Como instalar: script de 1 linha */}
       <Dialog
         open={!!install}
         onClose={() => setInstall(null)}
@@ -585,53 +388,66 @@ const LeadForms = () => {
         </DialogTitle>
         {install && (
           <DialogContent>
-            <Typography variant="caption" color="textSecondary">
-              {t("url")}
+            <Typography variant="body2" style={{ marginBottom: 8 }}>
+              {t("installStep1")}
             </Typography>
-            <div className={classes.urlBox} data-testid="form-url">
-              {formUrl(install)}
-            </div>
-            <Tabs
-              value={installTab}
-              onChange={(e, v) => setInstallTab(v)}
-              indicatorColor="primary"
-              textColor="primary"
-            >
-              <Tab value="html" label={t("tabHtml")} />
-              <Tab value="js" label={t("tabJs")} />
-              <Tab
-                value="server"
-                label={t("tabServer")}
-                data-testid="form-tab-server"
-              />
-            </Tabs>
-            <div style={{ marginTop: 12 }}>
-              <CopyBlock
-                text={sn[installTab]}
-                classes={classes}
-                testid="form-snippet"
-              />
-            </div>
-            <Typography
-              variant="body2"
-              color="textSecondary"
-              style={{ marginTop: 12 }}
-            >
-              {t("installNote", { event: install.eventKey })}
-            </Typography>
+            <CopyBlock
+              text={scriptTag(install)}
+              classes={classes}
+              testid="form-snippet"
+            />
+            <ol className={classes.steps}>
+              <li>{t("installStep2")}</li>
+              <li>
+                {install.allowedOrigins?.length
+                  ? t("installSites", {
+                      sites: install.allowedOrigins.join(", ")
+                    })
+                  : t("installAnySite")}
+              </li>
+              <li>
+                {install.flows?.length
+                  ? t("installFlowOk", { flow: install.flows[0].name })
+                  : t("installFlowMissing")}
+              </li>
+            </ol>
+            <Accordion variant="outlined" style={{ marginTop: 12 }}>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                <Typography variant="body2" style={{ fontWeight: 600 }}>
+                  {t("advanced")}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails style={{ display: "block" }}>
+                <Typography variant="body2" color="textSecondary">
+                  {t("serverHint")}
+                </Typography>
+                <div className={classes.urlBox} data-testid="form-url">
+                  {formUrl(install)}
+                </div>
+                <Typography variant="body2" color="textSecondary">
+                  {t("eventInfo", { event: install.eventKey })}
+                </Typography>
+                <Button
+                  size="small"
+                  style={{ marginTop: 8 }}
+                  onClick={() => {
+                    const f = install;
+                    setInstall(null);
+                    setConfirm({ type: "key", form: f });
+                  }}
+                >
+                  {t("newKey")}
+                </Button>
+              </AccordionDetails>
+            </Accordion>
           </DialogContent>
         )}
         <DialogActions>
           <Button
-            onClick={() => {
-              const f = install;
-              setInstall(null);
-              setConfirm({ type: "key", form: f });
-            }}
+            color="primary"
+            variant="contained"
+            onClick={() => setInstall(null)}
           >
-            {t("newKey")}
-          </Button>
-          <Button color="primary" onClick={() => setInstall(null)}>
             {i18n.t("integrationsHub.close")}
           </Button>
         </DialogActions>

@@ -11,9 +11,15 @@ import * as Hub from "../controllers/IntegrationHubController";
  */
 const publicFormRoutes = Router();
 
-publicFormRoutes.use(cors({ origin: true, methods: ["POST", "OPTIONS"] }));
+publicFormRoutes.use(
+  cors({ origin: true, methods: ["GET", "POST", "OPTIONS"] })
+);
 publicFormRoutes.use(express.json({ limit: "100kb" }));
 publicFormRoutes.use(express.urlencoded({ extended: true, limit: "100kb" }));
+
+// script do formulário (colado no site) e desenho usado na prévia
+publicFormRoutes.get("/renderer.js", Hub.rendererJs);
+publicFormRoutes.get("/:publicKey/embed.js", Hub.embedJs);
 
 publicFormRoutes.post(
   "/:publicKey",
