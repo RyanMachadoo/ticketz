@@ -19,6 +19,7 @@ import { Edit, DeleteOutline, PlayArrow } from "@material-ui/icons";
 
 import MainContainer from "../../components/MainContainer";
 import MainHeader from "../../components/MainHeader";
+import IntegrationsNav from "../../components/IntegrationsNav";
 import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
 import Title from "../../components/Title";
 import TableRowSkeleton from "../../components/TableRowSkeleton";
@@ -149,6 +150,7 @@ const Integrations = () => {
           </Button>
         </MainHeaderButtonsWrapper>
       </MainHeader>
+      <IntegrationsNav />
 
       <Typography
         className={classes.hint}

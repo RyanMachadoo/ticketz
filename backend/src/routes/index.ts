@@ -48,6 +48,7 @@ import contentRoutes from "./contentRoutes";
 import deliveryReportRoutes from "./deliveryReportRoutes";
 import storeRoutes from "./storeRoutes";
 import ticketFolderRoutes from "./ticketFolderRoutes";
+import integrationHubRoutes from "./integrationHubRoutes";
 import crmRoutes from "./crmRoutes";
 import flowRoutes from "./flowRoutes";
 
@@ -71,6 +72,7 @@ routes.use(contentRoutes);
 routes.use(deliveryReportRoutes);
 routes.use(storeRoutes);
 routes.use(ticketFolderRoutes);
+routes.use(integrationHubRoutes);
 routes.use(crmRoutes);
 routes.use(flowRoutes);
 routes.use(contactRoutes);

@@ -1385,6 +1385,7 @@ const messages = {
           unit: "Unidad",
           eventKey: "Código del evento",
           eventKeyHint: "Minúsculas, números, _ . - (ej.: os_encerrada). Su sistema envía este código en \"evento\".",
+          formEvents: "Formularios (un clic completa el evento):",
           pipeline: "Embudo",
           dealOn: "Cuándo",
           stageOptional: "Etapa (opcional)",
@@ -2051,6 +2052,202 @@ const messages = {
         buttons: {
           add: "Añadir",
           save: "Guardar"
+        }
+      },
+      integrationsHub: {
+        title: "Integraciones",
+        adminOnly: "Solo los administradores acceden a las integraciones.",
+        intro: "Todo lo que entra y sale del sistema en un solo lugar: para qué sirve cada integración, quién suele usarla, sus direcciones (endpoints) y cómo se autentica.",
+        inbound: "Reciben datos (entrada)",
+        outbound: "Envían datos (salida)",
+        who: "Quién la usa",
+        endpoints: "Direcciones",
+        auth: "Autenticación",
+        legacy: "heredado",
+        showExample: "Ver ejemplo",
+        hideExample: "Ocultar ejemplo",
+        copy: "Copiar",
+        copied: "Copiado",
+        cancel: "Cancelar",
+        save: "Guardar",
+        close: "Cerrar",
+        messagesNote: "También puede usar un token de API (pestaña Tokens de API, finalidad Envío de mensajes) en lugar del token de la conexión, indicando la conexión en ?whatsappId=<id> en la URL.",
+        tabs: {
+          overview: "Resumen",
+          forms: "Formularios",
+          sources: "Fuentes de datos",
+          webhooks: "Webhooks de salida",
+          messages: "API de mensajes",
+          tokens: "Tokens de API"
+        },
+        cards: {
+          forms: {
+            title: "Formularios de sitios y landing pages",
+            purpose: "Recibe leads de formularios. Crea (o encuentra) el contacto por teléfono e inicia el flujo del formulario.",
+            who: "Landing pages, sitio de la tienda, RD Station, Elementor, WordPress, Webflow",
+            auth: "Clave pública del formulario (puede quedar en el sitio) + lista de sitios permitidos",
+            action: "Formularios"
+          },
+          sources: {
+            title: "Fuentes de datos (Bravos y sistemas internos)",
+            purpose: "Recibe ventas, órdenes de servicio, vehículos, cuotas y alquileres. Alimenta la vista 360 del cliente e inicia flujos cuando el registro trae \"evento\".",
+            who: "Bravos, Newcon, Alquiler, sistemas internos",
+            auth: "Token de la fuente (uno por sistema)",
+            action: "Fuentes de datos"
+          },
+          flows: {
+            title: "Eventos de flujo",
+            purpose: "Inicia los flujos con disparador \"Evento de la API\" para un número.",
+            who: "n8n, API interna, cualquier sistema que quiera iniciar un flujo",
+            auth: "Token de API (Eventos de flujo). El token antiguo del servidor sigue funcionando.",
+            action: "Tokens de API"
+          },
+          messages: {
+            title: "Envío de mensajes",
+            purpose: "Envía texto o archivo a un número por una conexión.",
+            who: "Sistemas que avisan al cliente (boletos, citas)",
+            auth: "Token de la conexión, o token de API (Envío de mensajes) + ?whatsappId=",
+            action: "Documentación"
+          },
+          contacts: {
+            title: "Contactos",
+            purpose: "Lista, crea y actualiza contactos.",
+            who: "CRMs, planillas y sistemas externos",
+            auth: "Token de API (Contactos). El token antiguo de la configuración sigue funcionando.",
+            action: "Tokens de API"
+          },
+          whatsapp: {
+            title: "WhatsApp oficial (Meta vía EvoHub)",
+            purpose: "Recibe los mensajes y los estados de entrega/lectura del número oficial.",
+            who: "EvoHub (configurado al registrar la conexión oficial)",
+            auth: "Dirección por conexión, registrada en EvoHub",
+            action: "Conexiones"
+          },
+          legacy: {
+            title: "Jornadas antiguas",
+            purpose: "Disparador de las jornadas anteriores a los Flujos. Para lo nuevo, use Eventos de flujo.",
+            who: "Integraciones antiguas de la API interna",
+            auth: "Mismo token de Eventos de flujo"
+          },
+          webhooks: {
+            title: "Webhooks de salida",
+            purpose: "Avisa a otros sistemas cuando llega o sale un mensaje, o cuando cambia la atención.",
+            who: "n8n, Make, sistemas internos",
+            auth: "Llamamos a la URL registrada (con secreto opcional)",
+            action: "Webhooks",
+            endpoint: "URL que usted registra"
+          },
+          flowHttp: {
+            title: "Bloques \"Solicitud HTTP\" y \"Webhook\" de los flujos",
+            purpose: "El flujo consulta o avisa a un sistema durante la ejecución.",
+            who: "APIs de terceros y sistemas internos",
+            auth: "Configurada en cada bloque del flujo",
+            action: "Flujos",
+            endpoint: "URL configurada en el bloque"
+          }
+        },
+        forms: {
+          title: "Formularios",
+          new: "Nuevo formulario",
+          newTitle: "Nuevo formulario",
+          editTitle: "Editar formulario",
+          hint: "Cada formulario tiene su propia dirección. El envío crea (o encuentra) el contacto por teléfono y dispara el evento del formulario en los flujos con disparador \"Evento de la API\". El flujo decide el resto. Todos los campos y UTM llegan al flujo como {evento.campo}.",
+          empty: "Aún no hay formularios. Cree uno para recibir los leads del sitio.",
+          col: {
+            name: "Nombre",
+            event: "Evento del flujo",
+            flows: "Flujos activos",
+            count: "Envíos",
+            last: "Último envío",
+            active: "Activo",
+            actions: "Acciones"
+          },
+          noFlow: "Ningún flujo activo",
+          noFlowHint: "Los envíos crean el contacto, pero nada ocurre hasta que publique y active un flujo con \"Evento de la API\" = {{event}}.",
+          install: "Cómo instalar",
+          submissions: "Últimos envíos",
+          edit: "Editar",
+          delete: "Eliminar",
+          saved: "Formulario guardado",
+          deleted: "Formulario eliminado",
+          keyChanged: "Nueva clave generada. Actualice la dirección en el sitio.",
+          confirmDelete: "¿Eliminar el formulario? La dirección deja de funcionar y se borra el historial de envíos. Los contactos se mantienen.",
+          confirmKey: "¿Generar una nueva clave? La dirección antigua deja de funcionar de inmediato; actualice el sitio.",
+          f: {
+            name: "Nombre del formulario",
+            event: "Evento del flujo",
+            eventHint: "Vacío = generado por el nombre. Use el mismo código en el disparador \"Evento de la API\" del flujo.",
+            origins: "Sitios permitidos",
+            originsHint: "Uno por línea. Vacío = cualquier sitio. Los envíos de servidor (sin navegador) no pasan por esta lista.",
+            redirect: "Página de agradecimiento",
+            redirectHint: "Para <form> HTML común: después del envío el visitante va a esta página (con ?erro= si falla).",
+            fields: "Nombres de los campos",
+            fieldsHint: "Nombres aceptados, separados por coma. Vacío = nombres estándar. El teléfono es obligatorio.",
+            telefone: "Teléfono",
+            nome: "Nombre",
+            email: "E-mail",
+            default: "estándar",
+            active: "Recibiendo envíos"
+          },
+          installTitle: "Cómo instalar",
+          url: "Dirección del formulario",
+          tabHtml: "HTML (formulario listo)",
+          tabJs: "JavaScript (fetch)",
+          tabServer: "Servidor / RD Station / Elementor",
+          installNote: "Cada envío dispara el evento \"{{event}}\". El campo oculto _hp bloquea robots: déjelo vacío e invisible.",
+          newKey: "Generar nueva clave",
+          noSubmissions: "Aún no hay envíos.",
+          s: {
+            date: "Fecha",
+            status: "Estado",
+            contact: "Contacto",
+            site: "Sitio",
+            flows: "Flujos",
+            details: "Detalles",
+            server: "servidor"
+          },
+          status: {
+            ok: "Recibido",
+            invalid: "Rechazado",
+            spam: "Robot",
+            error: "Error"
+          }
+        },
+        tokens: {
+          title: "Tokens de API",
+          new: "Nuevo token",
+          newTitle: "Nuevo token de API",
+          create: "Crear token",
+          hint: "Tokens para sistemas externos, separados por finalidad y por empresa. El token se muestra una sola vez, al crearlo. Los tokens antiguos (del servidor, de la configuración y de las conexiones) siguen funcionando.",
+          empty: "Ningún token creado.",
+          col: {
+            name: "Nombre",
+            scopes: "Finalidades",
+            hint: "Termina en",
+            created: "Creado",
+            lastUsed: "Último uso",
+            active: "Activo"
+          },
+          name: "Nombre",
+          namePlaceholder: "Ej.: n8n, API interna, sitio",
+          scopesTitle: "Para qué sirve este token",
+          scope: {
+            flows: "Eventos de flujo",
+            contacts: "Contactos",
+            messages: "Envío de mensajes"
+          },
+          scopeHint: {
+            flows: "POST /flows/events — inicia flujos con disparador \"Evento de la API\".",
+            contacts: "/contacts — listar, crear y actualizar contactos.",
+            messages: "POST /api/messages/send — indique la conexión en ?whatsappId=<id>."
+          },
+          createdTitle: "Token creado",
+          createdWarning: "Cópielo y guárdelo ahora: por seguridad, este token no se mostrará de nuevo.",
+          usage: "Envíelo en el encabezado: Authorization: Bearer <token>",
+          done: "Ya lo copié",
+          delete: "Eliminar",
+          deleted: "Token eliminado",
+          confirmDelete: "¿Eliminar el token? Los sistemas que lo usan dejan de funcionar de inmediato."
         }
       },
       inbox: {
@@ -3131,7 +3328,16 @@ const messages = {
         ERR_WALLET_USER_NOT_FOUND: "Usuario de destino no encontrado.",
         ERR_WALLET_NOTHING_TO_TRANSFER: "Seleccione los clientes a transferir.",
         ERR_TICKET_VIEWS_LIMIT: "Límite de 20 vistas guardadas. Elimine una para guardar otra.",
-        ERR_TICKET_VIEWS_INVALID: "Vistas guardadas inválidas."
+        ERR_TICKET_VIEWS_INVALID: "Vistas guardadas inválidas.",
+        ERR_LEAD_FORM_NAME_REQUIRED: "Indique el nombre del formulario.",
+        ERR_LEAD_FORM_EVENT_INVALID: "Evento inválido: use minúsculas, números, _ . -.",
+        ERR_LEAD_FORM_ORIGIN_INVALID: "Sitio inválido en la lista de sitios permitidos.",
+        ERR_LEAD_FORM_REDIRECT_INVALID: "Página de agradecimiento inválida: use una dirección que empiece con https://.",
+        ERR_LEAD_FORM_NOT_FOUND: "Formulario no encontrado.",
+        ERR_API_TOKEN_NAME_REQUIRED: "Indique el nombre del token.",
+        ERR_API_TOKEN_SCOPE_REQUIRED: "Elija al menos una finalidad.",
+        ERR_API_TOKEN_NOT_FOUND: "Token no encontrado.",
+        ERR_API_TOKEN_WHATSAPP_REQUIRED: "Indique una conexión (whatsappId) de esta empresa."
       },
       phoneCall: {
         hangup: "Cortar"

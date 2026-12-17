@@ -22,6 +22,9 @@ import Flows from "../pages/Flows/";
 import FlowEditor from "../pages/FlowEditor/";
 import CrmMetrics from "../pages/CrmMetrics/";
 import CrmSources from "../pages/CrmSources/";
+import IntegrationsHub from "../pages/IntegrationsHub/";
+import LeadForms from "../pages/LeadForms/";
+import ApiTokens from "../pages/ApiTokens/";
 import Contents from "../pages/Contents/";
 import DeliveryReports from "../pages/DeliveryReports/";
 import Wallet from "../pages/Wallet/";
@@ -113,7 +116,25 @@ const Routes = () => {
                 <Route
                   exact
                   path="/integrations"
+                  component={IntegrationsHub}
+                  isPrivate
+                />
+                <Route
+                  exact
+                  path="/integrations/forms"
+                  component={LeadForms}
+                  isPrivate
+                />
+                <Route
+                  exact
+                  path="/integrations/webhooks"
                   component={Integrations}
+                  isPrivate
+                />
+                <Route
+                  exact
+                  path="/integrations/tokens"
+                  component={ApiTokens}
                   isPrivate
                 />
                 <Route exact path="/crm" component={Crm} isPrivate />

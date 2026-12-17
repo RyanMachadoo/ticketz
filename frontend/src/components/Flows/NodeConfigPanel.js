@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import api from "../../services/api";
 import {
   Box,
   Button,
+  Chip,
   Divider,
   FormControl,
   IconButton,
@@ -39,6 +41,42 @@ export const templateButtons = tpl => {
   return (Array.isArray(block?.buttons) ? block.buttons : [])
     .filter(b => String(b?.type).toUpperCase() === "QUICK_REPLY" && b?.text)
     .map(b => String(b.text));
+};
+
+// Eventos dos formulários de sites (área Integrações): um clique preenche o
+// gatilho "Evento da API". (17/12/2026)
+const FormEventChips = ({ onPick, readOnly, current }) => {
+  const [events, setEvents] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/lead-forms/events")
+      .then(({ data }) => alive && setEvents(Array.isArray(data) ? data : []))
+      .catch(() => null);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!events.length) return null;
+  return (
+    <Box style={{ margin: "4px 0 8px" }} data-testid="flow-form-events">
+      <Box style={{ fontSize: 12, color: "#666", marginBottom: 4 }}>
+        {i18n.t("flows.config.formEvents")}
+      </Box>
+      {events.map(ev => (
+        <Chip
+          key={`${ev.eventKey}-${ev.form}`}
+          size="small"
+          label={ev.form}
+          title={ev.eventKey}
+          color={current === ev.eventKey ? "primary" : "default"}
+          clickable={!readOnly}
+          onClick={readOnly ? undefined : () => onPick(ev.eventKey)}
+          style={{ margin: 2 }}
+        />
+      ))}
+    </Box>
+  );
 };
 
 const Field = ({ label, value, onChange, readOnly, ...rest }) => (
@@ -231,6 +269,11 @@ const NodeConfigPanel = ({ node, onChange, onDelete, lists, readOnly }) => {
               onChange={v => set({ eventKey: v.trim() })}
               helperText={t("eventKeyHint")}
             />
+            <FormEventChips
+              readOnly={readOnly}
+              current={d.eventKey}
+              onPick={v => set({ eventKey: v })}
+            />
             <Box
               style={{
                 background: "#F5F5F5",
@@ -241,7 +284,7 @@ const NodeConfigPanel = ({ node, onChange, onDelete, lists, readOnly }) => {
                 whiteSpace: "pre-wrap"
               }}
             >
-              {`POST /flows/events\nAuthorization: Bearer <AUTOMATION_API_TOKEN>\n{\n  "evento": "${d.eventKey || "os_encerrada"}",\n  "numero": "5516999999999",\n  "nome": "Maria",\n  "dataEvento": "2026-11-27T10:00:00-03:00",\n  "externalRef": "OS-12345",\n  "loja": "Franca"\n}`}
+              {`POST /flows/events\nAuthorization: Bearer <token de API: Eventos de fluxo>\n{\n  "evento": "${d.eventKey || "os_encerrada"}",\n  "numero": "5516999999999",\n  "nome": "Maria",\n  "dataEvento": "2026-11-27T10:00:00-03:00",\n  "externalRef": "OS-12345",\n  "loja": "Franca"\n}`}
             </Box>
           </>
         );

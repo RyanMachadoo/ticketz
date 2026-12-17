@@ -1384,6 +1384,7 @@ const messages = {
           unit: "Unit",
           eventKey: "Event code",
           eventKeyHint: "Lowercase letters, numbers, _ . - (e.g. os_encerrada). Your system sends this code in \"evento\".",
+          formEvents: "Forms (one click fills the event):",
           pipeline: "Pipeline",
           dealOn: "When",
           stageOptional: "Stage (optional)",
@@ -2046,6 +2047,202 @@ const messages = {
         buttons: {
           add: "Add",
           save: "Save"
+        }
+      },
+      integrationsHub: {
+        title: "Integrations",
+        adminOnly: "Only administrators can access integrations.",
+        intro: "Everything that comes in and goes out of the system in one place: what each integration is for, who usually uses it, its endpoints and how it authenticates.",
+        inbound: "Receive data (inbound)",
+        outbound: "Send data (outbound)",
+        who: "Used by",
+        endpoints: "Endpoints",
+        auth: "Authentication",
+        legacy: "legacy",
+        showExample: "Show example",
+        hideExample: "Hide example",
+        copy: "Copy",
+        copied: "Copied",
+        cancel: "Cancel",
+        save: "Save",
+        close: "Close",
+        messagesNote: "You can also use an API token (API tokens tab, purpose Send messages) instead of the connection token, passing the connection as ?whatsappId=<id> in the URL.",
+        tabs: {
+          overview: "Overview",
+          forms: "Forms",
+          sources: "Data sources",
+          webhooks: "Outgoing webhooks",
+          messages: "Messages API",
+          tokens: "API tokens"
+        },
+        cards: {
+          forms: {
+            title: "Website and landing page forms",
+            purpose: "Receives leads from forms. Creates (or finds) the contact by phone and starts the form's flow.",
+            who: "Landing pages, store website, RD Station, Elementor, WordPress, Webflow",
+            auth: "Form public key (safe on the website) + allowed sites list",
+            action: "Forms"
+          },
+          sources: {
+            title: "Data sources (Bravos and internal systems)",
+            purpose: "Receives sales, service orders, vehicles, quotas and rentals. Feeds the customer 360 view and starts flows when the record has \"evento\".",
+            who: "Bravos, Newcon, Rental, internal systems",
+            auth: "Source token (one per system)",
+            action: "Data sources"
+          },
+          flows: {
+            title: "Flow events",
+            purpose: "Starts flows with the \"API event\" trigger for a number.",
+            who: "n8n, internal API, any system that wants to start a flow",
+            auth: "API token (Flow events). The old server token still works.",
+            action: "API tokens"
+          },
+          messages: {
+            title: "Send messages",
+            purpose: "Sends text or a file to a number through a connection.",
+            who: "Systems that notify customers (invoices, appointments)",
+            auth: "Connection token, or API token (Send messages) + ?whatsappId=",
+            action: "Documentation"
+          },
+          contacts: {
+            title: "Contacts",
+            purpose: "Lists, creates and updates contacts.",
+            who: "CRMs, spreadsheets and external systems",
+            auth: "API token (Contacts). The old settings token still works.",
+            action: "API tokens"
+          },
+          whatsapp: {
+            title: "Official WhatsApp (Meta via EvoHub)",
+            purpose: "Receives messages and delivery/read statuses of the official number.",
+            who: "EvoHub (set up when registering the official connection)",
+            auth: "Per-connection URL registered in EvoHub",
+            action: "Connections"
+          },
+          legacy: {
+            title: "Old journeys",
+            purpose: "Trigger for the journeys that came before Flows. For anything new, use Flow events.",
+            who: "Old internal API integrations",
+            auth: "Same token as Flow events"
+          },
+          webhooks: {
+            title: "Outgoing webhooks",
+            purpose: "Notifies other systems when a message arrives or is sent, or when a ticket changes.",
+            who: "n8n, Make, internal systems",
+            auth: "We call the registered URL (optional secret)",
+            action: "Webhooks",
+            endpoint: "URL you register"
+          },
+          flowHttp: {
+            title: "Flow \"HTTP request\" and \"Webhook\" blocks",
+            purpose: "The flow queries or notifies a system during execution.",
+            who: "Third-party APIs and internal systems",
+            auth: "Configured in each flow block",
+            action: "Flows",
+            endpoint: "URL set in the block"
+          }
+        },
+        forms: {
+          title: "Forms",
+          new: "New form",
+          newTitle: "New form",
+          editTitle: "Edit form",
+          hint: "Each form has its own URL. A submission creates (or finds) the contact by phone and fires the form's event on flows with the \"API event\" trigger. The flow decides the rest. All fields and UTMs reach the flow as {evento.field}.",
+          empty: "No forms yet. Create one to receive website leads.",
+          col: {
+            name: "Name",
+            event: "Flow event",
+            flows: "Active flows",
+            count: "Submissions",
+            last: "Last submission",
+            active: "Active",
+            actions: "Actions"
+          },
+          noFlow: "No active flow",
+          noFlowHint: "Submissions create the contact, but nothing happens until you publish and activate a flow with \"API event\" = {{event}}.",
+          install: "How to install",
+          submissions: "Latest submissions",
+          edit: "Edit",
+          delete: "Delete",
+          saved: "Form saved",
+          deleted: "Form deleted",
+          keyChanged: "New key generated. Update the URL on the website.",
+          confirmDelete: "Delete this form? The URL stops working and the submission history is erased. Contacts are kept.",
+          confirmKey: "Generate a new key? The old URL stops working immediately; update the website.",
+          f: {
+            name: "Form name",
+            event: "Flow event",
+            eventHint: "Empty = generated from the name. Use the same code in the flow's \"API event\" trigger.",
+            origins: "Allowed sites",
+            originsHint: "One per line. Empty = any site. Server submissions (no browser) are not checked against this list.",
+            redirect: "Thank-you page",
+            redirectHint: "For plain HTML <form>: after submitting, the visitor goes to this page (with ?erro= on failure).",
+            fields: "Field names",
+            fieldsHint: "Accepted field names, comma separated. Empty = default names. Phone is required.",
+            telefone: "Phone",
+            nome: "Name",
+            email: "E-mail",
+            default: "default",
+            active: "Receiving submissions"
+          },
+          installTitle: "How to install",
+          url: "Form URL",
+          tabHtml: "HTML (ready form)",
+          tabJs: "JavaScript (fetch)",
+          tabServer: "Server / RD Station / Elementor",
+          installNote: "Each submission fires the event \"{{event}}\". The hidden _hp field blocks bots: keep it empty and invisible.",
+          newKey: "Generate new key",
+          noSubmissions: "No submissions yet.",
+          s: {
+            date: "Date",
+            status: "Status",
+            contact: "Contact",
+            site: "Site",
+            flows: "Flows",
+            details: "Details",
+            server: "server"
+          },
+          status: {
+            ok: "Received",
+            invalid: "Rejected",
+            spam: "Bot",
+            error: "Error"
+          }
+        },
+        tokens: {
+          title: "API tokens",
+          new: "New token",
+          newTitle: "New API token",
+          create: "Create token",
+          hint: "Tokens for external systems, by purpose and by company. The token is shown only once, when created. Old tokens (server, settings and connections) keep working.",
+          empty: "No tokens yet.",
+          col: {
+            name: "Name",
+            scopes: "Purposes",
+            hint: "Ends with",
+            created: "Created",
+            lastUsed: "Last used",
+            active: "Active"
+          },
+          name: "Name",
+          namePlaceholder: "E.g. n8n, internal API, website",
+          scopesTitle: "What this token is for",
+          scope: {
+            flows: "Flow events",
+            contacts: "Contacts",
+            messages: "Send messages"
+          },
+          scopeHint: {
+            flows: "POST /flows/events — starts flows with the \"API event\" trigger.",
+            contacts: "/contacts — list, create and update contacts.",
+            messages: "POST /api/messages/send — pass the connection as ?whatsappId=<id>."
+          },
+          createdTitle: "Token created",
+          createdWarning: "Copy and store it now: for security, this token will not be shown again.",
+          usage: "Send it in the header: Authorization: Bearer <token>",
+          done: "I copied it",
+          delete: "Delete",
+          deleted: "Token deleted",
+          confirmDelete: "Delete this token? Systems using it stop working immediately."
         }
       },
       inbox: {
@@ -3121,7 +3318,16 @@ const messages = {
         ERR_WALLET_USER_NOT_FOUND: "Target user not found.",
         ERR_WALLET_NOTHING_TO_TRANSFER: "Select the clients to transfer.",
         ERR_TICKET_VIEWS_LIMIT: "Limit of 20 saved views. Delete one to save another.",
-        ERR_TICKET_VIEWS_INVALID: "Invalid saved views."
+        ERR_TICKET_VIEWS_INVALID: "Invalid saved views.",
+        ERR_LEAD_FORM_NAME_REQUIRED: "Enter the form name.",
+        ERR_LEAD_FORM_EVENT_INVALID: "Invalid event: use lowercase letters, numbers, _ . -.",
+        ERR_LEAD_FORM_ORIGIN_INVALID: "Invalid site in the allowed sites list.",
+        ERR_LEAD_FORM_REDIRECT_INVALID: "Invalid thank-you page: use an address starting with https://.",
+        ERR_LEAD_FORM_NOT_FOUND: "Form not found.",
+        ERR_API_TOKEN_NAME_REQUIRED: "Enter the token name.",
+        ERR_API_TOKEN_SCOPE_REQUIRED: "Choose at least one purpose.",
+        ERR_API_TOKEN_NOT_FOUND: "Token not found.",
+        ERR_API_TOKEN_WHATSAPP_REQUIRED: "Pass a connection (whatsappId) of this company."
       },
       phoneCall: {
         hangup: "Hang up"

@@ -15,6 +15,7 @@ import { Field, Form, Formik } from "formik";
 import toastError from "../../errors/toastError";
 import { toast } from "react-toastify";
 import { getBackendURL } from "../../services/config";
+import IntegrationsNav from "../../components/IntegrationsNav";
 
 const useStyles = makeStyles(theme => ({
   mainPaper: {
@@ -264,7 +265,16 @@ const MessagesAPI = () => {
 
   return (
     <Paper className={classes.mainPaper} variant="outlined">
+      <IntegrationsNav />
       <Typography variant="h5">Documentação para envio de mensagens</Typography>
+      <Typography
+        variant="body2"
+        color="textSecondary"
+        className={classes.elementMargin}
+        data-testid="messages-api-token-note"
+      >
+        {i18n.t("integrationsHub.messagesNote")}
+      </Typography>
       <Typography
         variant="h6"
         color="primary"

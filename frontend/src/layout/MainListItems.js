@@ -16,7 +16,6 @@ import AccountTreeOutlinedIcon from "@material-ui/icons/AccountTreeOutlined";
 import FlashOnIcon from "@material-ui/icons/FlashOn";
 import CalendarToday from "@material-ui/icons/CalendarToday";
 import HelpOutlineIcon from "@material-ui/icons/HelpOutline";
-import CodeRoundedIcon from "@material-ui/icons/CodeRounded";
 import SettingsInputComponentIcon from "@material-ui/icons/SettingsInputComponent";
 import EventIcon from "@material-ui/icons/Event";
 import InfoIcon from "@material-ui/icons/Info";
@@ -42,7 +41,6 @@ import BorderColorIcon from "@material-ui/icons/BorderColor";
 import ViewColumnIcon from "@material-ui/icons/ViewColumn";
 import DeviceHubIcon from "@material-ui/icons/DeviceHub";
 import AssessmentIcon from "@material-ui/icons/Assessment";
-import StorageIcon from "@material-ui/icons/Storage";
 import DateRangeIcon from "@material-ui/icons/DateRange";
 import DoneAllIcon from "@material-ui/icons/DoneAll";
 import AccountBalanceWalletOutlinedIcon from "@material-ui/icons/AccountBalanceWalletOutlined";
@@ -83,13 +81,15 @@ const useStyles = makeStyles(theme => ({
 const DrawerCollapsedContext = React.createContext(false);
 
 function ListItemLink(props) {
-  const { icon, primary, to, className } = props;
+  const { icon, primary, to, className, also } = props;
   const location = useLocation();
   const collapsed = useContext(DrawerCollapsedContext);
   const selected =
     to === "/"
       ? location.pathname === "/"
-      : location.pathname === to || location.pathname.startsWith(`${to}/`);
+      : location.pathname === to ||
+        location.pathname.startsWith(`${to}/`) ||
+        (also || []).includes(location.pathname);
 
   const renderLink = React.useMemo(
     () =>
@@ -440,23 +440,14 @@ const MainListItems = props => {
           icon: <SmartToyIcon />,
           show: isAdmin
         },
+        // Integrações (17/12/2026): uma entrada só; formulários, fontes de
+        // dados, webhooks, API de mensagens e tokens ficam em abas.
         {
           to: "/integrations",
           label: L("integrations"),
           icon: <SettingsInputComponentIcon />,
-          show: isAdmin
-        },
-        {
-          to: "/crm-sources",
-          label: L("crmSources"),
-          icon: <StorageIcon />,
-          show: isAdmin
-        },
-        {
-          to: "/messages-api",
-          label: L("messagesAPI"),
-          icon: <CodeRoundedIcon />,
-          show: isAdmin
+          show: isAdmin,
+          also: ["/crm-sources", "/messages-api"]
         },
         {
           to: "/wa-api",
@@ -554,6 +545,7 @@ const MainListItems = props => {
                     to={i.to}
                     primary={i.label}
                     icon={i.icon}
+                    also={i.also}
                   />
                 ))}
               </List>

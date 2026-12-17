@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import AppError from "../errors/AppError";
+import { findApiToken } from "../services/IntegrationServices/ApiTokenService";
 
 /**
  * Autenticação do endpoint de gatilho das automações. O API interno do Ryan
@@ -10,14 +11,26 @@ import AppError from "../errors/AppError";
  *   AUTOMATION_API_TOKEN   -> token secreto (obrigatório)
  *   AUTOMATION_COMPANY_ID  -> empresa das automações (padrão 1)
  */
-const automationAuth = (
+const automationAuth = async (
   req: Request,
   _res: Response,
   next: NextFunction
-): void => {
+): Promise<void> => {
+  // Token de API novo (área Integrações, finalidade "Eventos de fluxo"):
+  // a empresa vem do próprio token. (17/12/2026)
+  const [bearer, apiToken] = String(req.headers.authorization || "").split(" ");
+  if (bearer === "Bearer" && apiToken) {
+    const row = await findApiToken(apiToken, "flows");
+    if (row) {
+      (req as any).automationCompanyId = row.companyId;
+      return next();
+    }
+  }
+
   const configured = process.env.AUTOMATION_API_TOKEN;
   if (!configured) {
-    throw new AppError("AUTOMATION_API_TOKEN não configurado no servidor", 500);
+    // Sem token global no servidor: só os tokens de API da área Integrações.
+    throw new AppError("não autorizado", 401);
   }
 
   const header = req.headers.authorization || "";

@@ -69,6 +69,9 @@ import ContentCategory from "../models/ContentCategory";
 import Content from "../models/Content";
 import ContentDelivery from "../models/ContentDelivery";
 import StoreVisit from "../models/StoreVisit";
+import LeadForm from "../models/LeadForm";
+import LeadFormSubmission from "../models/LeadFormSubmission";
+import ApiToken from "../models/ApiToken";
 import ContactOptOut from "../models/ContactOptOut";
 
 const dbConfig = require("../config/database");
@@ -152,7 +155,10 @@ const models = [
   Content,
   ContentDelivery,
   ContactOptOut,
-  StoreVisit
+  StoreVisit,
+  LeadForm,
+  LeadFormSubmission,
+  ApiToken
 ];
 
 sequelize.addModels(models);

@@ -14,6 +14,7 @@ import routes from "./routes";
 import { logger } from "./utils/logger";
 import { messageQueue, sendScheduledMessages } from "./queues";
 import { corsOrigin } from "./helpers/corsOrigin";
+import publicFormRoutes from "./routes/publicFormRoutes";
 
 class SystemError extends Error {
   code?: string;
@@ -27,6 +28,9 @@ app.set("queues", {
   messageQueue,
   sendScheduledMessages
 });
+
+// Formulários de sites/landing pages: CORS próprio (antes do CORS geral).
+app.use("/public/forms", publicFormRoutes);
 
 app.use(
   cors({
