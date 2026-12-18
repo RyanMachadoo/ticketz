@@ -4,6 +4,7 @@ import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import validateOfficialTemplate from "./validateOfficialTemplate";
 import { sanitizeRouting } from "./CampaignReplyRouting";
+import { sanitizeTemplateCards } from "./CampaignCarousel";
 
 interface Data {
   id: number;
@@ -28,6 +29,7 @@ interface Data {
   templateLanguage?: string;
   templateParams?: string[];
   sellerButtons?: string[] | null;
+  templateCards?: any;
   tagId?: number | null;
   queueId?: number | null;
 }
@@ -70,6 +72,14 @@ const UpdateService = async (data: Data): Promise<Campaign> => {
 
   // Etiqueta e fila da resposta (18/12/2026)
   Object.assign(data, await sanitizeRouting(record.companyId, data));
+
+  // Carrossel: mantém a mídia já enviada de cada cartão (18/12/2026).
+  if ("templateCards" in data) {
+    data.templateCards = sanitizeTemplateCards(
+      data.templateCards,
+      record.templateCards
+    );
+  }
 
   await record.update(data);
 

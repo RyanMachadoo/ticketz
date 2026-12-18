@@ -3155,6 +3155,20 @@ const messages = {
           new: "Nueva Campaña",
           update: "Editar Campaña",
           readonly: "Solo Lectura",
+          carousel: {
+            title: "Tarjetas del carrusel ({n})",
+            hint: "Esta plantilla es un carrusel: adjunta el medio de cada tarjeta (todos del mismo tipo, como en la plantilla aprobada) y completa las variables. Las variables aceptan {nome}, {numero}, etc.",
+            card: "Tarjeta {n}",
+            image: "Imagen",
+            video: "Video",
+            attachImage: "Adjuntar imagen",
+            attachVideo: "Adjuntar video",
+            noMedia: "Sin medio",
+            textVar: "Variable del texto",
+            linkVar: "Variable del enlace ({button})",
+            missingMedia: "Adjunta el medio de la tarjeta {n} del carrusel.",
+            missingVar: "Completa las variables de la tarjeta {n} del carrusel."
+          },
           routing: {
             title: "Respuestas de esta campaña",
             hint: "Quien responda en hasta 7 días recibe la etiqueta (en la conversación y en el contacto) y la conversación va a la cola elegida — solo los agentes de esa cola responden. Vale incluso si el cliente tiene dueño en la cartera. Se puede cambiar en cualquier momento.",
@@ -3977,6 +3991,9 @@ const messages = {
         ERR_APPOINTMENT_NOT_ACTIVE: "Esta cita ya fue cerrada o cancelada.",
         ERR_APPOINTMENT_STATUS_INVALID: "Estado inválido.",
         ERR_CAMPAIGN_TAG_NOT_FOUND: "Etiqueta no encontrada.",
+        ERR_CAMPAIGN_CARD_FILE_REQUIRED: "Elige el archivo de la tarjeta.",
+        ERR_CAMPAIGN_CARD_INVALID: "Tarjeta del carrusel inválida.",
+        ERR_CAMPAIGN_CARD_MEDIA_TYPE: "La tarjeta acepta solo imagen o video.",
         ERR_CAMPAIGN_QUEUE_NOT_FOUND: "Cola no encontrada.",
         ERR_MEDIA_NOT_RETRYABLE: "Este medio no se puede descargar de nuevo.",
         ERR_MEDIA_DOWNLOAD_FAILED: "No pude descargar el medio ahora (Meta lo guarda 7 días). Intenta más tarde."

@@ -3152,6 +3152,20 @@ const messages = {
           new: "Nova Campanha",
           update: "Editar Campanha",
           readonly: "Apenas Visualização",
+          carousel: {
+            title: "Cartões do carrossel ({n})",
+            hint: "Este template é um carrossel: anexe a mídia de cada cartão (todos do mesmo tipo, como no template aprovado) e preencha as variáveis. As variáveis aceitam {nome}, {numero} etc.",
+            card: "Cartão {n}",
+            image: "Imagem",
+            video: "Vídeo",
+            attachImage: "Anexar imagem",
+            attachVideo: "Anexar vídeo",
+            noMedia: "Sem mídia",
+            textVar: "Variável do texto",
+            linkVar: "Variável do link ({button})",
+            missingMedia: "Anexe a mídia do cartão {n} do carrossel.",
+            missingVar: "Preencha as variáveis do cartão {n} do carrossel."
+          },
           routing: {
             title: "Respostas desta campanha",
             hint: "Quem responder em até 7 dias recebe a etiqueta (na conversa e no contato) e a conversa vai para a fila escolhida — só os atendentes dessa fila respondem. Vale mesmo se o cliente tiver dono na carteira. Pode mudar a qualquer momento.",
@@ -3973,6 +3987,9 @@ const messages = {
         ERR_APPOINTMENT_NOT_ACTIVE: "Este agendamento já foi encerrado ou cancelado.",
         ERR_APPOINTMENT_STATUS_INVALID: "Situação inválida.",
         ERR_CAMPAIGN_TAG_NOT_FOUND: "Etiqueta não encontrada.",
+        ERR_CAMPAIGN_CARD_FILE_REQUIRED: "Escolha o arquivo do cartão.",
+        ERR_CAMPAIGN_CARD_INVALID: "Cartão do carrossel inválido.",
+        ERR_CAMPAIGN_CARD_MEDIA_TYPE: "O cartão aceita só imagem ou vídeo.",
         ERR_CAMPAIGN_QUEUE_NOT_FOUND: "Fila não encontrada.",
         ERR_MEDIA_NOT_RETRYABLE: "Esta mídia não pode ser baixada de novo.",
         ERR_MEDIA_DOWNLOAD_FAILED: "Não consegui baixar a mídia agora (a Meta guarda por 7 dias). Tente de novo mais tarde."

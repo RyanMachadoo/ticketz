@@ -28,6 +28,11 @@ import * as EvoHubProvider from "../services/EvoHubServices/EvoHubProvider";
 import CreateOrUpdateContactService from "../services/ContactServices/CreateOrUpdateContactService";
 import FindOrCreateTicketService from "../services/TicketServices/FindOrCreateTicketService";
 import CreateMessageService from "../services/MessageServices/CreateMessageService";
+import {
+  buildCarouselComponent,
+  renderCarouselText,
+  templateCarouselCards
+} from "../services/CampaignService/CampaignCarousel";
 
 // Canal oficial (EvoHub / Meta Cloud API) — mesmo valor usado no inbound.
 const EVOHUB_CHANNEL = "whatsapp_oficial";
@@ -503,6 +508,46 @@ async function getOfficialHeaderMediaId(
   return mediaId;
 }
 
+/**
+ * Mídia de um cartão do carrossel: sobe ao EvoHub uma vez por campanha/cartão
+ * (media_id reutilizável); se o upload falhar, usa o link público.
+ */
+async function getOfficialCardMedia(
+  campaign: Campaign,
+  index: number,
+  mediaPath: string
+): Promise<any> {
+  const key = `${campaign.id}:card${index}:${mediaPath}`;
+  const cached = officialHeaderMediaCache.get(key);
+  if (cached) return { id: cached };
+  try {
+    const filePath = path.resolve("public", mediaPath);
+    const mimetype = (mime.lookup(filePath) || "image/jpeg").toString();
+    const mediaId = await EvoHubProvider.uploadMedia(
+      campaign.whatsapp,
+      filePath,
+      mimetype
+    );
+    if (mediaId) {
+      officialHeaderMediaCache.set(key, mediaId);
+      logger.info(
+        `[Campanha oficial] mídia do cartão ${index + 1} enviada ao EvoHub: campanha=${campaign.id} media_id=${mediaId}`
+      );
+      return { id: mediaId };
+    }
+  } catch (err: any) {
+    const detail =
+      err?.response?.data?.error?.message || err?.message || "erro";
+    logger.warn(
+      `[Campanha oficial] upload da mídia do cartão ${index + 1} falhou (${detail}); usando link público.`
+    );
+  }
+  const base = process.env.BACKEND_URL || "";
+  return {
+    link: mediaPath.startsWith("http") ? mediaPath : `${base}/public/${mediaPath}`
+  };
+}
+
 // Cache da DEFINIÇÃO do template (componentes vindos da Meta) por campanha —
 // o template raramente muda; as variáveis é que mudam por contato.
 const officialTemplateCache = new Map<string, any>();
@@ -668,9 +713,16 @@ async function dispatchOfficialCampaign(
 
   const components: any[] = [];
 
+  // Template de carrossel: a mídia vai em cada cartão, não no cabeçalho.
+  const carouselCards = templateCarouselCards(
+    await getCampaignTemplate(campaign)
+  );
+  const processText = (s: string) =>
+    getProcessedMessage(String(s ?? ""), settings.variables, contact);
+
   // Header de imagem (quando o template exige). Sobe a imagem ao EvoHub e usa o
   // media_id; se o upload falhar, cai para link público como fallback.
-  if (campaign.mediaPath) {
+  if (campaign.mediaPath && !carouselCards.length) {
     let headerImage: any = null;
     try {
       const mediaId = await getOfficialHeaderMediaId(campaign);
@@ -706,6 +758,16 @@ async function dispatchOfficialCampaign(
 
   let wamid: string | null = null;
   try {
+    if (carouselCards.length) {
+      components.push(
+        await buildCarouselComponent(
+          carouselCards,
+          campaign.templateCards,
+          processText,
+          (i, card) => getOfficialCardMedia(campaign, i, card.mediaPath)
+        )
+      );
+    }
     const result = await EvoHubProvider.sendTemplate(
       campaign.whatsapp,
       to,
@@ -735,6 +797,13 @@ async function dispatchOfficialCampaign(
   // o preview em campaign.message1 e, por último, para um resumo.
   const tpl = await getCampaignTemplate(campaign);
   let historyBody = renderTemplateText(tpl, params);
+  if (historyBody && carouselCards.length) {
+    historyBody = `${historyBody}\n\n${renderCarouselText(
+      carouselCards,
+      campaign.templateCards,
+      processText
+    )}`;
+  }
   if (!historyBody) {
     const previewBody = getProcessedMessage(
       String(campaign.message1 || ""),

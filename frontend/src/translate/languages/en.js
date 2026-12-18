@@ -3151,6 +3151,20 @@ const messages = {
           new: "New Campaign",
           update: "Edit Campaign",
           readonly: "Read-only",
+          carousel: {
+            title: "Carousel cards ({n})",
+            hint: "This template is a carousel: attach each card's media (all the same type, as in the approved template) and fill in the variables. Variables accept {nome}, {numero}, etc.",
+            card: "Card {n}",
+            image: "Image",
+            video: "Video",
+            attachImage: "Attach image",
+            attachVideo: "Attach video",
+            noMedia: "No media",
+            textVar: "Text variable",
+            linkVar: "Link variable ({button})",
+            missingMedia: "Attach the media for carousel card {n}.",
+            missingVar: "Fill in the variables for carousel card {n}."
+          },
           routing: {
             title: "Replies to this campaign",
             hint: "Whoever replies within 7 days gets the tag (on the conversation and the contact) and the conversation goes to the chosen queue — only that queue's agents reply. Applies even if the customer has a wallet owner. Can be changed at any time.",
@@ -3967,6 +3981,9 @@ const messages = {
         ERR_APPOINTMENT_NOT_ACTIVE: "This appointment is already closed or canceled.",
         ERR_APPOINTMENT_STATUS_INVALID: "Invalid status.",
         ERR_CAMPAIGN_TAG_NOT_FOUND: "Tag not found.",
+        ERR_CAMPAIGN_CARD_FILE_REQUIRED: "Choose the card file.",
+        ERR_CAMPAIGN_CARD_INVALID: "Invalid carousel card.",
+        ERR_CAMPAIGN_CARD_MEDIA_TYPE: "Cards accept only images or videos.",
         ERR_CAMPAIGN_QUEUE_NOT_FOUND: "Queue not found.",
         ERR_MEDIA_NOT_RETRYABLE: "This media cannot be downloaded again.",
         ERR_MEDIA_DOWNLOAD_FAILED: "Could not download the media now (Meta keeps it for 7 days). Try again later."

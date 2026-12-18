@@ -39,6 +39,12 @@ import {
 import { AuthContext } from "../../context/Auth/AuthContext";
 import ConfirmationModal from "../ConfirmationModal";
 import CampaignReplyRouting from "./CampaignReplyRouting";
+import CarouselCards, {
+  carouselCardsOf,
+  cardInfo as carouselCardInfo,
+  cardsSkeleton,
+  carouselProblem
+} from "./CarouselCards";
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -86,9 +92,19 @@ const CampaignSchema = Yup.object().shape({
 const quickReplyButtons = tmpl => {
   const comps = Array.isArray(tmpl?.components) ? tmpl.components : [];
   const block = comps.find(c => String(c?.type).toUpperCase() === "BUTTONS");
-  return (Array.isArray(block?.buttons) ? block.buttons : [])
+  const main = (Array.isArray(block?.buttons) ? block.buttons : [])
     .filter(b => String(b?.type).toUpperCase() === "QUICK_REPLY" && b?.text)
     .map(b => String(b.text));
+  // Carrossel: botões de resposta rápida dos cartões (sem repetir).
+  const fromCards = carouselCardsOf(tmpl).flatMap(
+    c => carouselCardInfo(c).quickReplies
+  );
+  return [...main, ...fromCards].filter(
+    (text, i, all) =>
+      all.findIndex(
+        o => o.trim().toLowerCase() === text.trim().toLowerCase()
+      ) === i
+  );
 };
 
 const sameButton = (a, b) =>
@@ -99,7 +115,15 @@ const sameButton = (a, b) =>
     .trim()
     .toLowerCase();
 
-const TemplateSection = ({ values, setFieldValue, disabled }) => {
+const TemplateSection = ({
+  values,
+  setFieldValue,
+  disabled,
+  campaignId,
+  cardFiles = {},
+  setCardFiles = () => null,
+  onCarouselChange = () => null
+}) => {
   const [templates, setTemplates] = useState([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
 
@@ -140,6 +164,46 @@ const TemplateSection = ({ values, setFieldValue, disabled }) => {
     ) || templates.find(t => t.name === values.templateName);
 
   const templateButtons = quickReplyButtons(selectedTemplate);
+
+  // Carrossel (18/12/2026): um anexo e as variáveis de cada cartão.
+  const tplCards = carouselCardsOf(selectedTemplate);
+  useEffect(() => {
+    onCarouselChange(tplCards);
+    const current = Array.isArray(values.templateCards)
+      ? values.templateCards
+      : [];
+    if (!disabled && tplCards.length && current.length !== tplCards.length) {
+      setFieldValue("templateCards", cardsSkeleton(selectedTemplate, current));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTemplate?.name, selectedTemplate?.language, tplCards.length]);
+
+  const pickCardFile = (i, file) =>
+    setCardFiles(prev => ({ ...prev, [i]: file }));
+
+  const removeCardMedia = async i => {
+    if (cardFiles[i]) {
+      setCardFiles(prev => {
+        const next = { ...prev };
+        delete next[i];
+        return next;
+      });
+      return;
+    }
+    const cards = Array.isArray(values.templateCards)
+      ? values.templateCards
+      : [];
+    if (campaignId && cards[i]?.mediaPath) {
+      try {
+        await api.delete(`/campaigns/${campaignId}/card-media/${i}`);
+        setFieldValue(`templateCards[${i}].mediaPath`, null);
+        setFieldValue(`templateCards[${i}].mediaName`, null);
+        toast.success(i18n.t("campaigns.toasts.deleted"));
+      } catch (err) {
+        toastError(err);
+      }
+    }
+  };
 
   // Campanha sem configuração própria (antiga): ao abrir com o template
   // carregado, assume "todos os botões vão para o rodízio" (o que é exibido).
@@ -185,6 +249,12 @@ const TemplateSection = ({ values, setFieldValue, disabled }) => {
     setFieldValue("templateName", name);
     setFieldValue("templateLanguage", language);
     setFieldValue("templateParams", next);
+    setFieldValue(
+      "templateCards",
+      tmpl && carouselCardsOf(tmpl).length
+        ? cardsSkeleton(tmpl, values.templateCards)
+        : null
+    );
     // Padrão: todos os botões do template vão direto para o rodízio.
     setFieldValue("sellerButtons", quickReplyButtons(tmpl));
   };
@@ -284,6 +354,18 @@ const TemplateSection = ({ values, setFieldValue, disabled }) => {
           </Grid>
         )}
 
+        {tplCards.length > 0 && (
+          <CarouselCards
+            tplCards={tplCards}
+            values={values}
+            setFieldValue={setFieldValue}
+            disabled={disabled}
+            cardFiles={cardFiles}
+            onPickFile={pickCardFile}
+            onRemoveMedia={removeCardMedia}
+          />
+        )}
+
         {templateButtons.length > 0 && (
           <Box style={{ marginTop: 12 }}>
             <Typography variant="subtitle2">
@@ -354,6 +436,7 @@ const CampaignModal = ({
     templateName: "",
     templateLanguage: "",
     templateParams: [],
+    templateCards: [],
     sellerButtons: "",
     tagId: "",
     queueId: "",
@@ -365,6 +448,10 @@ const CampaignModal = ({
   const [contactLists, setContactLists] = useState([]);
   const [messageTab, setMessageTab] = useState(0);
   const [attachment, setAttachment] = useState(null);
+  // Carrossel: arquivos escolhidos por cartão (sobem depois de salvar) e os
+  // cartões do template selecionado.
+  const [cardFiles, setCardFiles] = useState({});
+  const [carouselTpl, setCarouselTpl] = useState([]);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [campaignEditable, setCampaignEditable] = useState(true);
   const attachmentFile = useRef(null);
@@ -426,6 +513,17 @@ const CampaignModal = ({
   const handleClose = () => {
     onClose();
     setCampaign(initialState);
+    setCardFiles({});
+    setCarouselTpl([]);
+  };
+
+  const uploadCardFiles = async id => {
+    for (const [index, file] of Object.entries(cardFiles)) {
+      const formData = new FormData();
+      formData.append("file", file);
+      // eslint-disable-next-line no-await-in-loop
+      await api.post(`/campaigns/${id}/card-media/${index}`, formData);
+    }
   };
 
   const handleAttachmentFile = e => {
@@ -446,6 +544,13 @@ const CampaignModal = ({
       toast.error(i18n.t("campaigns.dialog.form.templateRequired"));
       return;
     }
+    if (isOfficialConnection(values.whatsappId) && carouselTpl.length) {
+      const problem = carouselProblem(carouselTpl, values, cardFiles);
+      if (problem) {
+        toast.error(problem);
+        return;
+      }
+    }
 
     try {
       const dataValues = {};
@@ -465,6 +570,7 @@ const CampaignModal = ({
           formData.append("file", attachment);
           await api.post(`/campaigns/${campaignId}/media-upload`, formData);
         }
+        await uploadCardFiles(campaignId);
         handleClose();
       } else {
         const { data } = await api.post("/campaigns", dataValues);
@@ -474,6 +580,7 @@ const CampaignModal = ({
           formData.append("file", attachment);
           await api.post(`/campaigns/${data.id}/media-upload`, formData);
         }
+        await uploadCardFiles(data.id);
         if (onSave) {
           onSave(data);
         }
@@ -751,6 +858,16 @@ const CampaignModal = ({
                       values={values}
                       setFieldValue={setFieldValue}
                       disabled={!campaignEditable}
+                      campaignId={campaignId}
+                      cardFiles={cardFiles}
+                      setCardFiles={setCardFiles}
+                      onCarouselChange={cards =>
+                        setCarouselTpl(prev =>
+                          prev.length === cards.length && prev[0] === cards[0]
+                            ? prev
+                            : cards
+                        )
+                      }
                     />
                   ) : (
                   <Grid xs={12} item>
@@ -910,7 +1027,10 @@ const CampaignModal = ({
                     {i18n.t("campaigns.dialog.buttons.cancel")}
                   </Button>
                 )}
-                {!attachment && !campaign.mediaPath && campaignEditable && (
+                {!attachment &&
+                  !campaign.mediaPath &&
+                  campaignEditable &&
+                  !(isOfficial && carouselTpl.length > 0) && (
                   <Button
                     color="primary"
                     onClick={() => attachmentFile.current.click()}

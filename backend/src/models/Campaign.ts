@@ -80,6 +80,10 @@ class Campaign extends Model<Campaign> {
   @Column(DataType.JSONB)
   sellerButtons: string[] | null;
 
+  // Template de carrossel: um item por cartão (anexo + variáveis do cartão).
+  @Column(DataType.JSONB)
+  templateCards: any[] | null;
+
   @Column
   confirmation: boolean;
 
