@@ -82,6 +82,10 @@ class AIAgent extends Model<AIAgent> {
   @Column(DataType.JSONB)
   tools: any[];
 
+  // Ações no sistema (18/12/2026): { ferramenta: "off" | "auto" | "approval" }
+  @Column(DataType.JSONB)
+  systemTools: Record<string, string>;
+
   @Default(5)
   @Column
   maxToolSteps: number;

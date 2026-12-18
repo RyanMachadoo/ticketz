@@ -755,6 +755,8 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
 
   const [selectedMessage, setSelectedMessage] = useState({});
   const [selectedMessageData, setSelectedMessageData] = useState({});
+  // Número oficial: mídia que ainda não foi baixada (18/12/2026)
+  const [retryingMedia, setRetryingMedia] = useState({});
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [previewVideoPlayingById, setPreviewVideoPlayingById] = useState({});
@@ -1051,7 +1053,45 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
     previewVideo.pause();
   };
 
+  // Mídia recebida no número oficial que não foi baixada: mensagens antigas
+  // (guardavam só o id da Meta) ou download que falhou (18/12/2026).
+  const isLegacyOfficialMedia = message =>
+    /\/public\/\d{6,}$/.test(message.mediaUrl || "");
+  const needsOfficialMedia = (message, data) =>
+    !message.fromMe &&
+    !message.isDeleted &&
+    ((!message.mediaUrl && !!data?.evohubMedia) ||
+      isLegacyOfficialMedia(message));
+
+  const retryOfficialMedia = async message => {
+    setRetryingMedia(prev => ({ ...prev, [message.id]: true }));
+    try {
+      const { data } = await api.post(`/messages/${message.id}/media-retry`);
+      dispatch({ type: "UPDATE_MESSAGE", payload: data });
+    } catch (err) {
+      toastError(err);
+    } finally {
+      setRetryingMedia(prev => ({ ...prev, [message.id]: false }));
+    }
+  };
+
+  const renderOfficialMediaRetry = message => (
+    <div className={classes.downloadMedia} data-testid={`media-retry-${message.id}`}>
+      <Button
+        startIcon={<GetApp />}
+        color="primary"
+        variant="outlined"
+        disabled={!!retryingMedia[message.id]}
+        onClick={() => retryOfficialMedia(message)}
+      >
+        {i18n.t("messagesList.mediaRetry")}
+      </Button>
+      {message.body && <div style={{ marginTop: 4 }}>{message.body}</div>}
+    </div>
+  );
+
   const checkMessageMedia = (message, data, isSticker = false) => {
+    if (isLegacyOfficialMedia(message)) return renderOfficialMediaRetry(message);
     const document =
       data?.message?.documentMessage ||
       data?.message?.documentWithCaptionMessage?.message?.documentMessage;
@@ -1114,7 +1154,9 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
       );
     }
 
-    if (!document || message.mediaType === "video") {
+    // Só vídeo vira player; o resto (documento sem metadados, por exemplo)
+    // cai no download (antes qualquer outro tipo virava vídeo).
+    if (!document && message.mediaType === "video") {
       return (
         <>
           <div
@@ -1938,6 +1980,9 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
               {message.mediaUrl &&
                 !data?.message?.extendedTextMessage &&
                 checkMessageMedia(message, data, isSticker)}
+              {!message.mediaUrl &&
+                needsOfficialMedia(message, data) &&
+                renderOfficialMediaRetry(message)}
               {renderButtons(data?.message)}
               {renderReplies(message.replies)}
             </div>

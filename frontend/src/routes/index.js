@@ -25,6 +25,11 @@ import CrmSources from "../pages/CrmSources/";
 import IntegrationsHub from "../pages/IntegrationsHub/";
 import LeadForms from "../pages/LeadForms/";
 import ApiTokens from "../pages/ApiTokens/";
+import CrmTasks from "../pages/CrmTasks/";
+import AIApprovals from "../pages/AIApprovals/";
+import FollowUp from "../pages/FollowUp/";
+import AIControl from "../pages/AIControl/";
+import Agenda from "../pages/Agenda/";
 import Contents from "../pages/Contents/";
 import DeliveryReports from "../pages/DeliveryReports/";
 import Wallet from "../pages/Wallet/";
@@ -97,6 +102,21 @@ const Routes = () => {
                   isPrivate
                 />
                 <Route exact path="/todolist" component={ToDoList} isPrivate />
+                <Route exact path="/tasks" component={CrmTasks} isPrivate />
+                <Route
+                  exact
+                  path="/ai-approvals"
+                  component={AIApprovals}
+                  isPrivate
+                />
+                <Route exact path="/followup" component={FollowUp} isPrivate />
+                <Route exact path="/agenda" component={Agenda} isPrivate />
+                <Route
+                  exact
+                  path="/ai-control"
+                  component={AIControl}
+                  isPrivate
+                />
                 <Route exact path="/tags" component={Tags} isPrivate />
                 <Route exact path="/contacts" component={Contacts} isPrivate />
                 <Route exact path="/helps" component={Helps} isPrivate />

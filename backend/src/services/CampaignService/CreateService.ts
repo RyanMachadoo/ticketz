@@ -4,6 +4,7 @@ import Campaign from "../../models/Campaign";
 import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import validateOfficialTemplate from "./validateOfficialTemplate";
+import { sanitizeRouting } from "./CampaignReplyRouting";
 
 interface Data {
   name: string;
@@ -27,6 +28,8 @@ interface Data {
   templateLanguage?: string;
   templateParams?: string[];
   sellerButtons?: string[] | null;
+  tagId?: number | null;
+  queueId?: number | null;
 }
 
 /** Normaliza a lista de botões do rodízio: array de textos ou null. */
@@ -58,6 +61,8 @@ const CreateService = async (data: Data): Promise<Campaign> => {
   }
 
   data.sellerButtons = sanitizeSellerButtons(data.sellerButtons);
+  // Etiqueta e fila da resposta (18/12/2026)
+  Object.assign(data, await sanitizeRouting(data.companyId, data));
 
   const record = await Campaign.create(data);
 

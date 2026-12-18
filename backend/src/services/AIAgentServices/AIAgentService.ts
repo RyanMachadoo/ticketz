@@ -1,6 +1,7 @@
 import AppError from "../../errors/AppError";
 import AIAgent from "../../models/AIAgent";
 import Queue from "../../models/Queue";
+import { sanitizeSystemTools } from "./AgentSystemTools";
 
 /**
  * CRUD dos agentes de IA + vínculo com filas (Queue.aiAgentId).
@@ -29,6 +30,7 @@ export interface AIAgentData {
   sellerNotifyWhatsappId?: number | null;
   sellerTemplateName?: string | null;
   sellerTemplateLang?: string;
+  systemTools?: any;
 }
 
 /** Normaliza a lista de vendedores do rodízio vinda da UI. */
@@ -198,6 +200,7 @@ export async function createAgent(
         ? null
         : Number(data.transferQueueId),
     guardrails: sanitizeGuardrails(data.guardrails),
+    systemTools: sanitizeSystemTools(data.systemTools),
     inactivityTimeoutMinutes:
       data.inactivityTimeoutMinutes !== undefined
         ? Math.max(0, Math.floor(Number(data.inactivityTimeoutMinutes) || 0))
@@ -272,6 +275,10 @@ export async function updateAgent(
       data.guardrails === undefined
         ? agent.guardrails
         : sanitizeGuardrails(data.guardrails),
+    systemTools:
+      data.systemTools === undefined
+        ? agent.systemTools
+        : sanitizeSystemTools(data.systemTools),
     inactivityTimeoutMinutes:
       data.inactivityTimeoutMinutes === undefined
         ? agent.inactivityTimeoutMinutes

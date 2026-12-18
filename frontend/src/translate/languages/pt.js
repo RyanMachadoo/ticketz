@@ -270,6 +270,91 @@ const messages = {
         }
       },
       aiAgents: {
+        systemTools: {
+          title: "Ações no sistema (CRM)",
+          hint: "O que este agente pode fazer sozinho no sistema durante o atendimento e nos fluxos. Ações em \"Pedir aprovação\" ficam pendentes em Aprovações da IA até o responsável aprovar.",
+          recommended: "Usar o recomendado",
+          none: "Desligar tudo",
+          modes: {
+            off: "Desligado",
+            auto: "Automático",
+            approval: "Pedir aprovação"
+          },
+          groups: {
+            read: "Consultar",
+            deals: "Negócios do funil",
+            contact: "Contato e histórico",
+            automation: "Tarefas e automações",
+            wallet: "Carteira",
+            schedule: "Agenda"
+          },
+          tools: {
+            consultar_cliente: {
+              name: "Consultar cliente 360",
+              desc: "Dados, etiquetas, dono da carteira, negócios, compras e O.S. do Bravos, tarefas."
+            },
+            negocio_salvar: {
+              name: "Criar/atualizar negócio",
+              desc: "Cria ou atualiza o negócio do funil (título, valor, etapa) sem duplicar."
+            },
+            negocio_mover_etapa: {
+              name: "Mover de etapa",
+              desc: "Ex.: agendou visita, recebeu proposta."
+            },
+            negocio_ganho: {
+              name: "Marcar como ganho",
+              desc: "Venda confirmada."
+            },
+            negocio_perdido: {
+              name: "Marcar como perdido",
+              desc: "Com motivo (usa os motivos do funil)."
+            },
+            contato_atualizar: {
+              name: "Atualizar contato",
+              desc: "Nome, e-mail, CPF/CNPJ e outros campos."
+            },
+            etiquetas_alterar: {
+              name: "Etiquetas",
+              desc: "Coloca ou tira etiquetas existentes (não cria novas)."
+            },
+            nota_registrar: {
+              name: "Registrar nota",
+              desc: "Nota no histórico do negócio ou do atendimento."
+            },
+            tarefa_criar: {
+              name: "Criar tarefa de retorno",
+              desc: "Para um vendedor, com data e hora; ele é avisado no horário."
+            },
+            fluxo_iniciar: {
+              name: "Iniciar fluxo",
+              desc: "Coloca o cliente em um fluxo manual ativo."
+            },
+            template_enviar: {
+              name: "Enviar template",
+              desc: "Template aprovado da Meta (fora da janela de 24h)."
+            },
+            carteira_definir_dono: {
+              name: "Mudar dono da carteira",
+              desc: "Define o vendedor responsável pelo cliente."
+            },
+            agenda_consultar: {
+              name: "Consultar horários livres",
+              desc: "Test-drive, visita, avaliação e oficina (agenda do CT pelo Bravos)."
+            },
+            agendamento_marcar: {
+              name: "Marcar agendamento",
+              desc: "Marca direto num horário livre; a equipe recebe aviso."
+            },
+            agendamento_remarcar: {
+              name: "Remarcar",
+              desc: "Muda o agendamento do cliente para outro horário livre."
+            },
+            agendamento_cancelar: {
+              name: "Cancelar agendamento",
+              desc: "Só quando o cliente pedir."
+            }
+          }
+        },
         title: "Agentes de IA",
         add: "Adicionar agente",
         hint:
@@ -1984,6 +2069,7 @@ const messages = {
           whatsappNumberHint: "Recebe os avisos de clientes pelo número oficial (com DDI e DDD).",
           isSeller: "Vendedor (escala da loja e carteira)",
           isReception: "Recepção (registra visitas e distribui clientes)",
+          isSupport: "Apoio (test-drive, visita e avaliação)",
           storeHint: "Vendedor vê só a própria carteira. Recepção vê todas e registra visitas."
         },
         buttons: {
@@ -2330,6 +2416,426 @@ const messages = {
           confirmDelete: "Excluir o token? Os sistemas que usam ele param de funcionar na hora."
         }
       },
+      crmTasks: {
+        title: "Tarefas",
+        new: "Nova tarefa",
+        newTitle: "Nova tarefa",
+        editTitle: "Editar tarefa",
+        saved: "Tarefa salva",
+        empty: "Nenhuma tarefa por aqui.",
+        confirmDelete: "Excluir esta tarefa?",
+        complete: "Concluir",
+        reopen: "Reabrir",
+        edit: "Editar",
+        delete: "Excluir",
+        openChat: "Abrir conversa",
+        late: "atrasada",
+        noAssignee: "sem responsável",
+        aiAssigneeHint: "A própria IA faz este retorno no horário, pelo WhatsApp.",
+        byPerson: "pessoa",
+        cancel: "Cancelar",
+        save: "Salvar",
+        filters: {
+          today: "Hoje e atrasadas",
+          open: "Abertas",
+          overdue: "Atrasadas",
+          done: "Concluídas",
+          mine: "Minhas",
+          all: "Todas"
+        },
+        col: {
+          task: "Tarefa",
+          client: "Cliente",
+          due: "Prazo",
+          assignee: "Responsável",
+          origin: "Criada por"
+        },
+        f: {
+          title: "O que fazer",
+          due: "Quando",
+          assignee: "Responsável",
+          client: "Cliente",
+          deal: "Negócio",
+          noDeal: "Nenhum",
+          description: "Detalhes"
+        }
+      },
+      aiApprovals: {
+        title: "Aprovações da IA",
+        hint: "Ações sensíveis que os agentes de IA pediram para fazer. Aprovando, o sistema executa na hora; recusando, nada acontece.",
+        tabs: {
+          pending: "Pendentes",
+          history: "Histórico"
+        },
+        approve: "Aprovar",
+        reject: "Recusar",
+        approved: "Aprovado e executado",
+        rejected: "Recusado",
+        openChat: "Abrir conversa",
+        approver: "responsável",
+        emptyPending: "Nenhuma aprovação pendente.",
+        empty: "Nada por aqui.",
+        status: {
+          pending: "Pendente",
+          approved: "Aprovado",
+          rejected: "Recusado",
+          failed: "Falhou"
+        }
+      },
+      agenda: {
+        title: "Agenda",
+        new: "Novo agendamento",
+        newTitle: "Novo agendamento",
+        rescheduleTitle: "Remarcar",
+        book: "Agendar",
+        reschedule: "Remarcar",
+        booked: "Agendado",
+        rescheduled: "Remarcado",
+        cancel: "Fechar",
+        back: "Voltar",
+        today: "Hoje",
+        empty: "livre",
+        showCanceled: "Mostrar cancelados",
+        freeTimes: "Horários livres",
+        noSlots: "Sem horários livres neste dia.",
+        slotsError: "Não consegui carregar os horários.",
+        pickTime: "Escolha um horário livre.",
+        pickClient: "Escolha o cliente.",
+        cancelTitle: "Cancelar agendamento",
+        cancelReason: "Motivo (opcional)",
+        cancelAction: "Cancelar agendamento",
+        tabs: {
+          week: "Semana",
+          settings: "Configuração"
+        },
+        days: {
+          "0": "dom",
+          "1": "seg",
+          "2": "ter",
+          "3": "qua",
+          "4": "qui",
+          "5": "sex",
+          "6": "sáb"
+        },
+        status: {
+          scheduled: "Marcado",
+          confirmed: "Confirmado",
+          done: "Compareceu",
+          no_show: "Não compareceu",
+          canceled: "Cancelado"
+        },
+        actions: {
+          openChat: "Abrir conversa",
+          confirm: "Confirmar",
+          done: "Compareceu",
+          noShow: "Não compareceu",
+          reschedule: "Remarcar",
+          cancel: "Cancelar"
+        },
+        f: {
+          type: "Tipo",
+          client: "Cliente",
+          date: "Dia",
+          car: "Carro de test-drive",
+          anyCar: "Qualquer carro livre",
+          consultant: "Consultor técnico",
+          anyConsultant: "Qualquer consultor livre",
+          vehicle: "Veículo de interesse (opcional)",
+          vehicleOwn: "Veículo do cliente (modelo, ano, placa)",
+          notes: "Observações"
+        },
+        contact: {
+          title: "Agendamentos",
+          new: "Agendar",
+          none: "Nenhum agendamento marcado."
+        },
+        settings: {
+          saved: "Configuração salva",
+          save: "Salvar",
+          active: "Ativo",
+          inactive: "Desligado",
+          hours: "Horário de atendimento (Brasília)",
+          typeHint: {
+            test_drive: "Marcado com um colaborador de apoio livre e um carro de test-drive livre no horário.",
+            visit: "Marcado com um colaborador de apoio livre, que recebe o cliente e chama o vendedor.",
+            trade_in: "Marcado com um colaborador de apoio livre para avaliar o carro na troca.",
+            service: "Horários livres dos consultores técnicos lidos na hora do seu API (Bravos). O CT recebe o aviso e lança no Bravos."
+          },
+          f: {
+            name: "Nome",
+            duration: "Duração (min)",
+            minNotice: "Antecedência mínima (h)",
+            maxDays: "Até quantos dias à frente",
+            location: "Local (vai no lembrete)",
+            locationPh: "Ex.: Francauto VW — Av. Brasil, 1000"
+          },
+          api: {
+            title: "Agenda dos consultores (seu API)",
+            hint: "O ticketz não acessa o banco do Bravos: ele consulta o seu API interno na hora em que o cliente pede um horário.",
+            url: "Endereço do API",
+            token: "Token (Bearer)",
+            notify: "WhatsApp da oficina (se o CT não tiver)",
+            test: "Testar conexão",
+            testOk: "OK: {{n}} horário(s) livre(s) em {{date}}.",
+            contract: "GET {endereço}/agenda?data=AAAA-MM-DD  (Authorization: Bearer {token})\n\nResposta: { \"horarios\": [ { \"inicio\": \"2026-12-21 08:00\", \"fim\": \"2026-12-21 09:00\", \"consultor\": { \"id\": \"12\", \"nome\": \"João\", \"whatsapp\": \"5516999990000\" } } ] }\n\nUm item por horário LIVRE de cada consultor. \"fim\" e \"whatsapp\" são opcionais. Horário de Brasília (ou ISO com fuso)."
+          },
+          reminder: {
+            title: "Lembrete ao cliente",
+            hint: "Vai na véspera às 18h e 2h antes. Sem template, só vai para quem conversou nas últimas 24h. Use um template com botões Confirmar / Remarcar / Cancelar.",
+            template: "Template aprovado",
+            none: "Nenhum (só dentro das 24h)",
+            param: "Parâmetro {{n}}"
+          },
+          support: {
+            title: "Colaboradores de apoio",
+            hint: "Recebem test-drive, visita e avaliação. Marque \"Apoio\" no cadastro do usuário e cadastre o WhatsApp dele para receber os avisos.",
+            manage: "Usuários",
+            none: "Nenhum colaborador de apoio: test-drive, visita e avaliação não têm horários livres.",
+            noWhatsapp: "sem WhatsApp"
+          },
+          cars: {
+            title: "Carros de test-drive",
+            hint: "Cada carro só pode ter um test-drive por horário. A IA oferece só os carros livres.",
+            name: "Carro",
+            plate: "Placa",
+            active: "Ativo",
+            add: "Adicionar"
+          }
+        }
+      },
+      aiControl: {
+        title: "Central da IA",
+        hint: "Um lugar só para ligar e desligar a IA. A chave geral para tudo na hora; cada função tem sua chave e mostra se está funcionando ou o que falta configurar. Ao religar a geral, cada função volta como estava.",
+        refresh: "Atualizar",
+        masterName: "a chave geral",
+        masterOn: "IA ligada",
+        masterOff: "IA desligada",
+        masterOnHint: "As funções ligadas abaixo estão agindo.",
+        masterOffHint: "Nenhuma IA está agindo: conversas ficam aguardando atendente, sem follow-up, sem ações e sem IA nos fluxos.",
+        masterOnToast: "IA ligada",
+        masterOffToast: "IA desligada em todo o sistema",
+        lastChange: "última mudança: {{name}} em {{at}}",
+        confirmOffTitle: "Desligar toda a IA?",
+        confirmOffText: "A IA para na hora: não responde clientes, não faz follow-up, não mexe no CRM e os fluxos seguem sem a IA. As conversas ficam aguardando um atendente. Você pode religar quando quiser.",
+        fix: "Resolver",
+        configure: "Configurar",
+        agentsTitle: "Agentes de IA",
+        historyTitle: "Últimas mudanças",
+        noAgents: "Nenhum agente cadastrado.",
+        notUsed: "não está em uso",
+        actionsOn: "{{n}} ligada(s)",
+        actionsOff: "nenhuma",
+        noKey: "sem chave da API",
+        turnedOn: "ligou",
+        turnedOff: "desligou",
+        col: {
+          agent: "Agente",
+          usedIn: "Onde atua",
+          actions: "Ações no sistema",
+          key: "Chave da API",
+          active: "Ativo"
+        },
+        status: {
+          ok: "Funcionando",
+          warn: "Atenção",
+          error: "Com problema",
+          off: "Desligada",
+          offByMaster: "Parada (chave geral)"
+        },
+        features: {
+          attendance: {
+            title: "Atendimento da IA",
+            desc: "A IA responde os clientes nas conexões e filas configuradas. Desligada: as conversas ficam aguardando um atendente."
+          },
+          systemActions: {
+            title: "Ações no sistema",
+            desc: "A IA mexe no CRM, tarefas, etiquetas, fluxos, templates e carteira (conforme cada agente). Desligada: a IA só conversa."
+          },
+          followUp: {
+            title: "Follow-up automático",
+            desc: "A IA retoma o contato sozinha (lead sem resposta, negócio parado, cliente sumido) e faz os retornos que agendou. Desligado: as tarefas da IA voltam para o vendedor."
+          },
+          flows: {
+            title: "IA nos fluxos",
+            desc: "Blocos de IA dos fluxos: classificar, escrever, extrair dados e passar para agente. Desligada: os fluxos seguem pelo caminho sem IA."
+          }
+        },
+        diag: {
+          attendance_not_linked: "Nenhuma conexão ou fila tem agente de IA: a IA não atende ninguém.",
+          attendance_linked: "Atendendo nas conexões: {{conns}} · filas: {{queues}}",
+          agent_missing: "{{where}}: o agente {{agent}} não existe mais.",
+          agent_inactive: "{{where}}: o agente {{agent}} está desativado.",
+          agent_nokey: "{{where}}: o agente {{agent}} está sem chave da API.",
+          conn_disconnected: "Conexão {{conn}} desconectada ({{status}}).",
+          actions_none: "Nenhum agente ativo tem ações no sistema ligadas.",
+          actions_agents: "Agentes com ações ligadas: {{agents}}",
+          actions_pending: "{{n}} aprovação(ões) da IA esperando alguém.",
+          sellers_no_whatsapp: "{{n}} vendedor(es) sem WhatsApp cadastrado (não recebem avisos): {{names}}",
+          notice_no_official: "Sem conexão oficial para enviar os avisos à equipe.",
+          notice_tpl_missing: "Template {{name}} não encontrado na Meta: aprovações e avisos não chegam no WhatsApp.",
+          notice_tpl_pending: "Template {{name}} ainda não aprovado pela Meta ({{status}}).",
+          notice_tpl_unknown: "Não consegui consultar o template {{name}} na Meta agora.",
+          followup_none_active: "Nenhuma regra de follow-up ligada.",
+          followup_active: "{{n}} regra(s) ligada(s): {{rules}}",
+          rule_no_template: "Regra {{rule}} sem template: só fala com quem conversou nas últimas 24h.",
+          followup_tasks_off: "Tarefas da própria IA desligadas (os retornos ficam com o vendedor).",
+          followup_today: "{{n}} follow-up(s) enviados hoje.",
+          flows_no_ai: "Nenhum fluxo ativo usa blocos de IA.",
+          flows_ai: "{{n}} fluxo(s) ativo(s) com IA: {{flows}}",
+          appointments_no_support: "Agenda: nenhum colaborador de apoio (test-drive, visita e avaliação ficam sem horários).",
+          appointments_no_cars: "Agenda: test-drive ligado sem carros cadastrados.",
+          appointments_service_api: "Agenda: oficina ligada sem o endereço do API.",
+          appointments_no_reminder_tpl: "Agenda sem template de lembrete: {{types}} (só lembra quem conversou nas últimas 24h)."
+        }
+      },
+      followUp: {
+        title: "Follow-up da IA",
+        hint: "A IA retoma o contato sozinha: lead novo sem resposta, negócio parado, cliente que parou de responder e os retornos que ela mesma agendou. Dentro das 24h ela escreve; fora, usa o template escolhido na regra. Se o cliente tem dono na carteira, a conversa vai para o vendedor, que recebe aviso. Responder ou pedir SAIR para tudo.",
+        newRule: "Nova regra",
+        newTitle: "Nova regra",
+        editTitle: "Editar regra",
+        saved: "Regra salva",
+        deleted: "Regra excluída",
+        confirmDelete: "Excluir a regra \"{{name}}\"?",
+        confirmDeleteHint: "O histórico de contatos continua guardado.",
+        empty: "Nenhuma regra ainda. Crie a primeira em \"Nova regra\" — ela nasce desligada para você conferir na prévia.",
+        emptyHistory: "Nenhum follow-up ainda.",
+        emptyPaused: "Nenhum cliente pausado.",
+        pausedHint: "Clientes que pediram SAIR depois de um follow-up ou foram pausados no painel do contato. A IA não faz follow-up com eles.",
+        resume: "Retomar",
+        loadMore: "Carregar mais",
+        openChat: "Abrir conversa",
+        preview: "Prévia: quem receberia agora",
+        previewTitle: "Prévia — {{name}}",
+        previewInside: "Dentro do horário de envio.",
+        previewOutside: "Fora do horário de envio. Próxima janela: {{at}}.",
+        previewInactive: "A regra está desligada: nada é enviado até você ligar.",
+        previewEmpty: "Ninguém se encaixa nesta regra agora.",
+        previewSince: "desde {{at}}",
+        previewAttempts: "{{n}} tentativa(s) já feitas",
+        edit: "Editar",
+        delete: "Excluir",
+        on: "Ligada",
+        off: "Desligada",
+        all: "Todos",
+        close: "Fechar",
+        cancel: "Cancelar",
+        save: "Salvar",
+        inactive: "inativo",
+        official: "oficial",
+        noTemplateWarn: "Sem template: a IA só fala com quem conversou nas últimas 24h.",
+        agentInactiveWarn: "O agente desta regra está inativo.",
+        noReplyHint: "Escolhendo um funil, só entram clientes com negócio aberto nele (inclusive conversas já fechadas). Sem funil: conversas abertas ou aguardando.",
+        goalHint: "A IA lê a conversa, a memória do cliente e o negócio, e decide se vale contatar. Se não fizer sentido (já comprou, disse que não quer), ela não envia.",
+        templateHint: "Fora da janela de 24h do WhatsApp a IA só pode mandar um template aprovado. Ela decide se envia; o texto é este.",
+        templateQrHint: "Conexão QR: fora das 24h a IA não inicia conversa (evita bloqueio do número).",
+        noOfficial: "Nenhuma conexão oficial: a IA só fala com quem conversou nas últimas 24h.",
+        limitsHint: "Para de tentar quando o cliente responde (a contagem recomeça) ou pede SAIR. As travas valem por cliente, somando todas as regras.",
+        taskLimitsHint: "As tarefas da IA seguem o horário e o limite diário. Se a IA não conseguir contatar, a tarefa volta para o vendedor com lembrete.",
+        tabs: {
+          rules: "Regras",
+          history: "Histórico",
+          paused: "Clientes pausados"
+        },
+        s: {
+          when: "Quando",
+          where: "Quem entra",
+          goal: "Objetivo da IA",
+          template: "Fora da janela de 24h",
+          limits: "Limites",
+          window: "Horário de envio (Brasília)"
+        },
+        f: {
+          name: "Nome",
+          agent: "Agente de IA",
+          active: "Regra ligada",
+          connection: "Conexão",
+          connectionAuto: "A da conversa do cliente",
+          queues: "Filas",
+          allQueues: "Todas as filas",
+          pipeline: "Só com negócio aberto no funil",
+          pipelineRequired: "Funil",
+          anyPipeline: "Qualquer (ou sem negócio)",
+          stages: "Etapas",
+          allStages: "Todas as etapas",
+          template: "Template aprovado",
+          noTemplate: "Nenhum (só dentro das 24h)",
+          param: "Parâmetro {{n}}",
+          maxAttempts: "Tentativas sem resposta",
+          interval: "Intervalo mínimo",
+          dailyLimit: "Máximo por dia",
+          notifyOwner: "Avisar o vendedor no WhatsApp quando a IA fizer follow-up",
+          rule: "Regra",
+          result: "Resultado"
+        },
+        units: {
+          minutes: "min",
+          hours: "hora(s)",
+          days: "dia(s)"
+        },
+        meta: {
+          after: "depois de {{delay}}",
+          pipeline: "funil {{name}}",
+          today: "Hoje: {{n}}/{{limit}}",
+          limits: "até {{attempts}} tentativas, {{interval}} entre contatos",
+          lastRun: "última verificação {{at}}"
+        },
+        col: {
+          when: "Quando",
+          client: "Cliente",
+          rule: "Regra",
+          result: "Resultado",
+          summary: "Mensagem / motivo",
+          notified: "Vendedor avisado"
+        },
+        status: {
+          done: "Enviado",
+          nothing: "IA não contatou",
+          skipped: "Pulado",
+          failed: "Falhou"
+        },
+        kind: {
+          text: "mensagem da IA",
+          template: "template",
+          none: "-"
+        },
+        window: {
+          enabled: "Só enviar nestes dias e horários"
+        },
+        triggers: {
+          new_lead: {
+            name: "Lead novo sem resposta",
+            desc: "Cliente escreveu e ninguém respondeu, ou lead novo (formulário, integração) sem nenhum contato nosso.",
+            delayLabel: "Sem resposta há",
+            goalPlaceholder: "Ex.: cumprimentar, entender qual carro interessa e se quer simular financiamento ou agendar visita."
+          },
+          stale_deal: {
+            name: "Negócio parado na etapa",
+            desc: "Negócio aberto sem mudança e sem conversa há um tempo.",
+            delayLabel: "Parado há",
+            goalPlaceholder: "Ex.: retomar a proposta, tirar dúvidas e convidar para um test-drive."
+          },
+          no_reply: {
+            name: "Cliente parou de responder",
+            desc: "A última mensagem foi nossa e o cliente sumiu.",
+            delayLabel: "Sem responder há",
+            goalPlaceholder: "Ex.: perguntar se ficou alguma dúvida sobre a proposta, sem pressionar."
+          },
+          agent_task: {
+            name: "Tarefas da própria IA",
+            desc: "Retornos que a IA agendou na conversa (ex.: \"me chama amanhã às 10h\"). No horário, ela mesma faz o contato.",
+            delayLabel: "",
+            goalPlaceholder: "Ex.: retomar exatamente o que foi combinado com o cliente."
+          }
+        },
+        contact: {
+          title: "Follow-up da IA",
+          hint: "A IA pode retomar o contato com este cliente sozinha.",
+          pausedHint: "Pausado: a IA não faz follow-up com este cliente.",
+          on: "Ligado",
+          off: "Pausado"
+        }
+      },
       inbox: {
         folders: {
           mine: "Minhas",
@@ -2462,6 +2968,10 @@ const messages = {
           crm: "Funis (CRM)",
           flows: "Fluxos",
           crmMetrics: "Métricas do CRM",
+          aiApprovals: "Aprovações da IA",
+          agenda: "Agenda",
+          aiControl: "Central da IA",
+          followUp: "Follow-up da IA",
           contents: "Conteúdos",
           waUsage: "Custos / Uso",
           aiAgents: "Agentes de IA",
@@ -2642,6 +3152,16 @@ const messages = {
           new: "Nova Campanha",
           update: "Editar Campanha",
           readonly: "Apenas Visualização",
+          routing: {
+            title: "Respostas desta campanha",
+            hint: "Quem responder em até 7 dias recebe a etiqueta (na conversa e no contato) e a conversa vai para a fila escolhida — só os atendentes dessa fila respondem. Vale mesmo se o cliente tiver dono na carteira. Pode mudar a qualquer momento.",
+            tag: "Etiqueta da resposta",
+            queue: "Fila de quem responde",
+            none: "Sem etiqueta",
+            noQueue: "Não mudar a fila",
+            saveNow: "Salvar etiqueta e fila",
+            saved: "Etiqueta e fila da campanha salvas"
+          },
           form: {
             name: "Nome",
             message1: "Mensagem 1",
@@ -3162,6 +3682,7 @@ const messages = {
         }
       },
       messagesList: {
+        mediaRetry: "Mídia não carregada — baixar agora",
         header: {
           assignedTo: "Atribuído à:",
           buttons: {
@@ -3420,7 +3941,39 @@ const messages = {
         ERR_LEAD_FORM_FLOW_NOT_FOUND: "Fluxo não encontrado.",
         ERR_LEAD_FORM_FLOW_NO_TRIGGER: "Este fluxo não começa por \"Evento da API\". Escolha outro ou crie um fluxo novo para o formulário.",
         ERR_LEAD_FORM_FLOW_NO_EVENT: "O gatilho do fluxo está sem código de evento. Preencha no fluxo ou crie um fluxo novo.",
-        ERR_LEAD_FORM_REQUIRED_FIELD: "Preencha os campos obrigatórios."
+        ERR_LEAD_FORM_REQUIRED_FIELD: "Preencha os campos obrigatórios.",
+        ERR_CRM_TASK_TITLE_REQUIRED: "Informe o que fazer.",
+        ERR_CRM_TASK_DUE_INVALID: "Data e hora inválidas.",
+        ERR_CRM_TASK_NOT_FOUND: "Tarefa não encontrada.",
+        ERR_CRM_TASK_FORBIDDEN: "Só o responsável, quem criou ou um admin pode mexer nesta tarefa.",
+        ERR_CRM_TASK_ASSIGNEE_NOT_FOUND: "Responsável não encontrado.",
+        ERR_CRM_TASK_DEAL_OTHER_CONTACT: "O negócio é de outro cliente.",
+        ERR_CRM_TASK_STATUS_INVALID: "Situação inválida.",
+        ERR_AGENT_APPROVAL_NOT_FOUND: "Aprovação não encontrada.",
+        ERR_AGENT_APPROVAL_FORBIDDEN: "Você não pode decidir esta aprovação.",
+        ERR_AGENT_APPROVAL_ALREADY_DECIDED: "Esta aprovação já foi decidida.",
+        ERR_FOLLOWUP_RULE_NOT_FOUND: "Regra de follow-up não encontrada.",
+        ERR_FOLLOWUP_TRIGGER_INVALID: "Gatilho inválido.",
+        ERR_FOLLOWUP_NAME_REQUIRED: "Dê um nome para a regra.",
+        ERR_FOLLOWUP_AGENT_REQUIRED: "Escolha o agente de IA que fará o follow-up.",
+        ERR_FOLLOWUP_CONNECTION_INVALID: "Conexão inválida.",
+        ERR_FOLLOWUP_PIPELINE_REQUIRED: "Escolha o funil dos negócios parados.",
+        ERR_FOLLOWUP_TASK_RULE_EXISTS: "Já existe uma regra de tarefas da IA. Edite a existente.",
+        ERR_APPOINTMENT_TYPE_NOT_FOUND: "Tipo de agendamento não encontrado.",
+        ERR_APPOINTMENT_TYPE_NAME_REQUIRED: "Dê um nome ao tipo de agendamento.",
+        ERR_APPOINTMENT_API_URL_INVALID: "Endereço do API inválido (use http:// ou https://).",
+        ERR_APPOINTMENT_API_REQUIRED: "Informe o endereço do API da oficina antes de ligar.",
+        ERR_APPOINTMENT_CAR_NAME_REQUIRED: "Informe o nome do carro.",
+        ERR_APPOINTMENT_CAR_NOT_FOUND: "Carro não encontrado.",
+        ERR_APPOINTMENT_CAR_IN_USE: "Este carro tem test-drives marcados. Desative em vez de excluir.",
+        ERR_APPOINTMENT_DATE_INVALID: "Data inválida.",
+        ERR_APPOINTMENT_NOT_FOUND: "Agendamento não encontrado.",
+        ERR_APPOINTMENT_NOT_ACTIVE: "Este agendamento já foi encerrado ou cancelado.",
+        ERR_APPOINTMENT_STATUS_INVALID: "Situação inválida.",
+        ERR_CAMPAIGN_TAG_NOT_FOUND: "Etiqueta não encontrada.",
+        ERR_CAMPAIGN_QUEUE_NOT_FOUND: "Fila não encontrada.",
+        ERR_MEDIA_NOT_RETRYABLE: "Esta mídia não pode ser baixada de novo.",
+        ERR_MEDIA_DOWNLOAD_FAILED: "Não consegui baixar a mídia agora (a Meta guarda por 7 dias). Tente de novo mais tarde."
       },
       phoneCall: {
         hangup: "Desligar"

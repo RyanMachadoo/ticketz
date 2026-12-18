@@ -37,7 +37,6 @@ import InsightsIcon from "@material-ui/icons/Timeline";
 import AdsClickIcon from "@material-ui/icons/TrendingUp";
 import RotateRight from "@material-ui/icons/RotateRight";
 import { i18n } from "../translate/i18n";
-import BorderColorIcon from "@material-ui/icons/BorderColor";
 import ViewColumnIcon from "@material-ui/icons/ViewColumn";
 import DeviceHubIcon from "@material-ui/icons/DeviceHub";
 import AssessmentIcon from "@material-ui/icons/Assessment";
@@ -45,6 +44,11 @@ import DateRangeIcon from "@material-ui/icons/DateRange";
 import DoneAllIcon from "@material-ui/icons/DoneAll";
 import AccountBalanceWalletOutlinedIcon from "@material-ui/icons/AccountBalanceWalletOutlined";
 import StorefrontOutlinedIcon from "@material-ui/icons/StorefrontOutlined";
+import AssignmentTurnedInOutlinedIcon from "@material-ui/icons/AssignmentTurnedInOutlined";
+import VerifiedUserOutlinedIcon from "@material-ui/icons/VerifiedUserOutlined";
+import UpdateIcon from "@material-ui/icons/Update";
+import PowerSettingsNewIcon from "@material-ui/icons/PowerSettingsNew";
+import EventNoteIcon from "@material-ui/icons/EventNote";
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { SocketContext } from "../context/Socket/SocketContext";
@@ -197,6 +201,48 @@ const MainListItems = props => {
 
   const socketManager = useContext(SocketContext);
 
+  // Contadores: tarefas atrasadas e aprovações da IA pendentes (18/12/2026)
+  const [taskOverdue, setTaskOverdue] = useState(0);
+  const [approvalsPending, setApprovalsPending] = useState(0);
+  // Central da IA (18/12/2026): mostra no menu quando a IA está desligada
+  const [aiOff, setAiOff] = useState(false);
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let timer = null;
+    const loadCounts = () => {
+      api
+        .get("/crm/tasks/counts")
+        .then(({ data }) => setTaskOverdue(data?.overdue || 0))
+        .catch(() => null);
+      api
+        .get("/ai-approvals/count")
+        .then(({ data }) => setApprovalsPending(data?.pending || 0))
+        .catch(() => null);
+      api
+        .get("/ai-control/state")
+        .then(({ data }) => setAiOff(data ? !data.master : false))
+        .catch(() => null);
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadCounts, 800);
+    };
+    loadCounts();
+    const interval = setInterval(loadCounts, 60000);
+    const companyId = localStorage.getItem("companyId");
+    const socket = socketManager.GetSocket(companyId);
+    socket.on(`company-${companyId}-crmTask`, schedule);
+    socket.on(`company-${companyId}-agentApproval`, schedule);
+    socket.on(`company-${companyId}-aiControl`, data =>
+      setAiOff(data ? !data.master : false)
+    );
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+      socket.disconnect();
+    };
+  }, [user?.id, socketManager]);
+
   useEffect(() => {
     dispatch({ type: "RESET" });
     setPageNumber(1);
@@ -320,7 +366,16 @@ const MainListItems = props => {
           icon: <ContactPhoneOutlinedIcon />
         },
         { to: "/chats", label: L("chats"), icon: chatIcon },
-        { to: "/todolist", label: L("tasks"), icon: <BorderColorIcon /> },
+        // Tarefas do CRM (18/12/2026); a lista antiga segue em /todolist
+        {
+          to: "/tasks",
+          label: L("tasks"),
+          icon: (
+            <Badge badgeContent={taskOverdue} color="error" max={99}>
+              <AssignmentTurnedInOutlinedIcon />
+            </Badge>
+          )
+        },
         { to: "/schedules", label: L("schedules"), icon: <EventIcon /> },
         {
           to: "/quick-messages",
@@ -335,6 +390,7 @@ const MainListItems = props => {
       title: L("groupSales"),
       items: [
         { to: "/crm", label: L("crm"), icon: <ViewColumnIcon /> },
+        { to: "/agenda", label: L("agenda"), icon: <EventNoteIcon /> },
         {
           to: "/wallet",
           label: L("wallet"),
@@ -354,7 +410,36 @@ const MainListItems = props => {
       key: "automation",
       title: L("groupAutomation"),
       items: [
+        {
+          to: "/ai-control",
+          label: L("aiControl"),
+          icon: (
+            <Badge
+              badgeContent={aiOff ? "OFF" : 0}
+              color="error"
+              data-testid="menu-ai-off"
+            >
+              <PowerSettingsNewIcon />
+            </Badge>
+          ),
+          show: isAdmin
+        },
         { to: "/flows", label: L("flows"), icon: <DeviceHubIcon /> },
+        {
+          to: "/ai-approvals",
+          label: L("aiApprovals"),
+          icon: (
+            <Badge badgeContent={approvalsPending} color="error" max={99}>
+              <VerifiedUserOutlinedIcon />
+            </Badge>
+          )
+        },
+        {
+          to: "/followup",
+          label: L("followUp"),
+          icon: <UpdateIcon />,
+          show: isAdmin
+        },
         { to: "/contents", label: L("contents"), icon: <DateRangeIcon /> },
         {
           to: "/campaigns",

@@ -80,6 +80,11 @@ class Contact extends Model {
   @Column
   disableBot: boolean;
 
+  // Follow-up autônomo da IA pausado para este cliente (18/12/2026).
+  @Default(false)
+  @Column
+  followUpPaused: boolean;
+
   @Default("available")
   @Column
   presence: string;

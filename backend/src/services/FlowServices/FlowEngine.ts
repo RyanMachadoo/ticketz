@@ -27,6 +27,7 @@ import { firstName, prettyPhone, sendTeamNotice } from "../TeamNotifyServices/Te
 import { getOwner } from "../WalletServices/WalletService";
 import { dispatchWebhookEvent } from "../WebhookServices/DispatchWebhook";
 import { logger } from "../../utils/logger";
+import { aiEnabled } from "../AIControlServices/AiControlService";
 import ExternalRecord from "../../models/ExternalRecord";
 import * as FlowAi from "./flowAi";
 import IntegrationSource from "../../models/IntegrationSource";
@@ -218,7 +219,8 @@ const isTransient = (err: any): boolean => {
 
 // Cache da lista de templates por conexão (para o texto que vai no histórico).
 const templateCache = new Map<number, { at: number; list: any[] }>();
-async function findTemplate(conn: Whatsapp, name: string, language: string): Promise<any> {
+/** Templates da conexão (cache de 10 min). Exportado: agente de IA (18/12/2026). */
+export async function cachedTemplates(conn: Whatsapp): Promise<any[]> {
   const hit = templateCache.get(conn.id);
   let list = hit && Date.now() - hit.at < 10 * 60 * 1000 ? hit.list : null;
   if (!list) {
@@ -229,6 +231,10 @@ async function findTemplate(conn: Whatsapp, name: string, language: string): Pro
       list = [];
     }
   }
+  return list || [];
+}
+async function findTemplate(conn: Whatsapp, name: string, language: string): Promise<any> {
+  const list = await cachedTemplates(conn);
   return (
     list.find(t => t.name === name && t.language === language) ||
     list.find(t => t.name === name) ||
@@ -343,8 +349,8 @@ async function sendTemplate(
   return wamid;
 }
 
-/** Cliente falou com a empresa nas últimas 24h (janela da Meta)? */
-async function insideMetaWindow(contact: Contact, conn: Whatsapp): Promise<boolean> {
+/** Cliente falou com a empresa nas últimas 24h (janela da Meta)? Exportado: follow-up da IA. */
+export async function insideMetaWindow(contact: Contact, conn: Whatsapp): Promise<boolean> {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const last = await Message.findOne({
     where: { contactId: contact.id, fromMe: false, createdAt: { [Op.gte]: since } },
@@ -416,6 +422,18 @@ async function runNode(
     }
     return c;
   };
+
+  // Central da IA (18/12/2026): IA nos fluxos desligada = blocos de IA seguem
+  // pelo caminho neutro (outra / próximo / "transferiu", para um humano).
+  if (String(node.type).startsWith("ai_") && !(await aiEnabled(run.companyId, "flows"))) {
+    const handle =
+      node.type === "ai_classify" ? "other" : node.type === "ai_agent" ? "transferred" : "next";
+    return {
+      handles: [handle],
+      status: "skipped",
+      message: "IA nos fluxos desligada na Central da IA; seguiu sem a IA"
+    };
+  }
 
   switch (node.type) {
     case "wait": {

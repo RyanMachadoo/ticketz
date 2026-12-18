@@ -6,6 +6,7 @@ import ContentCategory from "../../models/ContentCategory";
 import ContentDelivery from "../../models/ContentDelivery";
 import Message from "../../models/Message";
 import Ticket from "../../models/Ticket";
+import FollowUpAction from "../../models/FollowUpAction";
 import { logger } from "../../utils/logger";
 import { getContentSettings, listCategories } from "./ContentSettingsService";
 
@@ -50,6 +51,46 @@ export async function handleInboundOptOut(message: Message): Promise<boolean> {
     },
     order: [["sentAt", "DESC"]]
   });
+
+  // Follow-up da IA (18/12/2026): se o último contato nosso foi um follow-up,
+  // o SAIR tira o cliente do follow-up (não de uma categoria de conteúdo).
+  const lastFollowUp = await FollowUpAction.findOne({
+    where: {
+      companyId: message.companyId,
+      contactId,
+      status: "done",
+      createdAt: { [Op.gte]: new Date(Date.now() - RECENT_DAYS * 24 * 3600 * 1000) }
+    },
+    order: [["createdAt", "DESC"]],
+    attributes: ["id", "createdAt"]
+  });
+  if (
+    lastFollowUp &&
+    (!last || new Date(lastFollowUp.createdAt).getTime() > new Date(last.sentAt).getTime())
+  ) {
+    await Contact.update({ followUpPaused: true } as any, {
+      where: { id: contactId, companyId: message.companyId }
+    });
+    logger.info(`[Follow-up] contato ${contactId} saiu do follow-up da IA (respondeu "${message.body}")`);
+    try {
+      const full = ticket?.id ? await Ticket.findByPk(ticket.id, { include: ["contact", "whatsapp"] }) : null;
+      if (full) {
+        // eslint-disable-next-line global-require
+        const { GetCompanySetting } = require("../../helpers/CheckSettings");
+        const reply = String(
+          (await GetCompanySetting(message.companyId, "followUpOptOutReply", "")) ||
+            "Tudo bem! Não vamos mais te enviar mensagens de acompanhamento. Se precisar, é só chamar por aqui. 😊"
+        );
+        // eslint-disable-next-line global-require
+        const SendWhatsAppMessage = require("../WbotServices/SendWhatsAppMessage").default;
+        await SendWhatsAppMessage({ body: reply, ticket: full });
+      }
+    } catch (err: any) {
+      logger.warn(`[Follow-up] confirmação de saída não enviada: ${err?.message}`);
+    }
+    return true;
+  }
+
   if (!last) return false;
   const cat = await ContentCategory.findByPk(last.categoryId);
   if (!cat) return false;

@@ -78,7 +78,8 @@ const UserModal = ({ open, onClose, userId }) => {
     profile: "user",
     whatsappNumber: "",
     isSeller: false,
-    isReception: false
+    isReception: false,
+    isSupport: false
   };
 
   const { user: loggedInUser } = useContext(AuthContext);
@@ -97,7 +98,8 @@ const UserModal = ({ open, onClose, userId }) => {
             ...data,
             whatsappNumber: data.whatsappNumber || "",
             isSeller: !!data.isSeller,
-            isReception: !!data.isReception
+            isReception: !!data.isReception,
+            isSupport: !!data.isSupport
           };
         });
         const userQueueIds = data.queues?.map(queue => queue.id);
@@ -283,6 +285,28 @@ const UserModal = ({ open, onClose, userId }) => {
                               />
                             }
                             label={i18n.t("userModal.form.isReception")}
+                          />
+                        )}
+                      </Field>
+                      <Field name="isSupport">
+                        {({ field, form }) => (
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                color="primary"
+                                checked={!!field.value}
+                                onChange={e =>
+                                  form.setFieldValue(
+                                    "isSupport",
+                                    e.target.checked
+                                  )
+                                }
+                                inputProps={{
+                                  "data-testid": "user-is-support"
+                                }}
+                              />
+                            }
+                            label={i18n.t("userModal.form.isSupport")}
                           />
                         )}
                       </Field>

@@ -2,6 +2,7 @@ import express from "express";
 import isAuth from "../middleware/isAuth";
 
 import * as CampaignController from "../controllers/CampaignController";
+import { setRouting } from "../services/CampaignService/CampaignReplyRouting";
 import multer from "multer";
 import uploadConfig from "../config/upload";
 
@@ -20,6 +21,13 @@ routes.get("/campaigns/:id/shippings", isAuth, CampaignController.shippings);
 routes.post("/campaigns", isAuth, CampaignController.store);
 
 routes.put("/campaigns/:id", isAuth, CampaignController.update);
+
+// Etiqueta e fila da resposta, em qualquer situação da campanha (18/12/2026)
+routes.put("/campaigns/:id/routing", isAuth, async (req, res) =>
+  res.json(
+    await setRouting(Number(req.user.companyId), Number(req.params.id), req.body || {})
+  )
+);
 
 routes.delete("/campaigns/:id", isAuth, CampaignController.remove);
 

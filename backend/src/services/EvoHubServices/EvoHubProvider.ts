@@ -137,6 +137,64 @@ export async function getMediaUrl(whatsapp: Whatsapp, mediaId: string): Promise<
 }
 
 /**
+ * Baixa uma mídia RECEBIDA (18/12/2026). A Cloud API devolve o link temporário
+ * (5 min) em GET /{media_id}; o download exige o mesmo token. Tentativas:
+ *  1) o link devolvido, com o token de canal;
+ *  2) o mesmo caminho passando pelo proxy do EvoHub (quando o link aponta
+ *     direto para a Meta e o token de canal não vale lá).
+ * Cada tentativa vai para o log com o status, para diagnóstico.
+ */
+export async function downloadMedia(
+  whatsapp: Whatsapp,
+  mediaId: string
+): Promise<{ data: Buffer; mimetype: string; size: number }> {
+  const api = client(whatsapp);
+  const { data: meta } = await api.get(`/${mediaId}`);
+  const url: string = meta?.url;
+  const mimetype: string = String(meta?.mime_type || "application/octet-stream");
+  if (!url) throw new Error(`mídia ${mediaId} sem url`);
+  const base = (whatsapp.evohubBaseUrl || DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const attempts: string[] = [url];
+  try {
+    const u = new URL(url);
+    const b = new URL(base);
+    if (u.host !== b.host) attempts.push(`${base}${u.pathname}${u.search}`);
+  } catch (e) {
+    // url relativa ou estranha: só a primeira tentativa
+  }
+  const errors: string[] = [];
+  // eslint-disable-next-line no-restricted-syntax
+  for (const target of attempts) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await axios.get(target, {
+        responseType: "arraybuffer",
+        headers: { Authorization: `Bearer ${whatsapp.evohubToken}` },
+        timeout: 60000,
+        maxContentLength: 100 * 1024 * 1024
+      });
+      const buf = Buffer.from(res.data);
+      const ct = String(res.headers?.["content-type"] || "");
+      if (!buf.length || /json|html/.test(ct)) {
+        errors.push(`${new URL(target).host}: resposta sem arquivo (${ct || "vazia"})`);
+        // eslint-disable-next-line no-continue
+        continue;
+      }
+      return { data: buf, mimetype, size: buf.length };
+    } catch (err: any) {
+      let host = target;
+      try {
+        host = new URL(target).host;
+      } catch (e) {
+        // ignora
+      }
+      errors.push(`${host}: ${err?.response?.status ? `HTTP ${err.response.status}` : err?.code || err?.message}`);
+    }
+  }
+  throw new Error(`download da mídia ${mediaId} falhou (${errors.join("; ")})`);
+}
+
+/**
  * Lista templates aprovados na WABA.
  * O endpoint do EvoHub às vezes devolve um erro de TLS intermitente
  * ("tlsv1 unrecognized name" / EPROTO) em alguns nós do balanceador. Então

@@ -72,6 +72,13 @@ import StoreVisit from "../models/StoreVisit";
 import LeadForm from "../models/LeadForm";
 import LeadFormSubmission from "../models/LeadFormSubmission";
 import ApiToken from "../models/ApiToken";
+import CrmTask from "../models/CrmTask";
+import AgentApproval from "../models/AgentApproval";
+import FollowUpRule from "../models/FollowUpRule";
+import FollowUpAction from "../models/FollowUpAction";
+import AppointmentType from "../models/AppointmentType";
+import AppointmentResource from "../models/AppointmentResource";
+import Appointment from "../models/Appointment";
 import ContactOptOut from "../models/ContactOptOut";
 
 const dbConfig = require("../config/database");
@@ -158,7 +165,14 @@ const models = [
   StoreVisit,
   LeadForm,
   LeadFormSubmission,
-  ApiToken
+  ApiToken,
+  CrmTask,
+  AgentApproval,
+  FollowUpRule,
+  FollowUpAction,
+  AppointmentType,
+  AppointmentResource,
+  Appointment
 ];
 
 sequelize.addModels(models);

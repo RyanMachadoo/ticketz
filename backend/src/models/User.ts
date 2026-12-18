@@ -67,6 +67,11 @@ class User extends Model<User> {
   @Column
   isReception: boolean;
 
+  // Colaborador de apoio: recebe test-drive, visita e avaliação (18/12/2026)
+  @Default(false)
+  @Column
+  isSupport: boolean;
+
   @Column(DataType.DATEONLY)
   presentOn: string;
 

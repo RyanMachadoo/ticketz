@@ -28,6 +28,7 @@ import { AddCircleOutline, DeleteOutline } from "@material-ui/icons";
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
 import toastError from "../../errors/toastError";
+import SystemToolsSection from "./SystemToolsSection";
 
 const useStyles = makeStyles(theme => ({
   section: {
@@ -117,7 +118,8 @@ const defaultForm = {
     blockedDomains: "",
     blockedKeywords: "",
     maskPii: false
-  }
+  },
+  systemTools: {}
 };
 
 const AIAgentModal = ({ open, onClose, agentId }) => {
@@ -263,7 +265,11 @@ const AIAgentModal = ({ open, onClose, agentId }) => {
                   ? data.guardrails.blockedKeywords.join(", ")
                   : "",
               maskPii: !!(data.guardrails && data.guardrails.maskPii)
-            }
+            },
+            systemTools:
+              data.systemTools && typeof data.systemTools === "object"
+                ? data.systemTools
+                : {}
           });
         } catch (err) {
           toastError(err);
@@ -413,7 +419,8 @@ const AIAgentModal = ({ open, onClose, agentId }) => {
           blockedDomains: form.guardrails.blockedDomains,
           blockedKeywords: form.guardrails.blockedKeywords,
           maskPii: !!form.guardrails.maskPii
-        }
+        },
+        systemTools: form.systemTools || {}
       };
       // Só envia a chave se o usuário digitou uma nova.
       if (form.apiKey && form.apiKey.trim()) {
@@ -1065,6 +1072,12 @@ const AIAgentModal = ({ open, onClose, agentId }) => {
             />
           </Grid>
         </Grid>
+
+        <Divider className={classes.section} />
+        <SystemToolsSection
+          value={form.systemTools}
+          onChange={v => setField("systemTools", v)}
+        />
 
         <Divider className={classes.section} />
         <Typography variant="subtitle1">

@@ -35,6 +35,14 @@ import {
 } from "./AgentGuardrails";
 import { recordTrace, TraceToolCall } from "./AgentTraceService";
 import {
+  buildSystemTools,
+  isSystemTool,
+  modeOf,
+  runSystemTool,
+  systemToolsPrompt
+} from "./AgentSystemTools";
+import { aiEnabled } from "../AIControlServices/AiControlService";
+import {
   scheduleInactivityCheck,
   cancelInactivityCheck
 } from "../../queues/AgentInactivityQueue";
@@ -61,7 +69,7 @@ const AGENT_TIMEZONE = process.env.AGENT_TIMEZONE || "America/Sao_Paulo";
 const runningTickets = new Set<number>();
 
 /** Data/hora atual, por extenso, no fuso configurado (horário de Brasília). */
-function nowInTimezone(): string {
+export function nowInTimezone(): string {
   try {
     return new Intl.DateTimeFormat("pt-BR", {
       timeZone: AGENT_TIMEZONE,
@@ -77,7 +85,7 @@ function nowInTimezone(): string {
   }
 }
 
-interface ConversationBuild {
+export interface ConversationBuild {
   messages: AnthropicMessage[];
   resetApplied: boolean; // histórico foi cortado por intervalo longo
   gapDays: number; // dias desde o último contato (quando houve corte)
@@ -115,7 +123,7 @@ const DISCOUNT_RE = /(descont|abaix|mais barat|melhor(a|ar)?\s*o?\s*pre|ultimo\s
 const GOODBYE_RE = /(passar (voce )?(pra|para|pro) (um |uma )?(vendedor|humano|atendente|pessoa)|vou te passar|te passo (pra|para)|te passar (pra|para)|transferir|transferindo|ja ja alguem (fala|te)|alguem (da equipe|ja ja)|um vendedor (que cuida|vai|ja)|atendimento humano|chamar um vendedor|sequencia com um vendedor|dar sequencia)/;
 
 /** Monta o bloco de campanhas vigentes (só as ativas) para o contexto. */
-function formatCampaigns(campaigns: any[]): string {
+export function formatCampaigns(campaigns: any[]): string {
   const active = (Array.isArray(campaigns) ? campaigns : []).filter(
     c => c && c.ativo !== false && (c.titulo || c.descricao)
   );
@@ -199,7 +207,7 @@ function detectStuck(
  * após a última mensagem fromMe), dando um começo limpo — a memória de longo
  * prazo continua provendo o contexto do cliente.
  */
-async function buildConversation(
+export async function buildConversation(
   ticketId: number,
   companyId: number,
   resetDays: number,
@@ -371,6 +379,13 @@ export async function handleAgentReply(
     if (!ticket || ticket.companyId !== companyId) return;
     if (ticket.status === "closed") return;
 
+    // Central da IA (18/12/2026): atendimento desligado = a IA não responde;
+    // a conversa fica aguardando um atendente.
+    if (!(await aiEnabled(companyId, "attendance"))) {
+      logger.info(`[Agente IA] atendimento da IA desligado na Central da IA (ticket=${ticketId}).`);
+      return;
+    }
+
     // Resolve o AGENTE: 1) fila com IA (controle clássico); senão 2) agente
     // PADRÃO da conexão (primeiro contato / ticket sem fila com IA), que só atua
     // quando NÃO há atendente humano no ticket.
@@ -379,7 +394,7 @@ export async function handleAgentReply(
     // 0) Fase 5: um FLUXO entregou esta conversa a um agente com um objetivo.
     // Só enquanto não há atendente humano no ticket.
     let flowSession: any = null;
-    if (!ticket.userId) {
+    if (!ticket.userId && (await aiEnabled(companyId, "flows"))) {
       try {
         // eslint-disable-next-line global-require
         const { agentSessionFor } = require("../FlowServices/FlowEngine");
@@ -522,6 +537,7 @@ export async function handleAgentReply(
         : "",
       "• Memória (anotar_memoria): no máximo uma anotação curta por resposta, só de fato novo e útil, sem dados sensíveis; e ainda assim responda ao cliente no mesmo turno.",
       "• Responda em português do Brasil.",
+      (await aiEnabled(companyId, "systemActions")) ? systemToolsPrompt(agent) : "",
       flowSession
         ? `OBJETIVO DESTA CONVERSA (definido por um fluxo de automação): ${flowSession.goal}\nQuando o objetivo for atingido, chame a ferramenta concluir_objetivo com um resumo curto e, no mesmo turno, responda ao cliente. Se o cliente pedir um humano ou o assunto fugir do seu alcance, transfira normalmente.`
         : ""
@@ -531,6 +547,12 @@ export async function handleAgentReply(
 
     const guardrails = normalizeGuardrails(agent.guardrails);
     const tools = buildAnthropicTools(agent.tools || [], { hasKnowledge });
+    // Ações no sistema (CRM, contato, tarefas, fluxos...) — 18/12/2026.
+    try {
+      tools.push(...(await buildSystemTools(agent, { companyId, ticketId })));
+    } catch (err: any) {
+      logger.warn(`[Agente IA] ferramentas do sistema indisponíveis: ${err?.message}`);
+    }
     let flowGoalDone = false;
     if (flowSession) {
       tools.push({
@@ -703,7 +725,15 @@ export async function handleAgentReply(
 
           const startedAt = Date.now();
           // eslint-disable-next-line no-await-in-loop
-          const result = await executeTool(tu.name, tu.input, agent.tools, ctx);
+          const result =
+            isSystemTool(tu.name) && modeOf(agent, tu.name) !== "off"
+              ? await runSystemTool(agent, tu.name, tu.input, {
+                  companyId,
+                  ticketId,
+                  contactId: contactId || null,
+                  agentId: agent.id
+                })
+              : await executeTool(tu.name, tu.input, agent.tools, ctx);
           const ms = Date.now() - startedAt;
           if (result.transferred) transferred = true;
 

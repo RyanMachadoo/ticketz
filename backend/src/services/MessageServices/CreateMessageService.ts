@@ -156,7 +156,17 @@ const CreateMessageService = async ({
     // (consome a mensagem: nem fluxo nem IA respondem).
     // eslint-disable-next-line global-require
     const { handleInboundOptOut } = require("../ContentServices/OptOutService");
-    handleInboundOptOut(message)
+    // Agendamentos (18/12/2026): Confirmar / Cancelar em resposta ao lembrete.
+    // eslint-disable-next-line global-require
+    const { handleAppointmentReply } = require("../AppointmentServices/AppointmentService");
+    // Campanhas (18/12/2026): etiqueta e fila da campanha que o cliente respondeu.
+    // eslint-disable-next-line global-require
+    const { applyCampaignReply } = require("../CampaignService/CampaignReplyRouting");
+    applyCampaignReply(message)
+      .catch(() => null)
+      .then(() => handleAppointmentReply(message))
+      .catch(() => false)
+      .then((handled: boolean) => (handled ? true : handleInboundOptOut(message)))
       .catch(() => false)
       .then((optedOut: boolean) => (optedOut ? true : handleInboundMessage(message)))
       .then((consumed: boolean) => {

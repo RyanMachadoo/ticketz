@@ -18,6 +18,7 @@ import { EditMessageProvider } from "../../context/EditingMessage/EditingMessage
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { TagsContainer } from "../TagsContainer";
+import AgentApprovals from "../AgentApprovals";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import useSettings from "../../hooks/useSettings";
 
@@ -229,6 +230,9 @@ const Ticket = () => {
             contact={tagsMode === "contact" && contact}
           />
         </Paper>
+        {ticket?.id && (
+          <AgentApprovals status="pending" ticketId={ticket.id} compact />
+        )}
         <ReplyMessageProvider>
           <EditMessageProvider>{renderMessagesList()}</EditMessageProvider>
         </ReplyMessageProvider>

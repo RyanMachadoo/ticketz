@@ -5,6 +5,7 @@ import uploadConfig from "../config/upload";
 import tokenAuth from "../middleware/tokenAuth";
 
 import * as MessageController from "../controllers/MessageController";
+import * as EvoHubMediaController from "../controllers/EvoHubMediaController";
 import isCompliant from "../middleware/isCompliant";
 
 const messageRoutes = Router();
@@ -23,6 +24,14 @@ messageRoutes.get(
   isAuth,
   isCompliant,
   MessageController.index
+);
+
+// Número oficial: baixar de novo a mídia recebida (18/12/2026)
+messageRoutes.post(
+  "/messages/:messageId/media-retry",
+  isAuth,
+  isCompliant,
+  EvoHubMediaController.retry
 );
 
 messageRoutes.get(

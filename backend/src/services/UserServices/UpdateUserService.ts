@@ -15,6 +15,7 @@ interface UserData {
   whatsappNumber?: string;
   isSeller?: boolean;
   isReception?: boolean;
+  isSupport?: boolean;
 }
 
 interface Request {
@@ -72,6 +73,7 @@ const UpdateUserService = async ({
   if (requestUser.profile === "admin") {
     if (userData.isSeller !== undefined) extra.isSeller = !!userData.isSeller;
     if (userData.isReception !== undefined) extra.isReception = !!userData.isReception;
+    if (userData.isSupport !== undefined) extra.isSupport = !!userData.isSupport;
     await user.update({
       email,
       password,
@@ -101,6 +103,7 @@ const UpdateUserService = async ({
     whatsappNumber: user.whatsappNumber,
     isSeller: user.isSeller,
     isReception: user.isReception,
+    isSupport: user.isSupport,
     companyId: user.companyId,
     company,
     queues: user.queues

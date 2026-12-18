@@ -38,6 +38,7 @@ import {
 } from "@material-ui/core";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import ConfirmationModal from "../ConfirmationModal";
+import CampaignReplyRouting from "./CampaignReplyRouting";
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -354,6 +355,8 @@ const CampaignModal = ({
     templateLanguage: "",
     templateParams: [],
     sellerButtons: "",
+    tagId: "",
+    queueId: "",
     companyId
   };
 
@@ -737,6 +740,12 @@ const CampaignModal = ({
                       disabled={!campaignEditable}
                     />
                   </Grid>
+                  <CampaignReplyRouting
+                    values={values}
+                    setFieldValue={setFieldValue}
+                    campaignId={campaignId}
+                    editable={campaignEditable}
+                  />
                   {isOfficial ? (
                     <TemplateSection
                       values={values}

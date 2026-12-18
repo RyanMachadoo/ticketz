@@ -271,6 +271,91 @@ const messages = {
         }
       },
       aiAgents: {
+        systemTools: {
+          title: "Actions in the system (CRM)",
+          hint: "What this agent can do on its own during conversations and flows. Actions set to \"Ask approval\" wait in AI approvals until someone approves.",
+          recommended: "Use recommended",
+          none: "Turn all off",
+          modes: {
+            off: "Off",
+            auto: "Automatic",
+            approval: "Ask approval"
+          },
+          groups: {
+            read: "Lookup",
+            deals: "Pipeline deals",
+            contact: "Contact and history",
+            automation: "Tasks and automations",
+            wallet: "Wallet",
+            schedule: "Schedule"
+          },
+          tools: {
+            consultar_cliente: {
+              name: "Customer 360 lookup",
+              desc: "Data, tags, wallet owner, deals, purchases and service orders, tasks."
+            },
+            negocio_salvar: {
+              name: "Create/update deal",
+              desc: "Creates or updates the pipeline deal without duplicating."
+            },
+            negocio_mover_etapa: {
+              name: "Move stage",
+              desc: "E.g. booked a visit, got a proposal."
+            },
+            negocio_ganho: {
+              name: "Mark as won",
+              desc: "Sale confirmed."
+            },
+            negocio_perdido: {
+              name: "Mark as lost",
+              desc: "With a reason."
+            },
+            contato_atualizar: {
+              name: "Update contact",
+              desc: "Name, e-mail, document and other fields."
+            },
+            etiquetas_alterar: {
+              name: "Tags",
+              desc: "Adds or removes existing tags (does not create)."
+            },
+            nota_registrar: {
+              name: "Add note",
+              desc: "Note on the deal or ticket history."
+            },
+            tarefa_criar: {
+              name: "Create follow-up task",
+              desc: "For a salesperson, with date and time."
+            },
+            fluxo_iniciar: {
+              name: "Start flow",
+              desc: "Puts the customer into an active manual flow."
+            },
+            template_enviar: {
+              name: "Send template",
+              desc: "Approved Meta template (outside the 24h window)."
+            },
+            carteira_definir_dono: {
+              name: "Change wallet owner",
+              desc: "Sets the salesperson responsible for the customer."
+            },
+            agenda_consultar: {
+              name: "Check free times",
+              desc: "Test drive, visit, trade-in appraisal and workshop (service advisor agenda from Bravos)."
+            },
+            agendamento_marcar: {
+              name: "Book appointment",
+              desc: "Books a free time directly; the team gets a notice."
+            },
+            agendamento_remarcar: {
+              name: "Reschedule",
+              desc: "Moves the customer's appointment to another free time."
+            },
+            agendamento_cancelar: {
+              name: "Cancel appointment",
+              desc: "Only when the customer asks."
+            }
+          }
+        },
         title: "AI Agents",
         add: "Add agent",
         hint:
@@ -1982,6 +2067,7 @@ const messages = {
           whatsappNumberHint: "Receives client notices from the official number (with country and area code).",
           isSeller: "Salesperson (store rotation and portfolio)",
           isReception: "Reception (registers visits and assigns clients)",
+          isSupport: "Support (test drive, visit and appraisal)",
           storeHint: "Salespeople see only their own portfolio. Reception sees all and registers visits."
         },
         buttons: {
@@ -2328,6 +2414,426 @@ const messages = {
           confirmDelete: "Delete this token? Systems using it stop working immediately."
         }
       },
+      crmTasks: {
+        title: "Tasks",
+        new: "New task",
+        newTitle: "New task",
+        editTitle: "Edit task",
+        saved: "Task saved",
+        empty: "No tasks here.",
+        confirmDelete: "Delete this task?",
+        complete: "Complete",
+        reopen: "Reopen",
+        edit: "Edit",
+        delete: "Delete",
+        openChat: "Open conversation",
+        late: "overdue",
+        noAssignee: "unassigned",
+        aiAssigneeHint: "The AI itself makes this follow-up on time, via WhatsApp.",
+        byPerson: "person",
+        cancel: "Cancel",
+        save: "Save",
+        filters: {
+          today: "Today and overdue",
+          open: "Open",
+          overdue: "Overdue",
+          done: "Done",
+          mine: "Mine",
+          all: "All"
+        },
+        col: {
+          task: "Task",
+          client: "Customer",
+          due: "Due",
+          assignee: "Assignee",
+          origin: "Created by"
+        },
+        f: {
+          title: "What to do",
+          due: "When",
+          assignee: "Assignee",
+          client: "Customer",
+          deal: "Deal",
+          noDeal: "None",
+          description: "Details"
+        }
+      },
+      aiApprovals: {
+        title: "AI approvals",
+        hint: "Sensitive actions requested by AI agents. Approving runs them right away; rejecting does nothing.",
+        tabs: {
+          pending: "Pending",
+          history: "History"
+        },
+        approve: "Approve",
+        reject: "Reject",
+        approved: "Approved and done",
+        rejected: "Rejected",
+        openChat: "Open conversation",
+        approver: "approver",
+        emptyPending: "No pending approvals.",
+        empty: "Nothing here.",
+        status: {
+          pending: "Pending",
+          approved: "Approved",
+          rejected: "Rejected",
+          failed: "Failed"
+        }
+      },
+      agenda: {
+        title: "Schedule",
+        new: "New appointment",
+        newTitle: "New appointment",
+        rescheduleTitle: "Reschedule",
+        book: "Book",
+        reschedule: "Reschedule",
+        booked: "Booked",
+        rescheduled: "Rescheduled",
+        cancel: "Close",
+        back: "Back",
+        today: "Today",
+        empty: "free",
+        showCanceled: "Show canceled",
+        freeTimes: "Free times",
+        noSlots: "No free times on this day.",
+        slotsError: "Could not load the times.",
+        pickTime: "Pick a free time.",
+        pickClient: "Pick the customer.",
+        cancelTitle: "Cancel appointment",
+        cancelReason: "Reason (optional)",
+        cancelAction: "Cancel appointment",
+        tabs: {
+          week: "Week",
+          settings: "Settings"
+        },
+        days: {
+          "0": "sun",
+          "1": "mon",
+          "2": "tue",
+          "3": "wed",
+          "4": "thu",
+          "5": "fri",
+          "6": "sat"
+        },
+        status: {
+          scheduled: "Booked",
+          confirmed: "Confirmed",
+          done: "Attended",
+          no_show: "No-show",
+          canceled: "Canceled"
+        },
+        actions: {
+          openChat: "Open conversation",
+          confirm: "Confirm",
+          done: "Attended",
+          noShow: "No-show",
+          reschedule: "Reschedule",
+          cancel: "Cancel"
+        },
+        f: {
+          type: "Type",
+          client: "Customer",
+          date: "Day",
+          car: "Test-drive car",
+          anyCar: "Any free car",
+          consultant: "Service advisor",
+          anyConsultant: "Any free advisor",
+          vehicle: "Vehicle of interest (optional)",
+          vehicleOwn: "Customer vehicle (model, year, plate)",
+          notes: "Notes"
+        },
+        contact: {
+          title: "Appointments",
+          new: "Book",
+          none: "No appointments booked."
+        },
+        settings: {
+          saved: "Settings saved",
+          save: "Save",
+          active: "Active",
+          inactive: "Off",
+          hours: "Opening hours (Brasília)",
+          typeHint: {
+            test_drive: "Booked with a free support staff member and a free test-drive car.",
+            visit: "Booked with a free support staff member, who greets the customer and calls the seller.",
+            trade_in: "Booked with a free support staff member to appraise the trade-in car.",
+            service: "Free times of the service advisors read live from your API (Bravos). The advisor gets a notice and enters it in Bravos."
+          },
+          f: {
+            name: "Name",
+            duration: "Duration (min)",
+            minNotice: "Minimum notice (h)",
+            maxDays: "Up to how many days ahead",
+            location: "Location (goes in the reminder)",
+            locationPh: "E.g.: Francauto VW — Av. Brasil, 1000"
+          },
+          api: {
+            title: "Advisors' schedule (your API)",
+            hint: "Ticketz does not access the Bravos database: it calls your internal API when the customer asks for a time.",
+            url: "API address",
+            token: "Token (Bearer)",
+            notify: "Workshop WhatsApp (if the advisor has none)",
+            test: "Test connection",
+            testOk: "OK: {{n}} free time(s) on {{date}}.",
+            contract: "GET {url}/agenda?data=YYYY-MM-DD  (Authorization: Bearer {token})\n\nResponse: { \"horarios\": [ { \"inicio\": \"2026-12-21 08:00\", \"fim\": \"2026-12-21 09:00\", \"consultor\": { \"id\": \"12\", \"nome\": \"João\", \"whatsapp\": \"5516999990000\" } } ] }\n\nOne item per FREE time of each advisor. \"fim\" and \"whatsapp\" are optional. Brasília time (or ISO with offset)."
+          },
+          reminder: {
+            title: "Customer reminder",
+            hint: "Sent the day before at 18:00 and 2h before. Without a template it only reaches customers from the last 24h. Use a template with Confirm / Reschedule / Cancel buttons.",
+            template: "Approved template",
+            none: "None (only within 24h)",
+            param: "Parameter {{n}}"
+          },
+          support: {
+            title: "Support staff",
+            hint: "They get test drives, visits and appraisals. Tick \"Support\" on the user and set their WhatsApp to receive notices.",
+            manage: "Users",
+            none: "No support staff: test drive, visit and appraisal have no free times.",
+            noWhatsapp: "no WhatsApp"
+          },
+          cars: {
+            title: "Test-drive cars",
+            hint: "Each car can have only one test drive per time. The AI only offers free cars.",
+            name: "Car",
+            plate: "Plate",
+            active: "Active",
+            add: "Add"
+          }
+        }
+      },
+      aiControl: {
+        title: "AI control center",
+        hint: "One place to turn the AI on and off. The master switch stops everything at once; each function has its own switch and shows whether it works or what is missing. When the master is turned back on, each function returns as it was.",
+        refresh: "Refresh",
+        masterName: "the master switch",
+        masterOn: "AI on",
+        masterOff: "AI off",
+        masterOnHint: "The functions turned on below are acting.",
+        masterOffHint: "No AI is acting: conversations wait for an agent, no follow-up, no actions and no AI in flows.",
+        masterOnToast: "AI turned on",
+        masterOffToast: "AI turned off across the system",
+        lastChange: "last change: {{name}} at {{at}}",
+        confirmOffTitle: "Turn off all AI?",
+        confirmOffText: "The AI stops immediately: it does not answer customers, does not follow up, does not touch the CRM and flows continue without AI. Conversations wait for an agent. You can turn it back on any time.",
+        fix: "Fix",
+        configure: "Configure",
+        agentsTitle: "AI agents",
+        historyTitle: "Latest changes",
+        noAgents: "No agents registered.",
+        notUsed: "not in use",
+        actionsOn: "{{n}} on",
+        actionsOff: "none",
+        noKey: "no API key",
+        turnedOn: "turned on",
+        turnedOff: "turned off",
+        col: {
+          agent: "Agent",
+          usedIn: "Where it works",
+          actions: "System actions",
+          key: "API key",
+          active: "Active"
+        },
+        status: {
+          ok: "Working",
+          warn: "Attention",
+          error: "Problem",
+          off: "Off",
+          offByMaster: "Stopped (master)"
+        },
+        features: {
+          attendance: {
+            title: "AI service",
+            desc: "The AI answers customers on the configured connections and queues. Off: conversations wait for an agent."
+          },
+          systemActions: {
+            title: "System actions",
+            desc: "The AI works on the CRM, tasks, tags, flows, templates and wallet (per agent). Off: the AI only chats."
+          },
+          followUp: {
+            title: "Automatic follow-up",
+            desc: "The AI reaches out on its own (lead with no answer, stalled deal, silent customer) and makes the callbacks it scheduled. Off: AI tasks go back to the seller."
+          },
+          flows: {
+            title: "AI in flows",
+            desc: "AI blocks in flows: classify, write, extract data and hand over to an agent. Off: flows continue on the path without AI."
+          }
+        },
+        diag: {
+          attendance_not_linked: "No connection or queue has an AI agent: the AI serves nobody.",
+          attendance_linked: "Serving on connections: {{conns}} · queues: {{queues}}",
+          agent_missing: "{{where}}: agent {{agent}} no longer exists.",
+          agent_inactive: "{{where}}: agent {{agent}} is inactive.",
+          agent_nokey: "{{where}}: agent {{agent}} has no API key.",
+          conn_disconnected: "Connection {{conn}} disconnected ({{status}}).",
+          actions_none: "No active agent has system actions turned on.",
+          actions_agents: "Agents with actions on: {{agents}}",
+          actions_pending: "{{n}} AI approval(s) waiting for someone.",
+          sellers_no_whatsapp: "{{n}} seller(s) without WhatsApp (they get no notices): {{names}}",
+          notice_no_official: "No official connection to send team notices.",
+          notice_tpl_missing: "Template {{name}} not found at Meta: approvals and notices do not reach WhatsApp.",
+          notice_tpl_pending: "Template {{name}} not approved by Meta yet ({{status}}).",
+          notice_tpl_unknown: "Could not check template {{name}} at Meta right now.",
+          followup_none_active: "No follow-up rule turned on.",
+          followup_active: "{{n}} rule(s) on: {{rules}}",
+          rule_no_template: "Rule {{rule}} has no template: it only talks to customers from the last 24h.",
+          followup_tasks_off: "The AI's own tasks are off (callbacks stay with the seller).",
+          followup_today: "{{n}} follow-up(s) sent today.",
+          flows_no_ai: "No active flow uses AI blocks.",
+          flows_ai: "{{n}} active flow(s) with AI: {{flows}}",
+          appointments_no_support: "Schedule: no support staff (test drive, visit and appraisal have no times).",
+          appointments_no_cars: "Schedule: test drive on without cars registered.",
+          appointments_service_api: "Schedule: workshop on without the API address.",
+          appointments_no_reminder_tpl: "Schedule without reminder template: {{types}} (only reminds customers from the last 24h)."
+        }
+      },
+      followUp: {
+        title: "AI follow-up",
+        hint: "The AI reaches out on its own: new leads with no answer, stalled deals, customers who stopped replying and the callbacks it scheduled itself. Within 24h it writes freely; outside, it uses the template chosen in the rule. If the customer has a wallet owner, the conversation goes to that seller, who gets a notice. A reply or STOP ends it.",
+        newRule: "New rule",
+        newTitle: "New rule",
+        editTitle: "Edit rule",
+        saved: "Rule saved",
+        deleted: "Rule deleted",
+        confirmDelete: "Delete the rule \"{{name}}\"?",
+        confirmDeleteHint: "The contact history is kept.",
+        empty: "No rules yet. Create the first one in \"New rule\" — it starts off so you can check the preview.",
+        emptyHistory: "No follow-ups yet.",
+        emptyPaused: "No paused customers.",
+        pausedHint: "Customers who replied STOP after a follow-up or were paused in the contact panel. The AI does not follow up with them.",
+        resume: "Resume",
+        loadMore: "Load more",
+        openChat: "Open conversation",
+        preview: "Preview: who would get it now",
+        previewTitle: "Preview — {{name}}",
+        previewInside: "Inside the sending hours.",
+        previewOutside: "Outside the sending hours. Next window: {{at}}.",
+        previewInactive: "The rule is off: nothing is sent until you turn it on.",
+        previewEmpty: "Nobody matches this rule right now.",
+        previewSince: "since {{at}}",
+        previewAttempts: "{{n}} attempt(s) already made",
+        edit: "Edit",
+        delete: "Delete",
+        on: "On",
+        off: "Off",
+        all: "All",
+        close: "Close",
+        cancel: "Cancel",
+        save: "Save",
+        inactive: "inactive",
+        official: "official",
+        noTemplateWarn: "No template: the AI only talks to customers who messaged in the last 24h.",
+        agentInactiveWarn: "This rule's agent is inactive.",
+        noReplyHint: "With a pipeline, only customers with an open deal in it are included (even closed conversations). Without: open or waiting conversations.",
+        goalHint: "The AI reads the conversation, the customer's memory and the deal, and decides whether to reach out. If it makes no sense (already bought, said no), it does not send.",
+        templateHint: "Outside WhatsApp's 24h window the AI can only send an approved template. It decides whether to send; this is the text.",
+        templateQrHint: "QR connection: outside 24h the AI does not start conversations (avoids number bans).",
+        noOfficial: "No official connection: the AI only talks to customers who messaged in the last 24h.",
+        limitsHint: "Stops when the customer replies (the count restarts) or sends STOP. Limits are per customer, across all rules.",
+        taskLimitsHint: "AI tasks follow the sending hours and daily limit. If the AI cannot reach the customer, the task goes back to the seller with a reminder.",
+        tabs: {
+          rules: "Rules",
+          history: "History",
+          paused: "Paused customers"
+        },
+        s: {
+          when: "When",
+          where: "Who is included",
+          goal: "AI goal",
+          template: "Outside the 24h window",
+          limits: "Limits",
+          window: "Sending hours (Brasília)"
+        },
+        f: {
+          name: "Name",
+          agent: "AI agent",
+          active: "Rule on",
+          connection: "Connection",
+          connectionAuto: "The customer's conversation one",
+          queues: "Queues",
+          allQueues: "All queues",
+          pipeline: "Only with an open deal in the pipeline",
+          pipelineRequired: "Pipeline",
+          anyPipeline: "Any (or no deal)",
+          stages: "Stages",
+          allStages: "All stages",
+          template: "Approved template",
+          noTemplate: "None (only within 24h)",
+          param: "Parameter {{n}}",
+          maxAttempts: "Attempts without reply",
+          interval: "Minimum interval",
+          dailyLimit: "Maximum per day",
+          notifyOwner: "Notify the seller on WhatsApp when the AI follows up",
+          rule: "Rule",
+          result: "Result"
+        },
+        units: {
+          minutes: "min",
+          hours: "hour(s)",
+          days: "day(s)"
+        },
+        meta: {
+          after: "after {{delay}}",
+          pipeline: "pipeline {{name}}",
+          today: "Today: {{n}}/{{limit}}",
+          limits: "up to {{attempts}} attempts, {{interval}} between contacts",
+          lastRun: "last check {{at}}"
+        },
+        col: {
+          when: "When",
+          client: "Customer",
+          rule: "Rule",
+          result: "Result",
+          summary: "Message / reason",
+          notified: "Seller notified"
+        },
+        status: {
+          done: "Sent",
+          nothing: "AI did not reach out",
+          skipped: "Skipped",
+          failed: "Failed"
+        },
+        kind: {
+          text: "AI message",
+          template: "template",
+          none: "-"
+        },
+        window: {
+          enabled: "Only send on these days and hours"
+        },
+        triggers: {
+          new_lead: {
+            name: "New lead with no answer",
+            desc: "Customer wrote and nobody answered, or a new lead (form, integration) with no contact from us.",
+            delayLabel: "No answer for",
+            goalPlaceholder: "E.g.: greet, find out which car they want and whether they want a financing quote or a visit."
+          },
+          stale_deal: {
+            name: "Deal stalled in stage",
+            desc: "Open deal with no change and no conversation for a while.",
+            delayLabel: "Stalled for",
+            goalPlaceholder: "E.g.: revisit the proposal, answer questions and invite for a test drive."
+          },
+          no_reply: {
+            name: "Customer stopped replying",
+            desc: "Our message was the last one and the customer went silent.",
+            delayLabel: "No reply for",
+            goalPlaceholder: "E.g.: ask if there are any questions about the proposal, without pressure."
+          },
+          agent_task: {
+            name: "The AI's own tasks",
+            desc: "Callbacks the AI scheduled in the conversation (e.g.: \"call me tomorrow at 10\"). On time, it reaches out itself.",
+            delayLabel: "",
+            goalPlaceholder: "E.g.: pick up exactly what was agreed with the customer."
+          }
+        },
+        contact: {
+          title: "AI follow-up",
+          hint: "The AI may reach out to this customer on its own.",
+          pausedHint: "Paused: the AI does not follow up with this customer.",
+          on: "On",
+          off: "Paused"
+        }
+      },
       inbox: {
         folders: {
           mine: "Mine",
@@ -2461,6 +2967,10 @@ const messages = {
           crm: "Pipelines (CRM)",
           flows: "Flows",
           crmMetrics: "CRM metrics",
+          aiApprovals: "AI approvals",
+          agenda: "Schedule",
+          aiControl: "AI control center",
+          followUp: "AI follow-up",
           contents: "Contents",
           waUsage: "Costs / Usage",
           aiAgents: "AI Agents",
@@ -2641,6 +3151,16 @@ const messages = {
           new: "New Campaign",
           update: "Edit Campaign",
           readonly: "Read-only",
+          routing: {
+            title: "Replies to this campaign",
+            hint: "Whoever replies within 7 days gets the tag (on the conversation and the contact) and the conversation goes to the chosen queue — only that queue's agents reply. Applies even if the customer has a wallet owner. Can be changed at any time.",
+            tag: "Reply tag",
+            queue: "Queue for replies",
+            none: "No tag",
+            noQueue: "Do not change the queue",
+            saveNow: "Save tag and queue",
+            saved: "Campaign tag and queue saved"
+          },
           form: {
             name: "Name",
             message1: "Message 1",
@@ -3158,6 +3678,7 @@ const messages = {
         }
       },
       messagesList: {
+        mediaRetry: "Media not loaded — download now",
         header: {
           assignedTo: "Assigned to:",
           buttons: {
@@ -3414,7 +3935,39 @@ const messages = {
         ERR_LEAD_FORM_FLOW_NOT_FOUND: "Flow not found.",
         ERR_LEAD_FORM_FLOW_NO_TRIGGER: "This flow does not start with \"API event\". Choose another or create a new one.",
         ERR_LEAD_FORM_FLOW_NO_EVENT: "The flow trigger has no event code.",
-        ERR_LEAD_FORM_REQUIRED_FIELD: "Fill in the required fields."
+        ERR_LEAD_FORM_REQUIRED_FIELD: "Fill in the required fields.",
+        ERR_CRM_TASK_TITLE_REQUIRED: "Enter what to do.",
+        ERR_CRM_TASK_DUE_INVALID: "Invalid date and time.",
+        ERR_CRM_TASK_NOT_FOUND: "Task not found.",
+        ERR_CRM_TASK_FORBIDDEN: "Only the assignee, the creator or an admin can change this task.",
+        ERR_CRM_TASK_ASSIGNEE_NOT_FOUND: "Assignee not found.",
+        ERR_CRM_TASK_DEAL_OTHER_CONTACT: "The deal belongs to another customer.",
+        ERR_CRM_TASK_STATUS_INVALID: "Invalid status.",
+        ERR_AGENT_APPROVAL_NOT_FOUND: "Approval not found.",
+        ERR_AGENT_APPROVAL_FORBIDDEN: "You cannot decide this approval.",
+        ERR_AGENT_APPROVAL_ALREADY_DECIDED: "This approval was already decided.",
+        ERR_FOLLOWUP_RULE_NOT_FOUND: "Follow-up rule not found.",
+        ERR_FOLLOWUP_TRIGGER_INVALID: "Invalid trigger.",
+        ERR_FOLLOWUP_NAME_REQUIRED: "Give the rule a name.",
+        ERR_FOLLOWUP_AGENT_REQUIRED: "Choose the AI agent that will follow up.",
+        ERR_FOLLOWUP_CONNECTION_INVALID: "Invalid connection.",
+        ERR_FOLLOWUP_PIPELINE_REQUIRED: "Choose the pipeline of the stalled deals.",
+        ERR_FOLLOWUP_TASK_RULE_EXISTS: "There is already an AI tasks rule. Edit the existing one.",
+        ERR_APPOINTMENT_TYPE_NOT_FOUND: "Appointment type not found.",
+        ERR_APPOINTMENT_TYPE_NAME_REQUIRED: "Give the appointment type a name.",
+        ERR_APPOINTMENT_API_URL_INVALID: "Invalid API address (use http:// or https://).",
+        ERR_APPOINTMENT_API_REQUIRED: "Set the workshop API address before turning it on.",
+        ERR_APPOINTMENT_CAR_NAME_REQUIRED: "Enter the car name.",
+        ERR_APPOINTMENT_CAR_NOT_FOUND: "Car not found.",
+        ERR_APPOINTMENT_CAR_IN_USE: "This car has test drives booked. Deactivate it instead of deleting.",
+        ERR_APPOINTMENT_DATE_INVALID: "Invalid date.",
+        ERR_APPOINTMENT_NOT_FOUND: "Appointment not found.",
+        ERR_APPOINTMENT_NOT_ACTIVE: "This appointment is already closed or canceled.",
+        ERR_APPOINTMENT_STATUS_INVALID: "Invalid status.",
+        ERR_CAMPAIGN_TAG_NOT_FOUND: "Tag not found.",
+        ERR_CAMPAIGN_QUEUE_NOT_FOUND: "Queue not found.",
+        ERR_MEDIA_NOT_RETRYABLE: "This media cannot be downloaded again.",
+        ERR_MEDIA_DOWNLOAD_FAILED: "Could not download the media now (Meta keeps it for 7 days). Try again later."
       },
       phoneCall: {
         hangup: "Hang up"

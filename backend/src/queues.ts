@@ -29,6 +29,9 @@ import { startCampaignQueues } from "./queues/campaign";
 import { startAutomationQueue } from "./queues/AutomationQueue";
 import { startFlowQueue } from "./queues/FlowQueue";
 import { startContentQueue } from "./queues/ContentQueue";
+import { startTaskQueue } from "./queues/TaskQueue";
+import { startFollowUpQueue } from "./queues/FollowUpQueue";
+import { startAppointmentQueue } from "./queues/AppointmentQueue";
 import { clearRepeatableJobsFromQueues } from "./queues/repeatableJobs";
 import OutOfTicketMessage from "./models/OutOfTicketMessages";
 import { getJidOf } from "./services/WbotServices/getJidOf";
@@ -658,6 +661,21 @@ export async function startQueueProcess() {
 
   startContentQueue().then(() => {
     logger.info("Content processing functions started");
+  });
+
+  // Tarefas do CRM (18/12/2026): lembrete no horário
+  startTaskQueue().then(() => {
+    logger.info("CRM task processing functions started");
+  });
+
+  // Follow-up autônomo da IA (18/12/2026)
+  startFollowUpQueue().then(() => {
+    logger.info("Follow-up processing functions started");
+  });
+
+  // Agendamentos (18/12/2026): lembretes
+  startAppointmentQueue().then(() => {
+    logger.info("Appointment processing functions started");
   });
 
   messageQueue.process("SendMessage", handleSendMessage);

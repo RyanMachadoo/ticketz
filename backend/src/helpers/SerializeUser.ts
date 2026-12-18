@@ -15,6 +15,7 @@ interface SerializedUser {
   whatsappNumber: string | null;
   isSeller: boolean;
   isReception: boolean;
+  isSupport: boolean;
 }
 
 export const SerializeUser = async (user: User): Promise<SerializedUser> => {
@@ -29,6 +30,7 @@ export const SerializeUser = async (user: User): Promise<SerializedUser> => {
     queues: user.queues,
     whatsappNumber: user.whatsappNumber || null,
     isSeller: !!user.isSeller,
-    isReception: !!user.isReception
+    isReception: !!user.isReception,
+    isSupport: !!user.isSupport
   };
 };

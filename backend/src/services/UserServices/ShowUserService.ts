@@ -19,7 +19,8 @@ const ShowUserService = async (
       "tokenVersion",
       "whatsappNumber",
       "isSeller",
-      "isReception"
+      "isReception",
+      "isSupport"
     ],
     include: [
       {

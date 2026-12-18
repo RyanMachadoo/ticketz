@@ -44,7 +44,8 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     queueIds,
     whatsappNumber,
     isSeller,
-    isReception
+    isReception,
+    isSupport
   } = req.body;
   let userCompanyId: number | null = null;
 
@@ -73,7 +74,8 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     queueIds,
     whatsappNumber,
     isSeller,
-    isReception
+    isReception,
+    isSupport
   });
 
   const io = getIO();

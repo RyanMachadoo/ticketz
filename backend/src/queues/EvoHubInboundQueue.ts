@@ -11,6 +11,10 @@ import { dispatchWebhookEvent } from "../services/WebhookServices/DispatchWebhoo
 import { handleCampaignButtonLead } from "../services/CampaignService/HandleCampaignButtonLead";
 import { handleSurveyReply } from "../services/AutomationServices/HandleSurveyReplyService";
 import { dispatchMessageStatus } from "../services/WebhookServices/DispatchMessageStatus";
+import {
+  applyRevoke,
+  buildInboundContent
+} from "../services/EvoHubServices/EvoHubInboundContent";
 
 /**
  * Processa em background os eventos recebidos do EvoHub (Cloud API oficial).
@@ -50,53 +54,6 @@ const ACK_MAP: Record<string, number> = {
 };
 
 /**
- * Extrai corpo + tipo de mídia de uma mensagem recebida.
- * OBS: em mídia, guardamos o media_id da Meta em mediaUrl. O download real
- * (getMediaUrl -> baixar -> salvar no /public) é um passo separado (ver TODO).
- */
-function extractContent(msg: any): {
-  body: string;
-  mediaType: string;
-  mediaUrl?: string;
-} {
-  switch (msg.type) {
-    case "text":
-      return { body: msg.text?.body || "", mediaType: "chat" };
-    case "image":
-      return { body: msg.image?.caption || "", mediaType: "image", mediaUrl: msg.image?.id };
-    case "video":
-      return { body: msg.video?.caption || "", mediaType: "video", mediaUrl: msg.video?.id };
-    case "audio":
-      return { body: "", mediaType: "audio", mediaUrl: msg.audio?.id };
-    case "document":
-      return {
-        body: msg.document?.caption || msg.document?.filename || "",
-        mediaType: "document",
-        mediaUrl: msg.document?.id
-      };
-    case "sticker":
-      return { body: "", mediaType: "sticker", mediaUrl: msg.sticker?.id };
-    case "location":
-      return {
-        body: `location: ${msg.location?.latitude},${msg.location?.longitude}`,
-        mediaType: "chat"
-      };
-    case "button":
-      return { body: msg.button?.text || "", mediaType: "chat" };
-    case "interactive":
-      return {
-        body:
-          msg.interactive?.button_reply?.title ||
-          msg.interactive?.list_reply?.title ||
-          "",
-        mediaType: "chat"
-      };
-    default:
-      return { body: `[tipo '${msg.type}' ainda nao tratado]`, mediaType: "chat" };
-  }
-}
-
-/**
  * Processa um envelope do EvoHub (mensagens recebidas + status). Usado pela
  * fila e também direto pelo controller quando o Redis/fila está indisponível.
  */
@@ -121,6 +78,20 @@ export async function processEvoHubPayload(
     // 1) Mensagens RECEBIDAS
     for (const msg of value.messages || []) {
       const waId: string = msg.from; // ex.: "5516999999999"
+
+      // Cliente apagou uma mensagem (revoke): marca a original como apagada,
+      // sem criar mensagem nova nem reabrir a conversa (18/12/2026).
+      if (msg.type === "revoke" || msg.type === "deleted") {
+        const c = await buildInboundContent(whatsapp, null, msg);
+        await applyRevoke(companyId, c.revokeOf, msg);
+        continue;
+      }
+      if (
+        msg.type === "request_welcome" ||
+        (msg.type === "reaction" && !msg.reaction?.emoji)
+      ) {
+        continue;
+      }
       const profileName =
         value.contacts?.find((c: any) => c.wa_id === waId)?.profile?.name || waId;
 
@@ -139,7 +110,9 @@ export async function processEvoHubPayload(
         { incrementUnread: true }
       );
 
-      const { body, mediaType, mediaUrl } = extractContent(msg);
+      // Mídia é baixada e salva aqui (antes ficava só o id da Meta).
+      const content = await buildInboundContent(whatsapp, ticket, msg);
+      const { body, mediaType, mediaUrl } = content;
 
       // Diagnóstico: o que o EvoHub entregou de fato (tipo/mídia/campos do
       // botão/contexto). Ajuda a ver se o toque chega como "button",
@@ -156,27 +129,27 @@ export async function processEvoHubPayload(
       // guarda a citação quando a mensagem citada existe no banco. Os fluxos
       // usam isso para casar a resposta com a pergunta certa.
       let quotedMsgId: string | undefined;
-      if (msg.context?.id) {
-        const quotedExists = await Message.count({ where: { id: msg.context.id } });
-        if (quotedExists) quotedMsgId = msg.context.id;
+      const quotedRef = content.reaction?.targetId || msg.context?.id;
+      if (quotedRef) {
+        const quotedExists = await Message.count({ where: { id: quotedRef } });
+        if (quotedExists) quotedMsgId = quotedRef;
       }
 
-      await CreateMessageService({
-        messageData: {
-          id: msg.id, // wamid oficial
-          ticketId: ticket.id,
-          contactId: contact.id,
-          quotedMsgId,
-          body,
-          fromMe: false,
-          read: false,
-          mediaType,
-          mediaUrl,
-          ack: 0,
-          channel: EVOHUB_CHANNEL
-        },
-        companyId
-      });
+      const messageData: any = {
+        id: msg.id, // wamid oficial
+        ticketId: ticket.id,
+        contactId: contact.id,
+        quotedMsgId,
+        body,
+        fromMe: false,
+        read: false,
+        mediaType,
+        mediaUrl,
+        ack: 0,
+        channel: EVOHUB_CHANNEL
+      };
+      if (content.dataJson) messageData.dataJson = content.dataJson;
+      await CreateMessageService({ messageData, companyId });
 
       // Lead de CAMPANHA: toque num botão de resposta rápida do template OU um
       // texto que bate com um gatilho configurado (alguns proxies entregam o

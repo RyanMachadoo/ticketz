@@ -15,6 +15,8 @@ import CampaignShipping from "./CampaignShipping";
 import Company from "./Company";
 import ContactList from "./ContactList";
 import Whatsapp from "./Whatsapp";
+import Tag from "./Tag";
+import Queue from "./Queue";
 
 @Table({ tableName: "Campaigns" })
 class Campaign extends Model<Campaign> {
@@ -122,6 +124,21 @@ class Campaign extends Model<Campaign> {
 
   @HasMany(() => CampaignShipping)
   shipping: CampaignShipping[];
+
+  // Resposta da campanha (18/12/2026): etiqueta na conversa/contato e fila.
+  @ForeignKey(() => Tag)
+  @Column
+  tagId: number;
+
+  @BelongsTo(() => Tag)
+  tag: Tag;
+
+  @ForeignKey(() => Queue)
+  @Column
+  queueId: number;
+
+  @BelongsTo(() => Queue)
+  queue: Queue;
 }
 
 export default Campaign;

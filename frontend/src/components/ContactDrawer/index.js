@@ -29,6 +29,8 @@ import useSettings from "../../hooks/useSettings";
 import ContactDealsSection from "../Crm/ContactDealsSection";
 import ContactRecordsSection from "../Crm/ContactRecordsSection";
 import ContactContentPreferences from "../Contents/ContactContentPreferences";
+import ContactFollowUpSection from "../FollowUp/ContactFollowUpSection";
+import ContactAppointmentsSection from "../Agenda/ContactAppointmentsSection";
 
 const drawerWidth = 320;
 
@@ -216,8 +218,10 @@ const ContactDrawer = ({
               {i18n.t("contactDrawer.buttons.edit")}
             </Button>
             <ContactDealsSection contact={contact} ticket={ticket} />
+            <ContactAppointmentsSection contact={contact} />
             <ContactRecordsSection contact={contact} />
             <ContactContentPreferences contact={contact} />
+            <ContactFollowUpSection contact={contact} />
             <Paper square variant="outlined" className={classes.contactDetails}>
               <Typography variant="subtitle1" style={{ marginBottom: 10 }}>
                 {i18n.t("ticketOptionsMenu.appointmentsModal.title")}
