@@ -3159,7 +3159,9 @@ const messages = {
             none: "No tag",
             noQueue: "Do not change the queue",
             saveNow: "Save tag and queue",
-            saved: "Campaign tag and queue saved"
+            saved: "Campaign tag and queue saved",
+            queueUsers: "Who answers replies in this queue: {names}. Admins also see them.",
+            queueNoUsers: "No agent is linked to this queue — only admins will see the replies. Link users to the queue in Users."
           },
           form: {
             name: "Name",

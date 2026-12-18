@@ -3163,7 +3163,9 @@ const messages = {
             none: "Sin etiqueta",
             noQueue: "No cambiar la cola",
             saveNow: "Guardar etiqueta y cola",
-            saved: "Etiqueta y cola de la campaña guardadas"
+            saved: "Etiqueta y cola de la campaña guardadas",
+            queueUsers: "Quién atiende las respuestas en esta cola: {names}. Los administradores también las ven.",
+            queueNoUsers: "Ningún agente está vinculado a esta cola — solo los administradores verán las respuestas. Vincula los usuarios a la cola en Usuarios."
           },
           form: {
             name: "Nombre",

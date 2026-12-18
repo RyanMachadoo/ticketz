@@ -3160,7 +3160,9 @@ const messages = {
             none: "Sem etiqueta",
             noQueue: "Não mudar a fila",
             saveNow: "Salvar etiqueta e fila",
-            saved: "Etiqueta e fila da campanha salvas"
+            saved: "Etiqueta e fila da campanha salvas",
+            queueUsers: "Quem atende as respostas nesta fila: {names}. Administradores também veem.",
+            queueNoUsers: "Nenhum atendente está vinculado a esta fila — só administradores verão as respostas. Vincule os usuários à fila no cadastro de Usuários."
           },
           form: {
             name: "Nome",

@@ -28,6 +28,7 @@ const CampaignReplyRouting = ({
 }) => {
   const [tags, setTags] = useState([]);
   const [queues, setQueues] = useState([]);
+  const [users, setUsers] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -39,7 +40,17 @@ const CampaignReplyRouting = ({
       .get("/queue")
       .then(({ data }) => setQueues(Array.isArray(data) ? data : []))
       .catch(() => setQueues([]));
+    api
+      .get("/users/list")
+      .then(({ data }) => setUsers(Array.isArray(data) ? data : null))
+      .catch(() => setUsers(null));
   }, []);
+
+  // Quem vai ver as respostas: usuários vinculados à fila escolhida.
+  const queueUsers =
+    values.queueId && users
+      ? users.filter(u => (u.queues || []).some(q => q.id === values.queueId))
+      : null;
 
   const saveNow = async () => {
     setSaving(true);
@@ -132,6 +143,25 @@ const CampaignReplyRouting = ({
             </FormControl>
           </Grid>
         </Grid>
+        {queueUsers && (
+          <Typography
+            variant="caption"
+            display="block"
+            style={{
+              color: queueUsers.length ? undefined : "#b71c1c",
+              fontWeight: queueUsers.length ? undefined : 600
+            }}
+            color={queueUsers.length ? "textSecondary" : undefined}
+            data-testid="campaign-queue-users"
+          >
+            {queueUsers.length
+              ? t("queueUsers").replace(
+                  "{names}",
+                  queueUsers.map(u => u.name).join(", ")
+                )
+              : t("queueNoUsers")}
+          </Typography>
+        )}
         {!editable && campaignId && (
           <Box textAlign="right">
             <Button

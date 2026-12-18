@@ -28,6 +28,7 @@ import { UsersFilter } from "../UsersFilter";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPeopleGroup } from "@fortawesome/free-solid-svg-icons";
 import useSettings from "../../hooks/useSettings";
+import api from "../../services/api";
 import { ContactSelect } from "../ContactSelect";
 
 const useStyles = makeStyles(theme => ({
@@ -135,6 +136,10 @@ const TicketsManagerTabs = () => {
 
   const userQueueIds = user.queues.map(q => q.id);
   const [selectedQueueIds, setSelectedQueueIds] = useState(userQueueIds || []);
+  // Admin escolhe entre TODAS as filas da empresa e começa com todas marcadas:
+  // conversa movida para uma fila em que ele não está (ex.: fila da campanha)
+  // não some da tela dele (18/12/2026).
+  const [queueOptions, setQueueOptions] = useState(user.queues || []);
   const [selectedContact, setSelectedContact] = useState(null);
   const [selectedTags, setSelectedTags] = useState([]);
   const [selectedUsers, setSelectedUsers] = useState([]);
@@ -155,6 +160,16 @@ const TicketsManagerTabs = () => {
   useEffect(() => {
     if (user.profile.toUpperCase() === "ADMIN") {
       setShowAllTickets(true);
+      api
+        .get("/queue")
+        .then(({ data }) => {
+          if (!Array.isArray(data) || !data.length) return;
+          setQueueOptions(data);
+          setSelectedQueueIds(prev =>
+            Array.from(new Set([...prev, ...data.map(q => q.id)]))
+          );
+        })
+        .catch(() => null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -316,7 +331,7 @@ const TicketsManagerTabs = () => {
         <TicketsQueueSelect
           style={{ marginLeft: 6 }}
           selectedQueueIds={selectedQueueIds}
-          userQueues={user?.queues}
+          userQueues={queueOptions}
           onChange={values => setSelectedQueueIds(values)}
         />
       </Paper>
