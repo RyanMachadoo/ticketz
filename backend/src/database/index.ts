@@ -46,6 +46,8 @@ import Wavoip from "../models/Wavoip";
 import Webhook from "../models/Webhook";
 import MessageUsage from "../models/MessageUsage";
 import AIAgent from "../models/AIAgent";
+import AIAgentJob from "../models/AIAgentJob";
+import AIAgentVersion from "../models/AIAgentVersion";
 import CtwaReferral from "../models/CtwaReferral";
 import AgentMemory from "../models/AgentMemory";
 import AgentTrace from "../models/AgentTrace";
@@ -140,6 +142,8 @@ const models = [
   Webhook,
   MessageUsage,
   AIAgent,
+  AIAgentJob,
+  AIAgentVersion,
   CtwaReferral,
   AgentMemory,
   AgentTrace,

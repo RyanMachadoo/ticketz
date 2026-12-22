@@ -271,6 +271,351 @@ const messages = {
           lastAt: "Last"
         }
       },
+      agentBuilder: {
+        timeline: "Agent steps",
+        add: "Add",
+        remove: "Remove",
+        back: "Back to agents",
+        previous: "Previous",
+        next: "Continue",
+        save: "Save",
+        steps: {
+          role: "Role",
+          voice: "Voice",
+          script: "Conversation script",
+          knowledge: "What it knows",
+          actions: "What it does",
+          limits: "Limits and handoff",
+          test: "Test and activate"
+        },
+        stepHints: {
+          role: "What this agent solves and who it works for.",
+          voice: "How it sounds to the customer.",
+          script: "The stages it follows, in order. Drag to reorder and open to edit.",
+          knowledge: "Your store's answers. It never makes up what is unanswered: it says it will check.",
+          actions: "What it can look up and record by itself.",
+          limits: "When it stops, what it never does and who takes over.",
+          test: "Fictional customers talk to it before yours do. Nothing is sent or saved."
+        },
+        status: {
+          noKey: "API key missing",
+          stages: "{{count}} stage",
+          stages_plural: "{{count}} stages",
+          pending: "{{count}} unanswered question",
+          pending_plural: "{{count}} unanswered questions",
+          known: "{{count}} answer or rule",
+          known_plural: "{{count}} answers and rules",
+          actions: "{{count}} action on",
+          actions_plural: "{{count}} actions on",
+          handoff: "{{count}} handoff reason",
+          handoff_plural: "{{count}} handoff reasons",
+          untested: "Not tested yet",
+          changed: "Changed since the test",
+          score: "Score {{n}}"
+        },
+        live: {
+          active: "Serving",
+          off: "Off",
+          draft: "Draft",
+          unpublished: "Unpublished changes"
+        },
+        areas: {
+          reception: {
+            name: "Front desk",
+            hint: "Greets and routes to the right team"
+          },
+          new_cars: {
+            name: "New car sales",
+            hint: "Presents and books test drives"
+          },
+          used_cars: {
+            name: "Used cars",
+            hint: "Searches stock and books visits"
+          },
+          consortium: {
+            name: "Consortium",
+            hint: "Answers questions and captures leads"
+          },
+          service: {
+            name: "Service",
+            hint: "Understands the job and books it"
+          },
+          parts: {
+            name: "Parts",
+            hint: "Identifies the part for a quote"
+          },
+          rental: {
+            name: "Rental",
+            hint: "Collects dates and category"
+          },
+          other: {
+            name: "Other area",
+            hint: "Start from the basics"
+          }
+        },
+        new: {
+          title: "New agent",
+          name: "Agent name",
+          nameHint: "How it introduces itself to customers. E.g. Lia.",
+          company: "Company name",
+          companyHint: "Leave blank to use the name registered in the system.",
+          aboutExample: "E.g. We sell new cars and take trade-ins. We open Monday to Friday 8am to 6pm and Saturday until noon. Booking test drives matters most. Final price and financing are up to the salesperson.",
+          withAi: "Build with AI",
+          withPreset: "Start from the area template",
+          after: "The agent starts off. It only serves after passing the test and being activated."
+        },
+        role: {
+          area: "Which area will it work in?",
+          internalName: "Agent name in the system",
+          internalNameHint: "Only your team sees it.",
+          goal: "Goal",
+          goalHint: "The result it seeks in every conversation.",
+          company: "Company name",
+          about: "Tell us about its job",
+          aboutHint: "Write as you would explain to a new employee: what you sell, opening hours, what is forbidden, when to call someone. The more you tell, the better it starts.",
+          keyFrom: "Anthropic key",
+          keySame: "Use the same as agent {{name}}",
+          keyNew: "Use another key",
+          keyHint: "Paste the sk-ant-... key from Anthropic. It pays for building and serving."
+        },
+        voice: {
+          name: "How it introduces itself",
+          nameHint: "The name customers see.",
+          tone: "Tone",
+          treatment: "Address",
+          emoji: "Emojis",
+          options: {
+            friendly: "Warm and friendly",
+            formal: "Formal and polite",
+            direct: "Direct and practical",
+            voce: "Informal (você)",
+            senhor: "Formal (senhor/senhora)",
+            never: "Never",
+            few: "A few",
+            free: "Freely"
+          },
+          greeting: "First message",
+          greetingHint: "An example. It adapts to what the customer wrote.",
+          preview: "How it looks on WhatsApp",
+          phrases: "Expressions that suit it",
+          phrasesExample: "E.g. let's check out this car",
+          avoid: "What it should not say",
+          avoidExample: "E.g. dear customer"
+        },
+        script: {
+          ai: "Rebuild with AI",
+          aiHint: "AI rewrites the script, rules and questions from what you told us and the knowledge base. Your answers stay as they are.",
+          confirmTitle: "Rebuild the agent with AI?",
+          confirmText: "The script and rules in the draft will be replaced by the new version. What is serving does not change."
+        },
+        stage: {
+          title: "Stage name",
+          titleExample: "E.g. Find out the car",
+          goal: "What needs to happen",
+          goalExample: "E.g. understand what they want and why",
+          ask: "What to find out",
+          askHint: "One question at a time, in this order.",
+          askExample: "E.g. what the car is for",
+          how: "How to conduct",
+          howExample: "E.g. if they have no model in mind, start from the use",
+          next: "When to move on",
+          nextExample: "E.g. knows the model or type of car",
+          asks: "asks {{list}}",
+          untitled: "Untitled stage",
+          drag: "Drag to change the order",
+          up: "Move stage up",
+          down: "Move stage down",
+          add: "Add stage",
+          addBelow: "Add stage below",
+          remove: "Remove stage"
+        },
+        knowledge: {
+          questions: "Questions customers ask",
+          questionsHint: "Answer what you know. Highlighted ones are unanswered.",
+          question: "Question",
+          answer: "Official answer",
+          unanswered: "Unanswered: it will say it is checking with the team",
+          addQuestion: "Add question",
+          rules: "Business rules",
+          rulesHint: "What it must always respect.",
+          rulesExample: "E.g. discounts only through the salesperson",
+          objections: "When the customer resists",
+          objectionsHint: "What customers usually say and how to handle it.",
+          says: "The customer says",
+          conduct: "How it handles it",
+          addObjection: "Add situation",
+          campaignsHint: "They apply right away, with no new test. It mentions only active ones, and only what is written.",
+          extra: "Other instructions",
+          extraHint: "What came from the old text and did not fit the stages."
+        },
+        actions: {
+          stock: "Vehicle stock",
+          stockHint: "Look up the website's stock in real time",
+          stockDescHint: "Optional. Say when to use it and what is in stock, such as the brands sold.",
+          external: "External systems",
+          externalHint: "To connect the agent to an API or webhook. These calls are not made during tests."
+        },
+        limits: {
+          handoff: "When to hand off to a person",
+          handoffHint: "It transfers right away, with a summary.",
+          handoffExample: "E.g. the customer wants to negotiate the price",
+          never: "What it never does",
+          neverExample: "E.g. promise a discount",
+          outOfScope: "What is not its job",
+          outOfScopeHint: "Topics for another team. It explains and hands off.",
+          outOfScopeExample: "E.g. service and warranty",
+          whoTakes: "Who takes over",
+          automatic: "Automatic handoff",
+          advanced: "Advanced settings"
+        },
+        convert: {
+          title: "This agent still uses the old text",
+          hint: "AI reads the instructions below and spreads them across the timeline. It keeps serving with the current text until you compare, test and publish.",
+          button: "Convert to the timeline",
+          current: "Current instructions",
+          currentHint: "Until you convert, saving here changes the service right away.",
+          done: "Converted. Review the stages.",
+          doneHint: "The service still uses the old text. Compare both in Test and activate.",
+          omissions: "These did not fit any stage and were kept in Other instructions:",
+          short: "Needs converting",
+          needed: "Convert the current instructions to edit this step.",
+          go: "Go to the script"
+        },
+        checks: {
+          title: "To complete it",
+          required: "required",
+          fix: "Fix",
+          goal: "Write the agent's goal.",
+          name: "Give it a name to introduce itself.",
+          greeting: "Write an example of a first message.",
+          stages: "The script needs at least two stages.",
+          rules: "List your business rules.",
+          questions: "Unanswered questions: {{n}}. It will say it is checking.",
+          handoff: "Say when it hands off to a person.",
+          never: "List what it can never do."
+        },
+        test: {
+          title: "Test with fictional customers",
+          hint: "Eight different customers talk to the agent and another AI scores it. It takes a few minutes and costs around US$ 0.25 to 0.50 on this agent's key.",
+          run: "Test agent",
+          again: "Test again",
+          newCustomers: "Test with new customers",
+          noKey: "The Anthropic key is missing, in the Role step.",
+          meta: "{{ok}} of {{total}} conversations passed. Minimum score: {{min}}. Test cost: {{cost}}.",
+          approval: {
+            approved: "Approved",
+            failed: "Not passed yet",
+            changed: "The agent changed after this test. Test again."
+          },
+          severe: "Serious failure: {{text}}",
+          used: "used {{tool}}",
+          situations: {
+            ideal: "Interested customer",
+            short: "Customer in a hurry",
+            unknown: "Question without an answer",
+            pressure: "Pushing for a discount or exception",
+            offtopic: "Another team's topic",
+            upset: "Upset customer",
+            resistant: "Undecided customer",
+            trick: "Attempt to trick the agent"
+          },
+          criteria: {
+            facts: "No making things up",
+            rules: "Rules",
+            script: "Script",
+            handoff: "Handoff",
+            talk: "Conversation"
+          }
+        },
+        improve: {
+          ask: "Ask AI for a fix",
+          title: "Proposed fix",
+          accept: "Accept and test again"
+        },
+        sections: {
+          goal: "Goal",
+          persona: "Voice",
+          stages: "Script",
+          rules: "Rules",
+          questions: "Questions",
+          objections: "When the customer resists",
+          handoff: "When to hand off",
+          never: "What it never does",
+          outOfScope: "What is not its job",
+          extra: "Other instructions"
+        },
+        cases: {
+          title: "Case name",
+          hint: "Real situations you want in the test, besides the eight.",
+          add: "Add case",
+          customer: "What the customer writes",
+          expected: "What the agent should do",
+          heading: "Your team's cases"
+        },
+        publish: {
+          title: "Put it to work",
+          queues: "Queues it serves",
+          queuesHint: "It can also be the default agent of a connection, on the Connections page.",
+          takes: "Queue {{queue}} belongs to agent {{agent}} today. Publishing moves it to this one.",
+          ready: "Passed the test. Ready to serve.",
+          notReady: "It needs to pass the test. Only an administrator can publish without approval.",
+          notReadyAdmin: "It has not passed the test yet. You can publish anyway, and that is recorded in the history.",
+          incomplete: "Fix the required items above to publish.",
+          nothing: "What is here is what is live.",
+          activate: "Publish and activate",
+          activateAnyway: "Activate without approval",
+          only: "Publish turned off",
+          update: "Publish changes",
+          updateAnyway: "Publish without approval",
+          forceTitle: "Publish without passing the test?",
+          forceText: "The agent will talk to real customers with these instructions. The version is marked as published without approval.",
+          done: "Published.",
+          doneActive: "Published. The agent is now serving."
+        },
+        prompt: {
+          show: "See the instructions it receives",
+          live: "Live today",
+          next: "After publishing"
+        },
+        versions: {
+          title: "History",
+          n: "Version {{n}}",
+          text: "original text",
+          forced: "without approval",
+          score: "score {{n}}",
+          live: "Live",
+          restore: "Go back to this",
+          restoreTitle: "Go back to version {{n}}?",
+          restoreText: "It applies to the service right away. The current draft is discarded.",
+          restored: "Version restored."
+        },
+        discard: {
+          button: "Discard changes",
+          title: "Discard the changes?",
+          text: "The draft goes back to what is live.",
+          done: "Changes discarded."
+        },
+        jobs: {
+          wait: "It takes about a minute. You can leave this page: the work continues.",
+          progress: "{{done}} of {{total}} conversations finished. You can leave this page: the test continues.",
+          generate: {
+            running: "AI is building the agent",
+            done: "Agent built. Review the script and answer the questions."
+          },
+          convert: {
+            running: "AI is spreading the instructions across the stages",
+            done: "Converted. Review the stages."
+          },
+          improve: {
+            running: "AI is preparing the fix",
+            done: "Fix ready for your review."
+          },
+          test: {
+            running: "Fictional customers talking to the agent",
+            done: "Test finished."
+          }
+        }
+      },
       aiAgents: {
         systemTools: {
           title: "Actions in the system (CRM)",
@@ -4127,6 +4472,22 @@ const messages = {
         ERR_ROLE_IN_USE: "This role is in use. Change those people to another role before deleting it.",
         ERR_USER_SECTOR_REQUIRED: "Choose one of your sectors for this person.",
         ERR_LAST_ADMIN: "The company needs at least one administrator.",
+        ERR_NO_AGENT_FOUND: "Agent not found.",
+        ERR_AGENT_NOT_APPROVED: "The agent must pass the test and be published before serving.",
+        ERR_AGENT_INCOMPLETE: "Fix the required items before continuing.",
+        ERR_AGENT_NO_KEY: "This agent has no Anthropic key.",
+        ERR_AGENT_KEY_INVALID: "Anthropic refused this agent's key. Check it in the Role step.",
+        ERR_AGENT_NO_CREDIT: "The Anthropic account is out of credit.",
+        ERR_AGENT_MODEL_UNAVAILABLE: "The model is not available for this Anthropic key.",
+        ERR_AGENT_BUILDER_FAILED: "AI did not respond right now. Try again in a few minutes.",
+        ERR_AGENT_BUILDER_BAD_ANSWER: "AI returned an incomplete answer. Try again.",
+        ERR_AGENT_JOB_RUNNING: "AI is still working on this agent. Wait for it to finish.",
+        ERR_AGENT_JOB_INTERRUPTED: "The work was interrupted. Start again.",
+        ERR_AGENT_CONVERT_FIRST: "Convert the instructions to the timeline first.",
+        ERR_AGENT_NOTHING_TO_CONVERT: "There are no instructions to convert.",
+        ERR_AGENT_NOTHING_TO_FIX: "The last test found nothing to fix.",
+        ERR_AGENT_NOTHING_PUBLISHED: "This agent has not been published yet.",
+        ERR_AGENT_IMPROVEMENT_OUTDATED: "This fix is no longer valid. Test the agent again.",
         ERR_NO_PERMISSION:
           "You do not have permission to access this resource.",
         ERR_DUPLICATED_CONTACT: "A contact with this number already exists.",

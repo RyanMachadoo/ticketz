@@ -4,6 +4,7 @@ import isAuth from "../middleware/isAuth";
 import uploadConfig from "../config/upload";
 import * as AIAgentController from "../controllers/AIAgentController";
 import * as AgentKnowledgeController from "../controllers/AgentKnowledgeController";
+import * as Builder from "../controllers/AgentBuilderController";
 
 /**
  * Rotas dos agentes de IA (Claude / Anthropic).
@@ -35,5 +36,15 @@ aiAgentRoutes.delete(
   isAuth,
   AgentKnowledgeController.remove
 );
+
+// Criação em time-line: rascunho, trabalhos da IA, publicação e versões.
+aiAgentRoutes.get("/ai-agents/:id/builder", isAuth, Builder.show);
+aiAgentRoutes.put("/ai-agents/:id/builder", isAuth, Builder.saveDraft);
+aiAgentRoutes.delete("/ai-agents/:id/builder", isAuth, Builder.discardDraft);
+aiAgentRoutes.post("/ai-agents/:id/builder/jobs", isAuth, Builder.start);
+aiAgentRoutes.get("/ai-agents/:id/jobs/:jobId", isAuth, Builder.job);
+aiAgentRoutes.post("/ai-agents/:id/builder/accept", isAuth, Builder.accept);
+aiAgentRoutes.post("/ai-agents/:id/builder/publish", isAuth, Builder.publish);
+aiAgentRoutes.post("/ai-agents/:id/restore/:number", isAuth, Builder.restore);
 
 export default aiAgentRoutes;

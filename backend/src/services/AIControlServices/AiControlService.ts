@@ -1,5 +1,6 @@
 import { Op } from "sequelize";
 import Setting from "../../models/Setting";
+import { assertCanActivate } from "../AgentBuilderServices/activation";
 import AIAgent from "../../models/AIAgent";
 import Whatsapp from "../../models/Whatsapp";
 import Queue from "../../models/Queue";
@@ -678,6 +679,8 @@ export async function setAgentActive(
 ) {
   const agent = await AIAgent.findOne({ where: { id: agentId, companyId } });
   if (!agent) throw new AppError("ERR_AI_AGENT_NOT_FOUND", 404);
+  // Agente novo só liga depois de publicado (trava da time-line).
+  if (isActive) assertCanActivate(agent);
   await agent.update({ isActive: !!isActive });
   logger.info(
     `[Central da IA] agente ${agent.id} (${agent.name}) ${isActive ? "ativado" : "desativado"}`

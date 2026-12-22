@@ -16,7 +16,8 @@ import {
  * o limite de passos.
  */
 
-const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_URL =
+  process.env.ANTHROPIC_API_URL || "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
 
 export interface AnthropicTool {
@@ -45,6 +46,7 @@ export interface AnthropicCallParams {
   workspaceId?: string;
   // ex.: { type: "tool", name: "classificar" } — força a resposta estruturada
   toolChoice?: any;
+  timeoutMs?: number;
 }
 
 export interface AnthropicResponse {
@@ -66,7 +68,8 @@ export async function callMessages(
     messages,
     tools,
     workspaceId,
-    toolChoice
+    toolChoice,
+    timeoutMs
   } = params;
 
   if (!apiKey) {
@@ -101,7 +104,7 @@ export async function callMessages(
 
   const { data } = await axios.post(ANTHROPIC_URL, body, {
     headers,
-    timeout: 60000
+    timeout: timeoutMs || 60000
   });
 
   return {

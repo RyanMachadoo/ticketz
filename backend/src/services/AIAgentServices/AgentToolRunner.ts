@@ -151,7 +151,7 @@ function transferToolDef(description?: string): AnthropicTool {
     name: TRANSFER_TOOL_NAME,
     description:
       description ||
-      "Transfere o atendimento para um vendedor. CHAME esta ferramenta (não apenas prometa que vai transferir) quando: o cliente AGENDAR/confirmar uma visita ou test drive; pedir para falar com uma pessoa; entrar em negociação de preço/desconto/financiamento/avaliação de troca; quiser fechar/reservar/pagar; for pós-venda/oficina/garantia/reclamação; ou quando você não conseguir resolver. ANTES de transferir, pergunte ao cliente se ele já tem um vendedor de preferência na Francauto e, se tiver, passe o nome em 'vendedor_preferencia'. Se você disser que vai transferir, DEVE chamar esta ferramenta na mesma resposta. Ao usar, o atendimento sai com você e um vendedor assume.",
+      "Transfere o atendimento para um vendedor. CHAME esta ferramenta (não apenas prometa que vai transferir) quando: o cliente AGENDAR/confirmar uma visita ou test drive; pedir para falar com uma pessoa; entrar em negociação de preço/desconto/financiamento/avaliação de troca; quiser fechar/reservar/pagar; for pós-venda/oficina/garantia/reclamação; ou quando você não conseguir resolver. ANTES de transferir, pergunte ao cliente se ele já tem um vendedor de preferência na loja e, se tiver, passe o nome em 'vendedor_preferencia'. Se você disser que vai transferir, DEVE chamar esta ferramenta na mesma resposta. Ao usar, o atendimento sai com você e um vendedor assume.",
     input_schema: {
       type: "object",
       properties: {

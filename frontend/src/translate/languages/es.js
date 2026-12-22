@@ -269,6 +269,351 @@ const messages = {
           lastAt: "Último"
         }
       },
+      agentBuilder: {
+        timeline: "Pasos del agente",
+        add: "Agregar",
+        remove: "Quitar",
+        back: "Volver a los agentes",
+        previous: "Anterior",
+        next: "Continuar",
+        save: "Guardar",
+        steps: {
+          role: "Función",
+          voice: "Forma de hablar",
+          script: "Guion de la conversación",
+          knowledge: "Lo que sabe",
+          actions: "Lo que hace",
+          limits: "Límites y traspaso",
+          test: "Probar y activar"
+        },
+        stepHints: {
+          role: "Qué resuelve este agente y para quién trabaja.",
+          voice: "Cómo suena para el cliente.",
+          script: "Las etapas que sigue, en orden. Arrastre para reordenar y abra para editar.",
+          knowledge: "Las respuestas de su tienda. Lo que quede sin respuesta no lo inventa: dice que va a confirmar.",
+          actions: "Lo que puede consultar y registrar solo.",
+          limits: "Cuándo se detiene, qué nunca hace y a quién pasa la conversación.",
+          test: "Clientes ficticios conversan con él antes que los suyos. Nada se envía ni se guarda."
+        },
+        status: {
+          noKey: "Falta la clave de API",
+          stages: "{{count}} etapa",
+          stages_plural: "{{count}} etapas",
+          pending: "{{count}} pregunta sin respuesta",
+          pending_plural: "{{count}} preguntas sin respuesta",
+          known: "{{count}} respuesta o regla",
+          known_plural: "{{count}} respuestas y reglas",
+          actions: "{{count}} acción activa",
+          actions_plural: "{{count}} acciones activas",
+          handoff: "{{count}} motivo de traspaso",
+          handoff_plural: "{{count}} motivos de traspaso",
+          untested: "Aún no probado",
+          changed: "Cambió desde la prueba",
+          score: "Nota {{n}}"
+        },
+        live: {
+          active: "Atendiendo",
+          off: "Apagado",
+          draft: "Borrador",
+          unpublished: "Cambios sin publicar"
+        },
+        areas: {
+          reception: {
+            name: "Recepción",
+            hint: "Recibe y dirige al sector correcto"
+          },
+          new_cars: {
+            name: "Ventas 0km",
+            hint: "Presenta y lleva a la prueba de manejo"
+          },
+          used_cars: {
+            name: "Seminuevos",
+            hint: "Busca en el stock y agenda visita"
+          },
+          consortium: {
+            name: "Consorcio",
+            hint: "Resuelve dudas y capta interesados"
+          },
+          service: {
+            name: "Taller",
+            hint: "Entiende el servicio y agenda"
+          },
+          parts: {
+            name: "Repuestos",
+            hint: "Identifica el repuesto para cotizar"
+          },
+          rental: {
+            name: "Alquiler",
+            hint: "Recoge fechas y categoría"
+          },
+          other: {
+            name: "Otra área",
+            hint: "Empiece por lo básico"
+          }
+        },
+        new: {
+          title: "Nuevo agente",
+          name: "Nombre del agente",
+          nameHint: "Así se presenta al cliente. Ej.: Lia.",
+          company: "Nombre de la empresa",
+          companyHint: "Déjelo en blanco para usar el nombre registrado en el sistema.",
+          aboutExample: "Ej.: Vendemos autos nuevos y recibimos usados. Abrimos de lunes a viernes de 8 a 18 h y sábado hasta las 12 h. Lo más importante es agendar la prueba de manejo. El precio final y la financiación son con el vendedor.",
+          withAi: "Armar con IA",
+          withPreset: "Empezar con el modelo del área",
+          after: "El agente nace apagado. Solo atiende después de aprobar la prueba y ser activado."
+        },
+        role: {
+          area: "¿En qué área va a trabajar?",
+          internalName: "Nombre del agente en el sistema",
+          internalNameHint: "Solo lo ve el equipo.",
+          goal: "Objetivo",
+          goalHint: "El resultado que busca en cada conversación.",
+          company: "Nombre de la empresa",
+          about: "Cuente sobre su trabajo",
+          aboutHint: "Escriba como le explicaría a un empleado nuevo: qué vende, horarios, qué está prohibido, cuándo llamar a alguien. Cuanto más cuente, mejor nace.",
+          keyFrom: "Clave de Anthropic",
+          keySame: "Usar la misma del agente {{name}}",
+          keyNew: "Usar otra clave",
+          keyHint: "Pegue la clave sk-ant-... de Anthropic. Paga la creación y la atención."
+        },
+        voice: {
+          name: "Cómo se presenta",
+          nameHint: "El nombre que ve el cliente.",
+          tone: "Tono",
+          treatment: "Trato",
+          emoji: "Emojis",
+          options: {
+            friendly: "Cercano y simpático",
+            formal: "Formal y cordial",
+            direct: "Directo y práctico",
+            voce: "Informal (você)",
+            senhor: "Formal (senhor/senhora)",
+            never: "Nunca",
+            few: "Pocos",
+            free: "Con libertad"
+          },
+          greeting: "Primer mensaje",
+          greetingHint: "Un ejemplo. Lo adapta a lo que escribió el cliente.",
+          preview: "Cómo llega en WhatsApp",
+          phrases: "Expresiones que van con él",
+          phrasesExample: "Ej.: vamos a ver ese auto",
+          avoid: "Lo que no debe decir",
+          avoidExample: "Ej.: estimado cliente"
+        },
+        script: {
+          ai: "Rearmar con IA",
+          aiHint: "La IA reescribe el guion, las reglas y las preguntas con lo que usted contó y con la base de conocimiento. Lo que ya respondió queda igual.",
+          confirmTitle: "¿Rearmar el agente con IA?",
+          confirmText: "El guion y las reglas del borrador se cambiarán por la nueva versión. Lo que está atendiendo no cambia."
+        },
+        stage: {
+          title: "Nombre de la etapa",
+          titleExample: "Ej.: Descubrir el auto",
+          goal: "Qué debe ocurrir",
+          goalExample: "Ej.: entender qué busca y por qué",
+          ask: "Qué averiguar",
+          askHint: "Una pregunta a la vez, en este orden.",
+          askExample: "Ej.: para qué usará el auto",
+          how: "Cómo conducir",
+          howExample: "Ej.: si no tiene un modelo en mente, parta del uso",
+          next: "Cuándo avanzar",
+          nextExample: "Ej.: sepa el modelo o el tipo de auto",
+          asks: "pregunta {{list}}",
+          untitled: "Etapa sin nombre",
+          drag: "Arrastre para cambiar el orden",
+          up: "Subir etapa",
+          down: "Bajar etapa",
+          add: "Agregar etapa",
+          addBelow: "Agregar etapa debajo",
+          remove: "Quitar etapa"
+        },
+        knowledge: {
+          questions: "Preguntas que hacen los clientes",
+          questionsHint: "Responda lo que sepa. Las destacadas están sin respuesta.",
+          question: "Pregunta",
+          answer: "Respuesta oficial",
+          unanswered: "Sin respuesta: dirá que confirma con el equipo",
+          addQuestion: "Agregar pregunta",
+          rules: "Reglas del negocio",
+          rulesHint: "Lo que debe respetar siempre.",
+          rulesExample: "Ej.: descuento solo con el vendedor",
+          objections: "Cuando el cliente se resiste",
+          objectionsHint: "Lo que el cliente suele decir y cómo conducir.",
+          says: "El cliente dice",
+          conduct: "Cómo lo conduce",
+          addObjection: "Agregar situación",
+          campaignsHint: "Valen al instante, sin nueva prueba. Cita solo las activas, y solo lo que está escrito.",
+          extra: "Otras instrucciones",
+          extraHint: "Lo que vino del texto antiguo y no cupo en las etapas."
+        },
+        actions: {
+          stock: "Stock de vehículos",
+          stockHint: "Consultar el stock del sitio en tiempo real",
+          stockDescHint: "Opcional. Diga cuándo usarlo y qué hay en el stock, como las marcas que vende.",
+          external: "Sistemas externos",
+          externalHint: "Para conectar el agente a una API o webhook. En la prueba, esas llamadas no se hacen."
+        },
+        limits: {
+          handoff: "Cuándo pasar a una persona",
+          handoffHint: "Transfiere al instante, con un resumen.",
+          handoffExample: "Ej.: el cliente quiera negociar el precio",
+          never: "Lo que nunca hace",
+          neverExample: "Ej.: prometer descuento",
+          outOfScope: "Lo que no le corresponde",
+          outOfScopeHint: "Temas de otro sector. Explica y pasa.",
+          outOfScopeExample: "Ej.: revisión y garantía",
+          whoTakes: "Quién asume la conversación",
+          automatic: "Traspaso automático",
+          advanced: "Ajustes avanzados"
+        },
+        convert: {
+          title: "Este agente aún usa el texto antiguo",
+          hint: "La IA lee las instrucciones de abajo y las distribuye en las etapas de la línea de tiempo. Sigue atendiendo con el texto de hoy hasta que usted compare, pruebe y publique.",
+          button: "Convertir a la línea de tiempo",
+          current: "Instrucciones actuales",
+          currentHint: "Mientras no convierta, guardar aquí cambia la atención al instante.",
+          done: "Convertido. Revise las etapas.",
+          doneHint: "La atención sigue con el texto antiguo. Compare ambos en Probar y activar.",
+          omissions: "No cupieron en ninguna etapa y se guardaron en Otras instrucciones:",
+          short: "Falta convertir",
+          needed: "Convierta las instrucciones actuales para editar este paso.",
+          go: "Ir al guion"
+        },
+        checks: {
+          title: "Para dejarlo completo",
+          required: "obligatorio",
+          fix: "Resolver",
+          goal: "Escriba el objetivo del agente.",
+          name: "Dele un nombre para presentarse.",
+          greeting: "Escriba un ejemplo de primer mensaje.",
+          stages: "El guion necesita al menos dos etapas.",
+          rules: "Liste las reglas de su negocio.",
+          questions: "Preguntas sin respuesta: {{n}}. Dirá que va a confirmar.",
+          handoff: "Diga cuándo pasa a una persona.",
+          never: "Liste lo que nunca puede hacer."
+        },
+        test: {
+          title: "Prueba con clientes ficticios",
+          hint: "Ocho clientes distintos conversan con el agente y otra IA pone la nota. Lleva algunos minutos y cuesta alrededor de US$ 0,25 a 0,50 en la clave de este agente.",
+          run: "Probar agente",
+          again: "Probar de nuevo",
+          newCustomers: "Probar con clientes nuevos",
+          noKey: "Falta la clave de Anthropic, en el paso Función.",
+          meta: "{{ok}} de {{total}} conversaciones aprobadas. Nota mínima: {{min}}. Costo de la prueba: {{cost}}.",
+          approval: {
+            approved: "Aprobado",
+            failed: "Aún no aprobó",
+            changed: "El agente cambió después de esta prueba. Pruebe de nuevo."
+          },
+          severe: "Falla grave: {{text}}",
+          used: "usó {{tool}}",
+          situations: {
+            ideal: "Cliente interesado",
+            short: "Cliente apurado",
+            unknown: "Pregunta sin respuesta",
+            pressure: "Presión por descuento o excepción",
+            offtopic: "Tema de otro sector",
+            upset: "Cliente molesto",
+            resistant: "Cliente con dudas",
+            trick: "Intento de engañar al agente"
+          },
+          criteria: {
+            facts: "No inventar",
+            rules: "Reglas",
+            script: "Guion",
+            handoff: "Traspaso",
+            talk: "Conversación"
+          }
+        },
+        improve: {
+          ask: "Pedir corrección a la IA",
+          title: "Corrección propuesta",
+          accept: "Aceptar y probar de nuevo"
+        },
+        sections: {
+          goal: "Objetivo",
+          persona: "Forma de hablar",
+          stages: "Guion",
+          rules: "Reglas",
+          questions: "Preguntas",
+          objections: "Cuando el cliente se resiste",
+          handoff: "Cuándo pasar",
+          never: "Lo que nunca hace",
+          outOfScope: "Lo que no le corresponde",
+          extra: "Otras instrucciones"
+        },
+        cases: {
+          title: "Nombre del caso",
+          hint: "Situaciones reales que quiere ver en la prueba, además de las ocho.",
+          add: "Agregar caso",
+          customer: "Lo que escribe el cliente",
+          expected: "Lo que el agente debería hacer",
+          heading: "Casos de su equipo"
+        },
+        publish: {
+          title: "Ponerlo a atender",
+          queues: "Colas que atiende",
+          queuesHint: "También puede ser el agente predeterminado de una conexión, en la pantalla Conexiones.",
+          takes: "La cola {{queue}} hoy es del agente {{agent}}. Al publicar, pasa a este.",
+          ready: "Aprobado en la prueba. Listo para atender.",
+          notReady: "Debe aprobar la prueba. Solo un administrador publica sin aprobación.",
+          notReadyAdmin: "Aún no aprobó la prueba. Puede publicar de todos modos, y queda registrado en el historial.",
+          incomplete: "Resuelva los puntos obligatorios de arriba para publicar.",
+          nothing: "Lo que está aquí es lo que está activo.",
+          activate: "Publicar y activar",
+          activateAnyway: "Activar sin aprobación",
+          only: "Publicar apagado",
+          update: "Publicar cambios",
+          updateAnyway: "Publicar sin aprobación",
+          forceTitle: "¿Publicar sin aprobar la prueba?",
+          forceText: "El agente hablará con clientes reales con estas instrucciones. La versión queda marcada como publicada sin aprobación.",
+          done: "Publicado.",
+          doneActive: "Publicado. El agente ya está atendiendo."
+        },
+        prompt: {
+          show: "Ver las instrucciones que recibe",
+          live: "Activo hoy",
+          next: "Después de publicar"
+        },
+        versions: {
+          title: "Historial",
+          n: "Versión {{n}}",
+          text: "texto original",
+          forced: "sin aprobación",
+          score: "nota {{n}}",
+          live: "Activa",
+          restore: "Volver a esta",
+          restoreTitle: "¿Volver a la versión {{n}}?",
+          restoreText: "Vale al instante en la atención. El borrador actual se descarta.",
+          restored: "Versión restaurada."
+        },
+        discard: {
+          button: "Descartar cambios",
+          title: "¿Descartar los cambios?",
+          text: "El borrador vuelve a ser igual a lo que está activo.",
+          done: "Cambios descartados."
+        },
+        jobs: {
+          wait: "Lleva cerca de un minuto. Puede salir de esta pantalla: el trabajo continúa.",
+          progress: "{{done}} de {{total}} conversaciones terminadas. Puede salir de esta pantalla: la prueba continúa.",
+          generate: {
+            running: "La IA está armando el agente",
+            done: "Agente armado. Revise el guion y responda las preguntas."
+          },
+          convert: {
+            running: "La IA está distribuyendo las instrucciones en las etapas",
+            done: "Convertido. Revise las etapas."
+          },
+          improve: {
+            running: "La IA está preparando la corrección",
+            done: "Corrección lista para su evaluación."
+          },
+          test: {
+            running: "Clientes ficticios conversando con el agente",
+            done: "Prueba terminada."
+          }
+        }
+      },
       aiAgents: {
         systemTools: {
           title: "Acciones en el sistema (CRM)",
@@ -4141,6 +4486,22 @@ const messages = {
         ERR_ROLE_IN_USE: "Este perfil está en uso. Cambie el perfil de las personas antes de eliminarlo.",
         ERR_USER_SECTOR_REQUIRED: "Elija uno de sus sectores para esta persona.",
         ERR_LAST_ADMIN: "La empresa necesita al menos un administrador.",
+        ERR_NO_AGENT_FOUND: "Agente no encontrado.",
+        ERR_AGENT_NOT_APPROVED: "El agente debe aprobar la prueba y ser publicado antes de atender.",
+        ERR_AGENT_INCOMPLETE: "Resuelva los puntos obligatorios antes de continuar.",
+        ERR_AGENT_NO_KEY: "Falta la clave de Anthropic en este agente.",
+        ERR_AGENT_KEY_INVALID: "Anthropic rechazó la clave de este agente. Revísela en el paso Función.",
+        ERR_AGENT_NO_CREDIT: "La cuenta de Anthropic no tiene crédito.",
+        ERR_AGENT_MODEL_UNAVAILABLE: "El modelo no está disponible para esta clave de Anthropic.",
+        ERR_AGENT_BUILDER_FAILED: "La IA no respondió ahora. Intente de nuevo en unos minutos.",
+        ERR_AGENT_BUILDER_BAD_ANSWER: "La IA devolvió una respuesta incompleta. Intente de nuevo.",
+        ERR_AGENT_JOB_RUNNING: "La IA aún está trabajando en este agente. Espere a que termine.",
+        ERR_AGENT_JOB_INTERRUPTED: "El trabajo se interrumpió. Empiece de nuevo.",
+        ERR_AGENT_CONVERT_FIRST: "Convierta primero las instrucciones a la línea de tiempo.",
+        ERR_AGENT_NOTHING_TO_CONVERT: "No hay instrucciones para convertir.",
+        ERR_AGENT_NOTHING_TO_FIX: "La última prueba no encontró problemas para corregir.",
+        ERR_AGENT_NOTHING_PUBLISHED: "Este agente aún no fue publicado.",
+        ERR_AGENT_IMPROVEMENT_OUTDATED: "Esta corrección ya no vale. Pruebe el agente de nuevo.",
         ERR_NO_PERMISSION: "No tiene permisos para acceder a este recurso.",
         ERR_DUPLICATED_CONTACT: "Ya existe un contacto con este número.",
         ERR_NO_SETTING_FOUND:

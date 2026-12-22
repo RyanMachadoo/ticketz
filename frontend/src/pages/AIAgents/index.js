@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useReducer, useState } from "react";
+import { useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { makeStyles } from "@material-ui/core/styles";
@@ -23,7 +24,6 @@ import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper"
 import Title from "../../components/Title";
 import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ConfirmationModal from "../../components/ConfirmationModal";
-import AIAgentModal from "../../components/AIAgentModal";
 
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
@@ -70,8 +70,7 @@ const AIAgents = () => {
 
   const [agents, dispatch] = useReducer(reducer, []);
   const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
+  const history = useHistory();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -113,17 +112,6 @@ const AIAgents = () => {
     };
   }, [socketManager]);
 
-  const handleOpenModal = (id = null) => {
-    setSelectedId(id);
-    setModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setModalOpen(false);
-    setSelectedId(null);
-    fetchAgents();
-  };
-
   const handleDelete = async () => {
     try {
       await api.delete(`/ai-agents/${deletingId}`);
@@ -145,18 +133,14 @@ const AIAgents = () => {
       >
         {i18n.t("aiAgents.confirmDeleteMessage")}
       </ConfirmationModal>
-      <AIAgentModal
-        open={modalOpen}
-        onClose={handleCloseModal}
-        agentId={selectedId}
-      />
       <MainHeader>
         <Title>{i18n.t("aiAgents.title")}</Title>
         <MainHeaderButtonsWrapper>
           <Button
             variant="contained"
             color="primary"
-            onClick={() => handleOpenModal()}
+            onClick={() => history.push("/ai-agents/new")}
+            data-testid="agent-new"
           >
             {i18n.t("aiAgents.add")}
           </Button>
@@ -230,14 +214,25 @@ const AIAgents = () => {
                       label={
                         a.isActive
                           ? i18n.t("aiAgents.statusActive")
-                          : i18n.t("aiAgents.statusInactive")
+                          : a.buildStatus === "draft"
+                            ? i18n.t("agentBuilder.live.draft")
+                            : i18n.t("aiAgents.statusInactive")
                       }
                     />
+                    {a.hasDraft && a.buildStatus !== "draft" && (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        label={i18n.t("agentBuilder.live.unpublished")}
+                        style={{ margin: 2 }}
+                      />
+                    )}
                   </TableCell>
                   <TableCell align="center">
                     <IconButton
                       size="small"
-                      onClick={() => handleOpenModal(a.id)}
+                      onClick={() => history.push(`/ai-agents/${a.id}`)}
+                      data-testid={`agent-edit-${a.id}`}
                     >
                       <Edit />
                     </IconButton>

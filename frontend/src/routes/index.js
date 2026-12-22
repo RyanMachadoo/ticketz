@@ -37,6 +37,7 @@ import Wallet from "../pages/Wallet/";
 import Visits from "../pages/Visits/";
 import WaUsage from "../pages/WaUsage/";
 import AIAgents from "../pages/AIAgents/";
+import AgentBuilder from "../pages/AgentBuilder";
 import AITraces from "../pages/AITraces/";
 import CtwaReport from "../pages/CtwaReport/";
 import Helps from "../pages/Helps/";
@@ -208,6 +209,12 @@ const Routes = () => {
                   exact
                   path="/ai-agents"
                   component={AIAgents}
+                  isPrivate
+                />
+                <Route
+                  exact
+                  path="/ai-agents/:agentId"
+                  component={AgentBuilder}
                   isPrivate
                 />
                 <Route

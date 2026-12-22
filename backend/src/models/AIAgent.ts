@@ -162,6 +162,19 @@ class AIAgent extends Model<AIAgent> {
   @Column(DataType.STRING)
   sellerTemplateLang: string;
 
+  // Time-line (22/12/2026). `blueprint` é a publicada, de onde sai o
+  // systemPrompt; `draft` é a que está sendo editada. Nulo = agente anterior à
+  // time-line. Ver AgentBuilderServices.
+  @Column(DataType.JSONB)
+  blueprint: any;
+
+  @Column(DataType.JSONB)
+  draft: any;
+
+  // draft (nunca publicado) | approved | forced | nulo (anterior à time-line)
+  @Column(DataType.STRING)
+  buildStatus: string;
+
   @HasMany(() => Queue)
   queues: Queue[];
 

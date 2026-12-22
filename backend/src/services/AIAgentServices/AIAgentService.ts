@@ -1,8 +1,11 @@
 import AppError from "../../errors/AppError";
 import AIAgent from "../../models/AIAgent";
 import Queue from "../../models/Queue";
-import { sanitizeSystemTools } from "./AgentSystemTools";
+import { RECOMMENDED_MODES, sanitizeSystemTools } from "./AgentSystemTools";
 import { DEFAULT_CLAUDE_MODEL } from "./ClaudeModels";
+import Company from "../../models/Company";
+import { presetFor } from "../AgentBuilderServices/presets";
+import { assertCanActivate } from "../AgentBuilderServices/activation";
 
 /**
  * CRUD dos agentes de IA + vínculo com filas (Queue.aiAgentId).
@@ -32,6 +35,11 @@ export interface AIAgentData {
   sellerTemplateName?: string | null;
   sellerTemplateLang?: string;
   systemTools?: any;
+  // só na criação (time-line)
+  area?: string;
+  about?: string;
+  company?: string;
+  apiKeyFromAgentId?: number;
 }
 
 /** Normaliza a lista de vendedores do rodízio vinda da UI. */
@@ -101,9 +109,14 @@ export async function serializeAgent(agent: AIAgent): Promise<any> {
   });
   const plain = agent.toJSON() as any;
   delete plain.apiKey;
+  // A time-line é grande e só interessa à tela de criação (rota /builder).
+  delete plain.blueprint;
+  delete plain.draft;
   return {
     ...plain,
     hasApiKey: !!agent.apiKey,
+    timeline: !!agent.blueprint || agent.buildStatus === "draft",
+    hasDraft: !!agent.draft,
     queueIds: queues.map(q => q.id),
     queues
   };
@@ -184,24 +197,62 @@ export async function createAgent(
     throw new AppError("ERR_AGENT_INVALID_NAME");
   }
 
+  // A chave pode ser a mesma de outro agente da empresa.
+  const source = data.apiKeyFromAgentId
+    ? await getAgentRaw(Number(data.apiKeyFromAgentId), companyId)
+    : null;
+  const company =
+    data.company ??
+    (await Company.findByPk(companyId, { attributes: ["name"] }))?.name;
+  const blueprint = presetFor(String(data.area || "other"), {
+    name: data.name.trim(),
+    company,
+    about: data.about
+  });
+  if (data.systemPrompt) blueprint.extra = String(data.systemPrompt).slice(0, 6000);
+
+  // Já nasce trabalhando no CRM, no modo recomendado (validado com o Ryan em
+  // 18/12). Quem vende carro também recebe a consulta de estoque da empresa.
+  let tools = Array.isArray(data.tools) ? data.tools : [];
+  if (!data.tools && ["new_cars", "used_cars"].includes(blueprint.area)) {
+    const others = await AIAgent.findAll({
+      where: { companyId },
+      attributes: ["tools"]
+    });
+    const stock = others
+      .flatMap(a => a.tools || [])
+      .find((t: any) => t?.kind === "estoque" && t.baseUrl);
+    if (stock) tools = [stock];
+  }
+
   const agent = await AIAgent.create({
     companyId,
     name: data.name.trim(),
-    apiKey: data.apiKey || null,
-    anthropicWorkspaceId: data.anthropicWorkspaceId || null,
+    apiKey: data.apiKey || source?.apiKey || null,
+    anthropicWorkspaceId:
+      data.anthropicWorkspaceId || source?.anthropicWorkspaceId || null,
+    // Todo agente nasce como rascunho desligado: só atende depois de passar na
+    // prova e ser publicado (22/12/2026, validado com o Ryan).
+    draft: {
+      blueprint,
+      ...(Array.isArray(data.queueIds) && data.queueIds.length
+        ? { queueIds: data.queueIds }
+        : {})
+    },
+    buildStatus: "draft",
     model: data.model || DEFAULT_CLAUDE_MODEL,
     maxTokens: data.maxTokens ? Number(data.maxTokens) : 1024,
     temperature: clampTemp(data.temperature, 0.7),
-    systemPrompt: data.systemPrompt || "",
-    tools: Array.isArray(data.tools) ? data.tools : [],
+    systemPrompt: "",
+    tools,
     maxToolSteps: data.maxToolSteps ? Number(data.maxToolSteps) : 5,
-    isActive: data.isActive !== undefined ? !!data.isActive : true,
+    isActive: false,
     transferQueueId:
       data.transferQueueId === undefined || data.transferQueueId === null
         ? null
         : Number(data.transferQueueId),
     guardrails: sanitizeGuardrails(data.guardrails),
-    systemTools: sanitizeSystemTools(data.systemTools),
+    systemTools: sanitizeSystemTools(data.systemTools || RECOMMENDED_MODES),
     inactivityTimeoutMinutes:
       data.inactivityTimeoutMinutes !== undefined
         ? Math.max(0, Math.floor(Number(data.inactivityTimeoutMinutes) || 0))
@@ -231,7 +282,6 @@ export async function createAgent(
       : "pt_BR"
   } as any);
 
-  await syncQueues(agent, data.queueIds, companyId);
   return serializeAgent(agent);
 }
 
@@ -244,6 +294,10 @@ export async function updateAgent(
   if (!agent || agent.companyId !== companyId) {
     throw new AppError("ERR_NO_AGENT_FOUND", 404);
   }
+
+  if (data.isActive) assertCanActivate(agent);
+  // Com time-line, as instruções só mudam ao publicar.
+  const timeline = !!agent.blueprint || agent.buildStatus === "draft";
 
   const patch: any = {
     name: data.name !== undefined ? data.name.trim() : agent.name,
@@ -259,7 +313,9 @@ export async function updateAgent(
         ? clampTemp(data.temperature, Number(agent.temperature))
         : agent.temperature,
     systemPrompt:
-      data.systemPrompt !== undefined ? data.systemPrompt : agent.systemPrompt,
+      data.systemPrompt !== undefined && !timeline
+        ? data.systemPrompt
+        : agent.systemPrompt,
     tools: Array.isArray(data.tools) ? data.tools : agent.tools,
     maxToolSteps:
       data.maxToolSteps !== undefined
@@ -323,7 +379,13 @@ export async function updateAgent(
   }
 
   await agent.update(patch);
-  await syncQueues(agent, data.queueIds, companyId);
+  // Rascunho não pode tirar a fila de quem está atendendo: guarda para depois.
+  if (agent.buildStatus === "draft") {
+    if (Array.isArray(data.queueIds))
+      await agent.update({
+        draft: { ...(agent.draft || {}), queueIds: data.queueIds }
+      });
+  } else await syncQueues(agent, data.queueIds, companyId);
   return serializeAgent(agent);
 }
 

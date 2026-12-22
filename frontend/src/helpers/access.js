@@ -29,6 +29,7 @@ const PAGES = {
   "/ai-traces": ai,
   "/ai-control": ai,
   "/ai-agents": ai,
+  "/ai-agents/:agentId": ai,
   "/followup": ai,
   "/campaigns": campaigns,
   "/campaign/:campaignId/report": campaigns,
