@@ -6,6 +6,7 @@ import UpdateSettingService from "../services/SettingServices/UpdateSettingServi
 import ListSettingsService from "../services/SettingServices/ListSettingsService";
 import GetPublicSettingService from "../services/SettingServices/GetPublicSettingService";
 import { GetSettingService } from "../services/SettingServices/GetSettingService";
+import { can } from "../services/AccessServices/AccessService";
 import { triggerGracefulShutdown } from "../utils/shutdown";
 
 type LogoRequest = {
@@ -63,7 +64,13 @@ export const publicShow = async (
 export const show = async (req: Request, res: Response): Promise<Response> => {
   const { settingKey: key } = req.params;
 
-  const settingValue = await GetSettingService({ key, user: req.user });
+  // Quem configura o sistema lê qualquer ajuste, mesmo sem ser admin.
+  const settingValue = await GetSettingService({
+    key,
+    user: can(req.access, "settings.manage")
+      ? { ...req.user, profile: "admin" }
+      : req.user
+  });
 
   return res.status(200).json(settingValue);
 };

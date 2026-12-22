@@ -15,6 +15,7 @@ import TicketOptionsMenu from "../TicketOptionsMenu";
 import ButtonWithSpinner from "../ButtonWithSpinner";
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { TicketsContext } from "../../context/Tickets/TicketsContext";
 import CheckCircleIcon from "@material-ui/icons/CheckCircle";
 import UndoRoundedIcon from "@material-ui/icons/UndoRounded";
@@ -34,6 +35,12 @@ const useStyles = makeStyles(theme => ({
     marginLeft: "auto",
     "& > *": {
       margin: theme.spacing(0.5)
+    },
+    [theme.breakpoints.down("xs")]: {
+      marginRight: 2,
+      whiteSpace: "nowrap",
+      "& > *": { margin: 0 },
+      "& .MuiIconButton-root": { padding: 9 }
     }
   }
 }));
@@ -119,7 +126,7 @@ const TicketActionButtonsCustom = ({ ticket, showTabGroups }) => {
               <AddBoxIcon />
             </IconButton>
           </Tooltip>
-          {user.profile === "admin" && (
+          {seesTeam(user) && (
             <Tooltip title={i18n.t("messagesList.header.buttons.reopen")}>
               <IconButton
                 onClick={e => handleUpdateTicketStatus(e, "open", user?.id)}

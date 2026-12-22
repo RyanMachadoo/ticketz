@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import { getIO } from "../libs/socket";
 import {
   createAgent,
@@ -16,14 +17,14 @@ import {
  */
 
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") {
+  if (!isAllowed(req)) {
     throw new AppError("ERR_NO_PERMISSION", 403);
   }
 };
 
 const emit = (companyId: number, action: string, record: any): void => {
   const io = getIO();
-  io.emit(`company-${companyId}-aiagent`, { action, record });
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-aiagent`, { action, record });
 };
 
 export const index = async (req: Request, res: Response): Promise<Response> => {

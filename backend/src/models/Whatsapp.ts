@@ -218,6 +218,12 @@ class Whatsapp extends Model<Whatsapp> {
   // services/TicketServices/DefaultQueue.ts).
   @Column(DataType.INTEGER)
   defaultQueueId: number;
+
+  // Conexão oficial: templates da Meta que os atendentes podem enviar pela
+  // conversa ([{ name, language }]). Vazio = só o admin envia.
+  @Default([])
+  @Column(DataType.JSONB)
+  attendantTemplates: { name: string; language: string }[];
 }
 
 export default Whatsapp;

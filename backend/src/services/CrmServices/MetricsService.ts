@@ -1,5 +1,7 @@
 import { Op } from "sequelize";
 import XLSX from "xlsx";
+import { Access, asWhere, dealSql } from "../AccessServices/AccessService";
+import { visiblePipelines } from "../AccessServices/accessRules";
 import AppError from "../../errors/AppError";
 import CrmDeal from "../../models/CrmDeal";
 import CrmDealEvent from "../../models/CrmDealEvent";
@@ -28,6 +30,7 @@ export interface MetricsFilters {
   to: Date;
   mode: MetricsMode;
   pipelineId: number | null;
+  access?: Access; // alcance de quem pediu
   stuckDays: number;
 }
 
@@ -163,6 +166,10 @@ const DEAL_ATTRS = [
   "stageEnteredAt"
 ];
 
+/** Só os negócios que quem pediu a métrica enxerga (perfis, 22/12/2026). */
+const scoped = (f: MetricsFilters) =>
+  asWhere(f.access ? dealSql(f.access) : null);
+
 /** Negócios que podem aparecer em alguma métrica do filtro. */
 async function loadDeals(companyId: number, f: MetricsFilters): Promise<DealRow[]> {
   const where: any = {
@@ -171,7 +178,8 @@ async function loadDeals(companyId: number, f: MetricsFilters): Promise<DealRow[
       { createdAt: { [Op.between]: [f.from, f.to] } },
       { closedAt: { [Op.between]: [f.from, f.to] } },
       { status: "open" }
-    ]
+    ],
+    [Op.and]: scoped(f)
   };
   if (f.pipelineId) where.pipelineId = f.pipelineId;
   return (await CrmDeal.findAll({ where, attributes: DEAL_ATTRS, raw: true })) as any;
@@ -212,7 +220,16 @@ async function stageFunnel(companyId: number, pipeline: CrmPipeline, f: MetricsF
     createdAt: { [Op.between]: [f.from, f.to] },
     type: f.mode === "cohort" ? "created" : { [Op.in]: ["created", "stage_changed"] }
   };
-  const seeds = (await CrmDealEvent.findAll({ where: seedWhere, attributes: ["dealId"], raw: true })) as any[];
+  let seeds = (await CrmDealEvent.findAll({ where: seedWhere, attributes: ["dealId"], raw: true })) as any[];
+  if (f.access && dealSql(f.access) && seeds.length) {
+    const visible = (await CrmDeal.findAll({
+      where: { companyId, id: { [Op.in]: seeds.map(s => s.dealId) }, [Op.and]: scoped(f) },
+      attributes: ["id"],
+      raw: true
+    })) as any[];
+    const ok = new Set(visible.map(d => d.id));
+    seeds = seeds.filter(s => ok.has(s.dealId));
+  }
   const dealIds = Array.from(new Set(seeds.map(s => s.dealId)));
   const entriesByDeal = new Map<number, StageEntry[]>();
   if (dealIds.length) {
@@ -283,7 +300,7 @@ async function stageFunnel(companyId: number, pipeline: CrmPipeline, f: MetricsF
 
   // Situação atual (independe do período)
   const openNow = (await CrmDeal.findAll({
-    where: { companyId, pipelineId: pipeline.id, status: "open" },
+    where: { companyId, pipelineId: pipeline.id, status: "open", [Op.and]: scoped(f) },
     attributes: ["id", "stageId", "value", "stageEnteredAt"],
     raw: true
   })) as any[];
@@ -325,8 +342,9 @@ async function stageFunnel(companyId: number, pipeline: CrmPipeline, f: MetricsF
 
 export async function getCrmMetrics(companyId: number, f: MetricsFilters) {
   await ensureDefaultPipelines(companyId);
+  const allowed = f.access ? visiblePipelines(f.access) : null;
   const pipelines = await CrmPipeline.findAll({
-    where: { companyId },
+    where: allowed ? { companyId, id: { [Op.in]: allowed } } : { companyId },
     include: [{ model: CrmStage }],
     order: [
       ["position", "ASC"],
@@ -477,7 +495,7 @@ const KIND_PT: Record<string, string> = { open: "Em andamento", won: "Ganho", lo
 
 /** Negócios do filtro para a aba detalhada. */
 async function detailedDeals(companyId: number, f: MetricsFilters) {
-  const where: any = { companyId };
+  const where: any = { companyId, [Op.and]: scoped(f) };
   if (f.pipelineId) where.pipelineId = f.pipelineId;
   if (f.mode === "cohort") {
     where.createdAt = { [Op.between]: [f.from, f.to] };

@@ -1,4 +1,4 @@
-import { getIO } from "../../libs/socket";
+import { emitContact } from "../../helpers/emitScoped";
 import Contact from "../../models/Contact";
 import ContactCustomField from "../../models/ContactCustomField";
 
@@ -27,14 +27,7 @@ export const updateContact = async (
 ) => {
   await contact.update(contactData);
 
-  const io = getIO();
-  io.to(`company-${contact.companyId}-mainchannel`).emit(
-    `company-${contact.companyId}-contact`,
-    {
-      action: "update",
-      contact
-    }
-  );
+  emitContact(contact.companyId, { action: "update", contact }, contact);
   return contact;
 };
 
@@ -51,7 +44,6 @@ const CreateOrUpdateContactService = async ({
   disableBot = false,
   language
 }: ContactData): Promise<Contact> => {
-  const io = getIO();
   let contact: Contact | null;
 
   try {
@@ -73,13 +65,7 @@ const CreateOrUpdateContactService = async ({
       include: ["tags", "extraInfo"]
     });
 
-    io.to(`company-${companyId}-mainchannel`).emit(
-      `company-${companyId}-contact`,
-      {
-        action: "create",
-        contact
-      }
-    );
+    emitContact(companyId, { action: "create", contact }, contact);
   } catch (createError) {
     if (createError.name === "SequelizeUniqueConstraintError") {
       contact = await Contact.findOne({

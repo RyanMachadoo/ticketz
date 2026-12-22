@@ -1,4 +1,5 @@
 import { createTheme, alpha, darken, lighten } from "@material-ui/core/styles";
+import mobileStyles, { PHONE } from "./mobileStyles";
 
 /**
  * Tema visual do sistema (14/12/2026 — padrão "SaaS clean", validado com o
@@ -270,6 +271,7 @@ export default function buildTheme({
             ".tz-page-enter": {
               animation: `tzFadeUp ${motion.slow}ms ${motion.easeOut} both`
             },
+            [PHONE]: mobileStyles(n),
             "@media (prefers-reduced-motion: reduce)": {
               "*, *::before, *::after": {
                 animationDuration: "0.01ms !important",
@@ -485,7 +487,10 @@ export default function buildTheme({
             "&$checked + $track": { opacity: 1 },
             "&$checked": { color: "#fff" }
           },
-          colorPrimary: { "&$checked + $track": { backgroundColor: primary } },
+          colorPrimary: {
+            "&$checked": { color: "#fff" },
+            "&$checked + $track": { backgroundColor: primary }
+          },
           colorSecondary: {
             "&$checked": { color: "#fff" },
             "&$checked + $track": { backgroundColor: primary }

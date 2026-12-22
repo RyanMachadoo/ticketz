@@ -14,7 +14,7 @@ import {
   sendTeamNotice
 } from "../TeamNotifyServices/TeamNotifyService";
 import {
-  canSeeAllWallets,
+  walletTeam,
   getOwner,
   isManager,
   setOwner
@@ -47,7 +47,7 @@ function emit(companyId: number, action: string, payload: any) {
   try {
     getIO()
       .to(`company-${companyId}-mainchannel`)
-      .emit("storeVisit", { action, ...payload });
+      .emit("storeVisit", { action, id: (payload as any)?.visit?.id || (payload as any)?.id }); // cada um busca o que pode ver
   } catch (e) {
     // socket é best-effort
   }
@@ -352,8 +352,10 @@ export async function listVisits(
     [Op.gte]: new Date(`${from}T00:00:00-03:00`),
     [Op.lte]: new Date(`${to}T23:59:59.999-03:00`)
   };
-  if (!canSeeAllWallets(viewer)) where.userId = viewer.id;
-  else if (q.userId) where.userId = Number(q.userId);
+  const team = await walletTeam(viewer);
+  const wanted = Number(q.userId) || null;
+  if (wanted && (!team || team.includes(wanted))) where.userId = wanted;
+  else if (team) where.userId = { [Op.in]: team };
   if (["open", "won", "lost"].includes(String(q.status)))
     where.status = String(q.status);
   const visits = await StoreVisit.findAll({
@@ -367,7 +369,7 @@ export async function listVisits(
     to,
     visits,
     canReceive: canReceive(viewer),
-    canSeeAll: canSeeAllWallets(viewer)
+    canSeeAll: !team || team.length > 1
   };
 }
 
@@ -379,7 +381,8 @@ export async function closeVisit(
   body: { status?: any; lostReason?: any }
 ) {
   const visit = await getVisit(companyId, id);
-  if (!canSeeAllWallets(viewer) && visit.userId !== viewer.id)
+  const team = await walletTeam(viewer);
+  if (team && !team.includes(visit.userId))
     throw new AppError("ERR_NO_PERMISSION", 403);
   const status =
     body.status === "won" ? "won" : body.status === "lost" ? "lost" : null;

@@ -45,6 +45,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 
 const useStyles = makeStyles(theme => ({
   mainPaper: {
@@ -117,7 +118,7 @@ export const audienceText = (a, lists) => {
 const Contents = () => {
   const classes = useStyles();
   const { user } = useContext(AuthContext);
-  const isAdmin = user?.profile === "admin";
+  const isAdmin = can(user, "contents.manage");
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lists, setLists] = useState({});
@@ -145,7 +146,7 @@ const Contents = () => {
         safe(api.get("/crm/pipelines")),
         safe(api.get("/tags/list")),
         safe(api.get("/whatsapp", { params: { session: 0 } })),
-        safe(api.get("/crm/sources"))
+        isAdmin ? safe(api.get("/crm/sources")) : []
       ]
     );
     setLists({
@@ -155,7 +156,7 @@ const Contents = () => {
       whatsapps: Array.isArray(whatsapps) ? whatsapps : [],
       sources: Array.isArray(sources) ? sources : []
     });
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     load();

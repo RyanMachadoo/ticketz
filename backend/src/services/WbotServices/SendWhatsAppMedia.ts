@@ -21,6 +21,7 @@ import { logger } from "../../utils/logger";
 import { URLCharEncoder } from "../../helpers/URLCharEncoder";
 import Whatsapp from "../../models/Whatsapp";
 import * as EvoHubProvider from "../EvoHubServices/EvoHubProvider";
+import { windowClosedAppError } from "../EvoHubServices/MetaWindowService";
 import CreateMessageService from "../MessageServices/CreateMessageService";
 
 interface Request {
@@ -290,7 +291,8 @@ export const SendWhatsAppMedia = async ({
     // ===== Canal WhatsApp OFICIAL (EvoHub) =====
     const connection = await Whatsapp.findByPk(ticket.whatsappId);
     if (connection && connection.channel === "whatsapp_oficial") {
-      return sendMediaViaEvoHub(connection, ticket, {
+      // await: sem ele o erro escapava do catch abaixo e a tela não via o motivo.
+      return await sendMediaViaEvoHub(connection, ticket, {
         pathMedia,
         mimetype: media.mimetype,
         fileName: fileName || media.originalname,
@@ -327,6 +329,8 @@ export const SendWhatsAppMedia = async ({
     if ((error as any)?.usageBlocked) {
       throw new AppError("ERR_WA_OFFICIAL_LIMIT_REACHED", 429);
     }
+    const closed = windowClosedAppError(error);
+    if (closed) throw closed;
     logger.error({ message: error.message }, "Error sending WhatsApp media");
     throw new AppError("ERR_SENDING_WAPP_MSG");
   }

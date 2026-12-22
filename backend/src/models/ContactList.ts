@@ -1,4 +1,5 @@
 import {
+  DataType,
   Table,
   Column,
   CreatedAt,
@@ -22,6 +23,10 @@ class ContactList extends Model<ContactList> {
 
   @Column
   name: string;
+
+  // Quem cadastrou (alcance por perfil, 22/12/2026)
+  @Column(DataType.INTEGER)
+  createdBy: number;
 
   @CreatedAt
   createdAt: Date;

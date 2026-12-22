@@ -1,7 +1,9 @@
 import React from "react";
+import clsx from "clsx";
 import { useParams } from "react-router-dom";
 import Paper from "@material-ui/core/Paper";
-import { makeStyles, alpha } from "@material-ui/core/styles";
+import { makeStyles, alpha, useTheme } from "@material-ui/core/styles";
+import useMediaQuery from "@material-ui/core/useMediaQuery";
 import Typography from "@material-ui/core/Typography";
 import ForumOutlinedIcon from "@material-ui/icons/ForumOutlined";
 
@@ -22,6 +24,19 @@ const useStyles = makeStyles(theme => ({
   chatPapper: {
     display: "flex",
     height: "100%"
+  },
+
+  // Celular/tablet: um painel por vez. A lista continua montada (escondida)
+  // para voltar na mesma pasta e na mesma altura.
+  hidden: { display: "none !important" },
+  singlePane: {
+    "& $contactsWrapper, & $messagesWrapper": {
+      flex: "1 1 100%",
+      maxWidth: "100%"
+    },
+    "& .MuiPaper-root": { boxShadow: "none" },
+    "& $leftPane > .MuiPaper-root, & $rightPane > .MuiPaper-root, & $rightPane > div > .MuiPaper-root":
+      { borderRadius: 0, border: 0 }
   },
 
   // Dois painéis "flutuantes" (lista e conversa) com cantos arredondados.
@@ -99,14 +114,31 @@ const useStyles = makeStyles(theme => ({
 const TicketsCustom = () => {
   const classes = useStyles();
   const { ticketId } = useParams();
+  const theme = useTheme();
+  const single = useMediaQuery(theme.breakpoints.down("sm"), { noSsr: true });
 
   return (
     <div className={classes.chatContainer}>
-      <div className={classes.chatPapper}>
-        <div className={`${classes.contactsWrapper} ${classes.leftPane}`}>
+      <div
+        className={clsx(classes.chatPapper, single && classes.singlePane)}
+        data-testid={single ? "tickets-single" : "tickets-split"}
+      >
+        <div
+          className={clsx(
+            classes.contactsWrapper,
+            classes.leftPane,
+            single && ticketId && classes.hidden
+          )}
+        >
           <TicketsInbox />
         </div>
-        <div className={`${classes.messagesWrapper} ${classes.rightPane}`}>
+        <div
+          className={clsx(
+            classes.messagesWrapper,
+            classes.rightPane,
+            single && !ticketId && classes.hidden
+          )}
+        >
           {ticketId ? (
             <>
               <Ticket />

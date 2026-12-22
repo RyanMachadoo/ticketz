@@ -16,14 +16,16 @@ import TicketsListSkeleton from "../TicketsListSkeleton";
 import useTickets from "../../hooks/useTickets";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import toastError from "../../errors/toastError";
+import { META_WINDOW_MS, OFFICIAL_CHANNEL } from "../../hooks/useMetaWindow";
 
 /**
  * Lista de conversas da visualização por pastas (17/12/2026).
  * Recebe o filtro já montado pela pasta e mantém a lista viva pelo socket:
  * entra o que passa a combinar com o filtro, sai o que deixa de combinar.
- * (A lista antiga, TicketsListCustom, continua igual — usada no celular.)
+ * Usada no computador e, desde 22/12/2026, também no celular.
  */
 
 const useStyles = makeStyles(theme => ({
@@ -194,11 +196,13 @@ const TicketsFolderList = ({
       )
     )
       return false;
-    if (user.profile !== "admin") {
+    // O servidor só manda as conversas que a pessoa pode ver; aqui separa as
+    // que entram na lista: as dela e as aguardando, sem dono, nas filas dela.
+    if (!seesTeam(user)) {
       const mine = ticket.userId === user.id;
+      const waiting = ticket.status === "pending" && !ticket.userId;
       const myQueue = (f.queueIds || []).includes(ticket.queueId);
-      if (!(mine || ticket.status === "pending")) return false;
-      if (!(myQueue || mine)) return false;
+      if (!(mine || (waiting && myQueue))) return false;
     } else if (!f.allQueues) {
       if (ticket.queueId && !(f.queueIds || []).includes(ticket.queueId))
         return false;
@@ -275,6 +279,16 @@ const TicketsFolderList = ({
           data.message.createdAt ||
           new Date().toISOString();
       const ticket = { ...data.ticket, waitingSince };
+      // Número oficial: mensagem do cliente recomeça a janela de 24h da Meta.
+      if (
+        !data.message.fromMe &&
+        data.ticket.whatsapp?.channel === OFFICIAL_CHANNEL
+      ) {
+        ticket.metaWindowClosesAt = new Date(
+          new Date(data.message.createdAt || Date.now()).getTime() +
+            META_WINDOW_MS
+        ).toISOString();
+      }
       if (matches(ticket)) {
         dispatch({ type: "UPSERT", payload: ticket, toTop: true });
       } else if (old) {

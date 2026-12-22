@@ -2,6 +2,7 @@ import moment from "moment";
 import CheckContactOpenTickets from "../../helpers/CheckContactOpenTickets";
 import SetTicketMessagesAsRead from "../../helpers/SetTicketMessagesAsRead";
 import { getIO } from "../../libs/socket";
+import { ticketRoom } from "../../libs/accessRooms";
 import Ticket from "../../models/Ticket";
 import ShowTicketService from "./ShowTicketService";
 import SendWhatsAppMessage from "../WbotServices/SendWhatsAppMessage";
@@ -11,6 +12,16 @@ import { startQueue, verifyMessage } from "../WbotServices/wbotMessageListener";
 import AppError from "../../errors/AppError";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import User from "../../models/User";
+import Whatsapp from "../../models/Whatsapp";
+import {
+  can,
+  canSeeTicket,
+  getAccess
+} from "../AccessServices/AccessService";
+import {
+  getMetaWindow,
+  isOfficial
+} from "../EvoHubServices/MetaWindowService";
 import formatBody from "../../helpers/Mustache";
 import { logger } from "../../utils/logger";
 import { incrementCounter } from "../CounterServices/IncrementCounter";
@@ -49,6 +60,23 @@ const sendFormattedMessage = async (
 ) => {
   const messageText = formatBody(message, ticket, user);
 
+  // Número oficial não tem sessão do QR Code. O aviso sai pela API, só dentro
+  // da janela de 24h, e nunca impede de aceitar ou transferir a conversa.
+  const connection = await Whatsapp.findByPk(ticket.whatsappId);
+  if (isOfficial(connection)) {
+    try {
+      if ((await getMetaWindow(connection, ticket.contact.number)).open) {
+        await SendWhatsAppMessage({ body: messageText, ticket });
+      }
+    } catch (err) {
+      logger.warn(
+        { ticketId: ticket.id, message: err?.message },
+        "Aviso de aceite/transferência não enviado (número oficial)"
+      );
+    }
+    return;
+  }
+
   const wbot = await GetTicketWbot(ticket);
   const queueChangedMessage = await wbot.sendMessage(getJidOf(ticket), {
     text: messageText
@@ -60,7 +88,7 @@ export function websocketUpdateTicket(ticket: Ticket, moreChannels?: string[]) {
   const io = getIO();
   let ioStack = io
     .to(ticket.id.toString())
-    .to(`user-${ticket?.userId}`)
+    .to(ticketRoom(ticket))
     .to(`queue-${ticket.queueId}-notification`)
     .to(`queue-${ticket.queueId}-${ticket.status}`)
     .to(`company-${ticket.companyId}-notification`)
@@ -116,6 +144,14 @@ const UpdateTicketService = async ({
     const ticket = await ShowTicketService(ticketId, companyId);
     const isGroup = ticket.contact?.isGroup || ticket.isGroup;
 
+    // Número oficial fora da janela de 24h da Meta: pesquisa de satisfação e
+    // mensagem de encerramento não podem sair; a conversa fecha sem elas.
+    const connection = await Whatsapp.findByPk(ticket.whatsappId);
+    const official = isOfficial(connection);
+    const canSendFree =
+      status !== "closed" ||
+      (await getMetaWindow(connection, ticket.contact?.number)).open;
+
     if (queueId && queueId !== ticket.queueId) {
       const newQueue = await Queue.findByPk(queueId);
       if (!newQueue) {
@@ -126,8 +162,16 @@ const UpdateTicketService = async ({
       }
     }
 
+    // Quem redistribui (gerente) mexe nas conversas que enxerga, mesmo sendo
+    // de outra pessoa da equipe (22/12/2026).
+    const access = user ? await getAccess(user.id) : null;
+    const leads =
+      !!access &&
+      can(access, "team.reassign") &&
+      (await canSeeTicket(access, ticket.id));
+
     if (user && ticket.status !== "pending") {
-      if (user.profile !== "admin" && ticket.userId !== user.id) {
+      if (user.profile !== "admin" && ticket.userId !== user.id && !leads) {
         throw new AppError("ERR_FORBIDDEN", 403);
       }
     }
@@ -167,7 +211,8 @@ const UpdateTicketService = async ({
       oldStatus === "closed" &&
       status !== "closed" &&
       user &&
-      user.profile !== "admin"
+      user.profile !== "admin" &&
+      !leads
     ) {
       throw new AppError("ERR_NO_PERMISSION", 403);
     }
@@ -187,6 +232,7 @@ const UpdateTicketService = async ({
 
       if (
         userRatingSetting === "enabled" &&
+        canSendFree &&
         ticket.whatsapp?.status === "CONNECTED" &&
         ticket.userId &&
         !isGroup &&
@@ -249,7 +295,8 @@ const UpdateTicketService = async ({
         !isGroup &&
         !ticket.contact.disableBot &&
         !justClose &&
-        ticket.whatsapp?.complationMessage.trim() &&
+        canSendFree &&
+        ticket.whatsapp?.complationMessage?.trim() &&
         ticket.whatsapp.status === "CONNECTED"
       ) {
         const body = formatBody(
@@ -260,7 +307,10 @@ const UpdateTicketService = async ({
         if (ticket.channel === "whatsapp" && !isGroup) {
           const sentMessage = await SendWhatsAppMessage({ body, ticket });
 
-          await verifyMessage(sentMessage, ticket, ticket.contact);
+          // No número oficial o envio já grava a mensagem.
+          if (!official) {
+            await verifyMessage(sentMessage, ticket, ticket.contact);
+          }
         }
       }
 
@@ -357,6 +407,7 @@ const UpdateTicketService = async ({
     ticketTraking.save();
 
     if (
+      !official && // o menu da fila só existe no QR Code
       !dontRunChatbot &&
       !ticket.userId &&
       ticket.queueId &&

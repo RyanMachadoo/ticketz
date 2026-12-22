@@ -19,6 +19,7 @@ import MainHeader from "../../components/MainHeader";
 import Title from "../../components/Title";
 import IntegrationsNav from "../../components/IntegrationsNav";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { getBackendURL } from "../../services/config";
 import { i18n } from "../../translate/i18n";
 
@@ -291,7 +292,7 @@ const IntegrationsHub = () => {
   const base = getBackendURL().replace(/\/$/, "");
   const cards = buildCards(base);
 
-  if (user.profile !== "admin") {
+  if (!can(user, "integrations.manage")) {
     return (
       <MainContainer>
         <Typography color="textSecondary" style={{ padding: 16 }}>

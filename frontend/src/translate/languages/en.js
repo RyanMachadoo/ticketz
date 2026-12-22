@@ -146,6 +146,7 @@ const messages = {
       },
       dashboard: {
         subtitle: "Overview of your team's customer service",
+        subtitleSector: "Customer service overview of your sectors",
         now: "Right now",
         inPeriod: "In the period",
         usersOnline: "Users online",
@@ -1898,6 +1899,13 @@ const messages = {
           defaultAgent: "Default AI agent for this connection",
           defaultQueue: "Default queue",
           defaultQueueNone: "None",
+          attendantTemplates: "Templates agents can send",
+          attendantTemplatesHelper:
+            "Shown in the conversation when the 24h window closes. Empty: only administrators can send.",
+          attendantTemplatesNone:
+            "No approved template can be used in a conversation",
+          attendantTemplatesError:
+            "Could not load the templates for this connection. The ones already allowed still apply.",
           defaultQueueHelper:
             "Conversations that arrive without a queue go to this queue, so users linked to it can see them. On save, open/pending conversations without a queue on this connection also move to it.",
           defaultQueueMenuHelper:
@@ -2076,7 +2084,10 @@ const messages = {
           isSeller: "Salesperson (store rotation and portfolio)",
           isReception: "Reception (registers visits and assigns clients)",
           isSupport: "Support (test drive, visit and appraisal)",
-          storeHint: "Salespeople see only their own portfolio. Reception sees all and registers visits."
+          storeHint: "Salespeople see only their own portfolio. Reception sees all and registers visits.",
+          sectors: "Sectors",
+          sectorsHint: "Defines the manager's team. Can be empty.",
+          noSectors: "No sectors yet"
         },
         buttons: {
           okAdd: "Add",
@@ -2885,7 +2896,39 @@ const messages = {
           off: "Paused"
         }
       },
+      metaWindow: {
+        left: "Meta 24h window: {{time}} left to reply",
+        closedTitle: "24h window closed",
+        lastCustomer: "Last customer message: {{date}}.",
+        neverSpoke: "This customer has not written to this number yet.",
+        closedHint: "Under Meta rules, only a template can be sent now. The message box returns when the customer replies.",
+        acceptFirst: "Under Meta rules, only a template can be sent. Accept the conversation to send one.",
+        sendTemplate: "Send template",
+        badgeClosed: "24h closed",
+        badgeLeft: "24h: {{time}}",
+        category: { MARKETING: "Marketing", UTILITY: "Utility" },
+        dialog: {
+          template: "Template",
+          field: "Text variable {{name}}",
+          headerField: "Title variable {{name}}",
+          buttonField: 'Link ending for button "{{name}}"',
+          example: "Example: {{value}}",
+          useName: 'Use "{{name}}"',
+          cost: "Meta charges for each template sent.",
+          empty: "No templates are available to you on this connection. Ask an administrator to allow them in Connections.",
+          loadError: "Could not load the templates. Try again in a moment.",
+          cancel: "Cancel",
+          send: "Send",
+          sent: "Template sent.",
+          attach: {
+            IMAGE: "Attach image",
+            VIDEO: "Attach video",
+            DOCUMENT: "Attach document"
+          }
+        }
+      },
       inbox: {
+        back: "Back to conversations",
         folders: {
           mine: "Mine",
           pending: "Waiting",
@@ -3024,6 +3067,7 @@ const messages = {
           followUp: "AI follow-up",
           contents: "Contents",
           waUsage: "Costs / Usage",
+          access: "Roles and sectors",
           aiAgents: "AI Agents",
           aiTraces: "AI Observability",
           ctwaReport: "Leads (Click-to-WhatsApp)",
@@ -3363,9 +3407,105 @@ const messages = {
       queueSelect: {
         inputLabel: "Queues"
       },
+      access: {
+        title: "Roles and sectors",
+        noPage: "Your access role does not include this page. If you need it, talk to the administrator.",
+        save: "Save",
+        cancel: "Cancel",
+        editAction: "Edit",
+        deleteAction: "Delete",
+        confirmDelete: "Delete {{name}}?",
+        scopes: {
+          own: {
+            short: "Own only",
+            label: "Only what is theirs",
+            hint: "Conversations, customers, deals and tasks they are responsible for, plus conversations waiting in their queues."
+          },
+          sector: {
+            short: "Their sectors",
+            label: "Their sectors",
+            hint: "Everything in the queues, pipelines and people of the sectors they belong to."
+          },
+          company: {
+            short: "Whole company",
+            label: "The whole company",
+            hint: "Everyone's conversations, customers, deals and tasks."
+          }
+        },
+        groups: {
+          team: "Team",
+          customers: "Customers and records",
+          marketing: "Marketing",
+          reports: "Reports",
+          setup: "System setup"
+        },
+        permissions: {
+          team_reassign: "Reassign customers, conversations and deals",
+          users_manage: "Add and edit team members",
+          ai_approvals: "Decide AI approvals",
+          contacts_transfer: "Import and export contacts",
+          contacts_delete: "Delete contacts",
+          tickets_delete: "Delete conversations",
+          deals_delete: "Delete deals",
+          campaigns_manage: "Create and send campaigns",
+          contents_manage: "Create recurring content",
+          flows_manage: "Create and publish flows",
+          reports_view: "View dashboard and reports",
+          costs_view: "View WhatsApp costs",
+          agenda_configure: "Set up the calendar",
+          pipelines_manage: "Set up pipelines and stages",
+          queues_manage: "Set up queues",
+          ai_manage: "Set up AI agents",
+          integrations_manage: "Set up integrations",
+          connections_manage: "Set up connections",
+          settings_manage: "General settings and billing"
+        },
+        roles: {
+          tab: "Roles",
+          hint: "A role defines whose data a person sees and what they can do. It is chosen on each user and takes effect immediately.",
+          new: "New role",
+          edit: "Edit role",
+          name: "Role name",
+          scope: "Whose data they see",
+          permissions: "What they can do",
+          permissionsHint: "Handling conversations and using the CRM, calendar and tasks is part of every role.",
+          users: "People with this role: {{n}}",
+          adminAll: "Full access. Cannot be changed.",
+          noPermissions: "Everyday use, no extra permissions.",
+          saved: "Role saved.",
+          deleted: "Role deleted.",
+          deleteHint: "Only a role nobody is using can be deleted."
+        },
+        sectors: {
+          tab: "Sectors",
+          hint: "A sector groups people, queues, pipelines and connections. Sector roles, such as Manager, follow everything in their sectors. A person can be in more than one.",
+          new: "New sector",
+          edit: "Edit sector",
+          name: "Sector name",
+          namePlaceholder: "E.g. New cars, Used cars, After-sales",
+          empty: "No sectors yet. Create one for each area and add the manager together with their team.",
+          noOptions: "Nothing to choose",
+          links: {
+            userIds: "People",
+            queueIds: "Queues",
+            pipelineIds: "Pipelines",
+            whatsappIds: "Connections"
+          },
+          linkHints: {
+            userIds: "The manager and their team.",
+            queueIds: "The manager sees every conversation in these queues.",
+            pipelineIds: "The manager sees every deal in these pipelines.",
+            whatsappIds: "The manager sends campaigns through these connections."
+          },
+          saved: "Sector saved.",
+          deleted: "Sector deleted.",
+          deleteHint: "People, queues, pipelines and connections remain. Only the grouping is removed."
+        }
+      },
       users: {
         title: "Users",
         table: {
+          sectors: "Sectors",
           name: "Name",
           email: "Email",
           profile: "Profile",
@@ -3760,6 +3900,7 @@ const messages = {
         openPaymentLink: "Open payment link"
       },
       messagesInput: {
+        placeholderShort: "Message",
         placeholderOpen: "Type a message",
         placeholderClosed: "Reopen or accept this ticket to send a message.",
         signMessage: "Sign",
@@ -3949,6 +4090,22 @@ const messages = {
         ERR_INVALID_CREDENTIALS: "Authentication error. Please try again.",
         ERR_SENDING_WAPP_MSG:
           "Error sending WhatsApp message. Check the connections page.",
+        ERR_WA_WINDOW_CLOSED:
+          "The Meta 24h window has closed. Send a template to resume the conversation.",
+        ERR_WA_TEMPLATES_UNAVAILABLE:
+          "Could not load the templates of the official connection. Try again in a moment.",
+        ERR_WA_TEMPLATE_NOT_ALLOWED:
+          "This template is not allowed for agents on this connection.",
+        ERR_WA_TEMPLATE_TICKET_NOT_OPEN:
+          "Accept or reopen the conversation before sending the template.",
+        ERR_WA_TEMPLATE_MISSING_FIELD:
+          "Fill in all template variables.",
+        ERR_WA_TEMPLATE_MISSING_MEDIA:
+          "This template needs an attachment.",
+        ERR_WA_TEMPLATE_INVALID_MEDIA:
+          "The attachment is not of the type this template accepts.",
+        ERR_WA_TEMPLATE_SEND_FAILED:
+          "Meta did not accept the template. Check the variables and the attachment.",
         ERR_WA_OFFICIAL_LIMIT_REACHED:
           "Sending blocked: this official connection reached its monthly message limit (or is manually blocked). Release it under Costs / Usage.",
         ERR_DELETE_WAPP_MSG: "Could not delete WhatsApp message.",
@@ -3958,6 +4115,18 @@ const messages = {
         ERR_SESSION_EXPIRED: "Session expired. Please log in.",
         ERR_USER_CREATION_DISABLED:
           "User creation has been disabled by the administrator.",
+        ERR_NOT_FOUND: "Record not found.",
+        ERR_CONTACT_OTHER_OWNER: "This number already belongs to another salesperson. Ask your manager to transfer it.",
+        ERR_SECTOR_NAME_REQUIRED: "Give the sector a name.",
+        ERR_SECTOR_NOT_FOUND: "Sector not found.",
+        ERR_ROLE_NOT_FOUND: "Access role not found.",
+        ERR_ROLE_ADMIN_LOCKED: "The Administrator role cannot be changed.",
+        ERR_ROLE_NAME_REQUIRED: "Give the role a name.",
+        ERR_ROLE_SCOPE_INVALID: "Choose whose data the role can see.",
+        ERR_ROLE_DEFAULT_LOCKED: "Built-in roles can be edited but not deleted.",
+        ERR_ROLE_IN_USE: "This role is in use. Change those people to another role before deleting it.",
+        ERR_USER_SECTOR_REQUIRED: "Choose one of your sectors for this person.",
+        ERR_LAST_ADMIN: "The company needs at least one administrator.",
         ERR_NO_PERMISSION:
           "You do not have permission to access this resource.",
         ERR_DUPLICATED_CONTACT: "A contact with this number already exists.",

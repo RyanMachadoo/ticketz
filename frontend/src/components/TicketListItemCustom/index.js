@@ -23,6 +23,7 @@ import ButtonWithSpinner from "../ButtonWithSpinner";
 import WhatsMarked from "react-whatsmarked";
 import { Tooltip } from "@material-ui/core";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { TicketsContext } from "../../context/Tickets/TicketsContext";
 import toastError from "../../errors/toastError";
 import { v4 as uuidv4 } from "uuid";
@@ -39,6 +40,7 @@ import { getInitials } from "../../helpers/getInitials";
 import pastRelativeDate from "../../helpers/pastRelativeDate";
 import { isContactsCard } from "../../helpers/contactsCard";
 import TagsLine from "../TagsLine";
+import { MetaWindowBadge } from "../MetaWindow";
 import AccessTimeIcon from "@material-ui/icons/AccessTime";
 
 const useStyles = makeStyles(theme => ({
@@ -145,6 +147,32 @@ const useStyles = makeStyles(theme => ({
     position: "relative",
     top: 40,
     right: 0
+  },
+  // Selos (espera, janela, atendente, conexão, fila) numa linha só, sem passar
+  // por baixo dos botões da direita.
+  chipRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 4,
+    overflow: "hidden",
+    position: "relative",
+    top: -6,
+    "& > *": { flex: "none" },
+    "& > $chip": { flex: "0 1 auto" }
+  },
+  // No celular a conexão some do cartão: sobra espaço para atendente e fila.
+  chipWide: { [theme.breakpoints.down("xs")]: { display: "none" } },
+  chip: {
+    minWidth: 0,
+    height: 18,
+    padding: "0 7px",
+    borderRadius: 6,
+    fontSize: 10.5,
+    fontWeight: 700,
+    lineHeight: "18px",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis"
   },
   Radiusdot: {
     "& .MuiBadge-badge": {
@@ -322,15 +350,6 @@ const WaitBadge = ({ ticket, thresholds, now, className, style }) => {
   );
 };
 
-const chipBase = {
-  height: 18,
-  padding: 5,
-  position: "inherit",
-  borderRadius: 6,
-  top: -6,
-  marginRight: 4
-};
-
 const TicketListItemCustom = ({
   ticket,
   setTabOpen,
@@ -351,7 +370,7 @@ const TicketListItemCustom = ({
   const isMounted = useRef(true);
   const { setCurrentTicket } = useContext(TicketsContext);
   const { user } = useContext(AuthContext);
-  const { profile } = user;
+  const canPeek = seesTeam(user); // ver sem assumir
 
   useEffect(() => {
     if (ticket.userId && ticket.user) {
@@ -402,38 +421,38 @@ const TicketListItemCustom = ({
 
   // Chips (atendente, conexão, fila) e ações rápidas — visual novo (14/12/2026).
   const userChip = (
-    <Badge
-      className={classes.Radiusdot}
-      badgeContent={`${ticketUser}`}
+    <span
+      className={classes.chip}
       style={{
-        ...chipBase,
         backgroundColor: alpha(theme.palette.primary.main, 0.12),
         color: theme.palette.primary.main
       }}
-    />
+    >
+      {ticketUser}
+    </span>
   );
   const connectionChip = ticket.whatsappId && (
-    <Badge
-      className={classes.Radiusdot}
-      badgeContent={`${whatsAppName}`}
+    <span
+      className={clsx(classes.chip, classes.chipWide)}
       style={{
-        ...chipBase,
         backgroundColor: theme.palette.action.hover,
         color: theme.palette.text.secondary,
         boxShadow: `inset 0 0 0 1px ${theme.palette.divider}`
       }}
-    />
+    >
+      {whatsAppName}
+    </span>
   );
   const queueChip = ticket.queue?.name !== null && (
-    <Badge
-      className={classes.Radiusdot}
+    <span
+      className={classes.chip}
       style={{
-        ...chipBase,
         backgroundColor: ticket.queue?.color || "#7C7C7C",
         color: "white"
       }}
-      badgeContent={ticket.queue?.name || "Sem fila"}
-    />
+    >
+      {ticket.queue?.name || "Sem fila"}
+    </span>
   );
   const closeAction = style => (
     <Tooltip title="Fechar Conversa">
@@ -473,32 +492,56 @@ const TicketListItemCustom = ({
       thresholds={waitThresholds}
       now={now}
       className={classes.waitBadge}
-      style={{ position: "relative", top: -6, marginRight: 4 }}
     />
+  );
+
+  const windowBadge = <MetaWindowBadge ticket={ticket} now={now} />;
+  // Espaço dos botões da direita (30px cada), para os selos não invadirem.
+  const chips = (actions, children) => (
+    <div
+      className={classes.chipRow}
+      style={{ marginRight: actions * 30 }}
+      data-testid="ticket-chips"
+    >
+      {waitBadge}
+      {windowBadge}
+      {children}
+      {chatbotIcon}
+    </div>
   );
 
   const renderTicketInfo = () => {
     if (ticketUser && ticket.status !== "pending") {
       return (
         <>
-          {waitBadge}
-          {userChip}
-          {connectionChip}
-          {queueChip}
+          {chips(
+            (ticket.status === "open" ? 1 : 0) + (canPeek ? 1 : 0),
+            <>
+              {userChip}
+              {connectionChip}
+              {queueChip}
+            </>
+          )}
           {ticket.status === "open" &&
             closeAction({ position: "absolute", right: 0, top: -8 })}
-          {profile === "admin" &&
-            peekAction({ position: "absolute", right: 30, top: -8 })}
-          {chatbotIcon}
+          {canPeek &&
+            peekAction({
+              position: "absolute",
+              right: ticket.status === "open" ? 30 : 0,
+              top: -8
+            })}
         </>
       );
     }
     return (
       <>
-        {waitBadge}
-        {connectionChip}
-        {queueChip}
-        {chatbotIcon}
+        {chips(
+          3,
+          <>
+            {connectionChip}
+            {queueChip}
+          </>
+        )}
         {(ticket.status === "pending" || ticket.status === "open") &&
           (groupActionButtons || !ticket.isGroup) &&
           closeAction({ position: "absolute", right: 60, top: -8 })}
@@ -513,7 +556,7 @@ const TicketListItemCustom = ({
               />
             </Tooltip>
           )}
-        {profile === "admin" &&
+        {canPeek &&
           (groupActionButtons || !ticket.isGroup) &&
           peekAction({ position: "absolute", right: 0, top: -8 })}
       </>
@@ -592,6 +635,7 @@ const TicketListItemCustom = ({
                 now={now}
                 className={classes.waitBadge}
               />
+              <MetaWindowBadge ticket={ticket} now={now} />
               <span className={classes.compactTime}>
                 {ticket.updatedAt &&
                   pastRelativeDate(parseISO(ticket.updatedAt))}

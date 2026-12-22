@@ -1,5 +1,5 @@
 import AppError from "../../errors/AppError";
-import { getIO } from "../../libs/socket";
+import { emitContact } from "../../helpers/emitScoped";
 import Contact from "../../models/Contact";
 import ContactCustomField from "../../models/ContactCustomField";
 
@@ -27,19 +27,13 @@ export function websocketUpdateContact(
   contact: Contact,
   moreChannels?: string[]
 ) {
-  const io = getIO();
-  let ioStack = io.to(`company-${contact.companyId}-mainchannel`);
-
-  if (moreChannels) {
-    moreChannels.forEach(channel => {
-      ioStack = ioStack.to(channel);
-    });
-  }
-
-  ioStack.emit(`company-${contact.companyId}-contact`, {
-    action: "update",
-    contact
-  });
+  emitContact(
+    contact.companyId,
+    { action: "update", contact },
+    contact,
+    null,
+    moreChannels
+  );
 }
 
 const UpdateContactService = async ({

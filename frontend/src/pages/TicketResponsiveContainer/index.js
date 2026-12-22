@@ -1,14 +1,13 @@
 import React from "react";
-import withWidth, { isWidthUp } from "@material-ui/core/withWidth";
 
 import Tickets from "../TicketsCustom";
-import TicketAdvanced from "../TicketsAdvanced";
 
-function TicketResponsiveContainer(props) {
-  if (isWidthUp("md", props.width)) {
-    return <Tickets />;
-  }
-  return <TicketAdvanced />;
+/**
+ * Tela de conversas. Desde 22/12/2026 o celular usa a mesma tela do
+ * computador (pastas), que se adapta sozinha: lista em tela cheia e, ao abrir
+ * uma conversa, a conversa em tela cheia. A tela antiga de abas
+ * (pages/TicketsAdvanced) não é mais usada.
+ */
+export default function TicketResponsiveContainer() {
+  return <Tickets />;
 }
-
-export default withWidth()(TicketResponsiveContainer);

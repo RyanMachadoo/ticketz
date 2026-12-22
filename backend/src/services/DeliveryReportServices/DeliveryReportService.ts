@@ -32,6 +32,7 @@ export type Status = "read" | "delivered" | "sent" | "failed" | "pending" | "ski
 export const SOURCES: Source[] = ["campaign", "content", "flow"];
 
 export interface ReportFilters {
+  whatsappIds?: number[]; // alcance por setor
   from: Date;
   to: Date;
   sources: Source[];
@@ -311,6 +312,8 @@ export async function loadRows(companyId: number, f: ReportFilters): Promise<Row
     f.sources.includes("flow") ? flowRows(companyId, f) : []
   ]);
   let rows = ([] as Row[]).concat(...parts);
+  // Gerente de setor: só os envios das conexões do setor (22/12/2026).
+  if (f.whatsappIds) rows = rows.filter(r => f.whatsappIds.includes(r.whatsappId));
   if (f.whatsappId) rows = rows.filter(r => r.whatsappId === f.whatsappId);
   if (f.item) rows = rows.filter(r => r.itemKey === f.item);
   if (f.template) rows = rows.filter(r => r.template === f.template);

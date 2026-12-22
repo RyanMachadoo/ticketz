@@ -17,6 +17,7 @@ import CrmPipeline from "../../models/CrmPipeline";
 import GetDefaultWhatsApp from "../../helpers/GetDefaultWhatsApp";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import * as EvoHubProvider from "../EvoHubServices/EvoHubProvider";
+import { spokeInLast24h } from "../EvoHubServices/MetaWindowService";
 import { renderTemplateText } from "../CampaignService/renderTemplate";
 import FindOrCreateTicketService from "../TicketServices/FindOrCreateTicketService";
 import UpdateTicketService from "../TicketServices/UpdateTicketService";
@@ -351,13 +352,7 @@ async function sendTemplate(
 
 /** Cliente falou com a empresa nas últimas 24h (janela da Meta)? Exportado: follow-up da IA. */
 export async function insideMetaWindow(contact: Contact, conn: Whatsapp): Promise<boolean> {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const last = await Message.findOne({
-    where: { contactId: contact.id, fromMe: false, createdAt: { [Op.gte]: since } },
-    include: [{ model: Ticket, attributes: ["id"], where: { whatsappId: conn.id }, required: true }],
-    attributes: ["id"]
-  });
-  return !!last;
+  return spokeInLast24h(conn, contact.number);
 }
 
 async function sendText(run: FlowRun, contact: Contact, conn: Whatsapp, text: string): Promise<string | null> {

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import * as A from "../services/AppointmentServices/AppointmentService";
 
 /** Agendamentos (18/12/2026). Configuração: só admin. Agenda: todos. */
@@ -7,12 +8,12 @@ import * as A from "../services/AppointmentServices/AppointmentService";
 const cid = (req: Request) => Number(req.user.companyId);
 const uid = (req: Request) => Number(req.user.id);
 const admin = (req: Request) => {
-  if (req.user.profile !== "admin")
+  if (!isAllowed(req))
     throw new AppError("ERR_NO_PERMISSION", 403);
 };
 
 export const list = async (req: Request, res: Response): Promise<Response> =>
-  res.json(await A.list(cid(req), req.query as any));
+  res.json(await A.list(cid(req), req.query as any, req.access));
 
 export const availability = async (
   req: Request,

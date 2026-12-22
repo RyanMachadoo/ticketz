@@ -1,8 +1,10 @@
+import { Op } from "sequelize";
 import * as Yup from "yup";
 import { Request, Response } from "express";
 import { parse as csvParser, stringify } from "csv";
 import fs from "fs";
-import { getIO } from "../libs/socket";
+import { emitContact } from "../helpers/emitScoped";
+import { asWhere, canSeeContact, contactSql } from "../services/AccessServices/AccessService";
 
 import ListContactsService from "../services/ContactServices/ListContactsService";
 import CreateContactService from "../services/ContactServices/CreateContactService";
@@ -59,16 +61,40 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
   const { contacts, count, hasMore } = await ListContactsService({
     searchParam,
     pageNumber,
-    companyId
+    companyId,
+    access: req.access
   });
 
   return res.json({ contacts, count, hasMore });
+};
+
+/**
+ * Contato recém-criado fica no nome de quem cadastrou (senão o vendedor não
+ * veria o próprio cadastro). Se o número já era de um cliente fora do alcance
+ * dele, avisa em vez de entregar os dados.
+ */
+const claimContact = async (
+  req: Request,
+  contact: Contact,
+  startedAt: number // início do pedido: contato mais novo que isso é cadastro novo
+): Promise<void> => {
+  const { access } = req;
+  if (!access || !contact) return;
+  const isNew = new Date(contact.createdAt).getTime() >= startedAt;
+  if (isNew && !contact.createdBy) {
+    await contact.update({ createdBy: access.userId });
+    return;
+  }
+  if (!(await canSeeContact(access, contact.id))) {
+    throw new AppError("ERR_CONTACT_OTHER_OWNER", 409);
+  }
 };
 
 export const findOrInsertContact = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
+  const startedAt = Date.now();
   const { name, number } = req.body as IndexGetContactQuery;
   const { companyId } = req.user;
 
@@ -77,11 +103,13 @@ export const findOrInsertContact = async (
     number,
     companyId
   });
+  await claimContact(req, contact, startedAt);
 
   return res.status(200).json(contact);
 };
 
 export const store = async (req: Request, res: Response): Promise<Response> => {
+  const startedAt = Date.now();
   const { companyId } = req.user;
   const newContact: ContactData = req.body;
   newContact.number = newContact.number.replace("-", "").replace(" ", "");
@@ -113,14 +141,8 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     });
   }
 
-  const io = getIO();
-  io.to(`company-${companyId}-mainchannel`).emit(
-    `company-${companyId}-contact`,
-    {
-      action: "create",
-      contact
-    }
-  );
+  await claimContact(req, contact, startedAt);
+  emitContact(companyId, { action: "create", contact }, contact);
 
   return res.status(200).json(contact);
 };
@@ -180,14 +202,7 @@ export const update = async (
     );
   }
 
-  const io = getIO();
-  io.to(`company-${companyId}-mainchannel`).emit(
-    `company-${companyId}-contact`,
-    {
-      action: "update",
-      contact
-    }
-  );
+  emitContact(companyId, { action: "update", contact }, contact);
 
   return res.status(200).json(contact);
 };
@@ -199,18 +214,11 @@ export const remove = async (
   const { contactId } = req.params;
   const { companyId } = req.user;
 
-  await ShowContactService(contactId, companyId);
+  const contact = await ShowContactService(contactId, companyId);
 
   await DeleteContactService(contactId);
 
-  const io = getIO();
-  io.to(`company-${companyId}-mainchannel`).emit(
-    `company-${companyId}-contact`,
-    {
-      action: "delete",
-      contactId
-    }
-  );
+  emitContact(companyId, { action: "delete", contactId }, contact);
 
   return res.status(200).json({ message: "Contact deleted" });
 };
@@ -219,7 +227,11 @@ export const list = async (req: Request, res: Response): Promise<Response> => {
   const { name } = req.query as unknown as SearchContactParams;
   const { companyId } = req.user;
 
-  const contacts = await SimpleListService({ name, companyId });
+  const contacts = await SimpleListService({
+    name,
+    companyId,
+    access: req.access
+  });
 
   return res.json(contacts);
 };
@@ -325,13 +337,11 @@ export const importCsv = async (
 
       try {
         const newContact = await CreateContactService(contact);
-        const io = getIO();
-        io.to(`company-${companyId}-mainchannel`).emit(
-          `company-${companyId}-contact`,
-          {
-            action: "update",
-            contact: newContact
-          }
+        if (req.access) await newContact.update({ createdBy: req.access.userId });
+        emitContact(
+          companyId,
+          { action: "update", contact: newContact },
+          newContact
         );
       } catch (error) {
         logger.error({ contact }, `Error creating contact: ${error.message}`);
@@ -361,7 +371,8 @@ export const exportCsv = async (
     where: {
       companyId,
       channel: "whatsapp",
-      isGroup: false
+      isGroup: false,
+      [Op.and]: asWhere(req.access ? contactSql(req.access) : null)
     },
     include: [
       {

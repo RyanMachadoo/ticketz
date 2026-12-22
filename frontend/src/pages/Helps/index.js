@@ -52,7 +52,7 @@ const Helps = () => {
     const url = `https://www.youtube.com/embed/${record.video}`;
     return (
       <iframe
-        style={{ width: 700, height: 500 }}
+        style={{ width: 700, maxWidth: "100%", height: 500, maxHeight: "60vh" }}
         src={url}
         title="YouTube video player"
         frameBorder="0"

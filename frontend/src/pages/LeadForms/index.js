@@ -40,6 +40,7 @@ import ConfirmationModal from "../../components/ConfirmationModal";
 import IntegrationsNav from "../../components/IntegrationsNav";
 import LeadFormEditor from "../../components/LeadFormEditor";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { getBackendURL } from "../../services/config";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
@@ -150,6 +151,7 @@ const LeadForms = () => {
   const classes = useStyles();
   const history = useHistory();
   const { user } = useContext(AuthContext);
+  const allowed = can(user, "integrations.manage");
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [edit, setEdit] = useState(null);
@@ -172,10 +174,10 @@ const LeadForms = () => {
   }, []);
 
   useEffect(() => {
-    if (user.profile === "admin") load();
-  }, [load, user.profile]);
+    if (allowed) load();
+  }, [load, allowed]);
 
-  if (user.profile !== "admin") {
+  if (!allowed) {
     return (
       <MainContainer>
         <Typography color="textSecondary" style={{ padding: 16 }}>

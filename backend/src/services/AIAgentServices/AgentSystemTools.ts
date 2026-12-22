@@ -16,6 +16,8 @@ import Whatsapp from "../../models/Whatsapp";
 import AIAgent from "../../models/AIAgent";
 import AgentApproval from "../../models/AgentApproval";
 import { getIO } from "../../libs/socket";
+import { emitContact } from "../../helpers/emitScoped";
+import { can, getAccess, isTeammate } from "../AccessServices/AccessService";
 import { logger } from "../../utils/logger";
 import { getOwner, setOwner } from "../WalletServices/WalletService";
 import {
@@ -940,9 +942,7 @@ async function doTags(
   }
   try {
     await contact.reload({ include: ["tags"] });
-    getIO()
-      .to(`company-${ctx.companyId}-mainchannel`)
-      .emit(`company-${ctx.companyId}-contact`, { action: "update", contact });
+    emitContact(ctx.companyId, { action: "update", contact }, contact);
   } catch (e) {
     // tempo real é best-effort
   }
@@ -1359,8 +1359,9 @@ const emitApproval = (companyId: number, approval: AgentApproval) => {
     getIO()
       .to(`company-${companyId}-mainchannel`)
       .emit(`company-${companyId}-agentApproval`, {
+        // só avisa: cada um busca o que pode ver
         action: "update",
-        approval
+        id: approval?.id
       });
   } catch (e) {
     // best-effort
@@ -1428,20 +1429,26 @@ export async function runSystemTool(
   return executeSystemAction(tool, input, full);
 }
 
-const canDecide = (
-  user: User,
-  approval: AgentApproval,
-  ownerId: number | null
-) =>
-  user.profile === "admin" ||
-  approval.approverId === user.id ||
-  ownerId === user.id;
+/**
+ * Decide: o responsável, o dono do cliente, o admin ou quem tem a permissão
+ * "ai.approvals" sobre alguém da equipe dele (22/12/2026).
+ */
+const decider = async (user: User) => {
+  const access = await getAccess(user.id);
+  return (approval: AgentApproval, ownerId: number | null): boolean =>
+    access.admin ||
+    approval.approverId === user.id ||
+    ownerId === user.id ||
+    (can(access, "ai.approvals") &&
+      isTeammate(access, ownerId || approval.approverId || 0));
+};
 
 export async function listApprovals(
   companyId: number,
   user: User,
   filters: { status?: string; ticketId?: number }
 ) {
+  const canDecide = await decider(user);
   const where: any = { companyId };
   if (filters.status && filters.status !== "all") where.status = filters.status;
   if (filters.ticketId) where.ticketId = filters.ticketId;
@@ -1457,12 +1464,7 @@ export async function listApprovals(
     limit: 200
   });
   return rows
-    .filter(
-      r =>
-        user.profile === "admin" ||
-        r.approverId === user.id ||
-        (r.contact as any)?.walletUserId === user.id
-    )
+    .filter(r => canDecide(r, (r.contact as any)?.walletUserId || null))
     .map(r => ({
       id: r.id,
       tool: r.tool,
@@ -1480,7 +1482,7 @@ export async function listApprovals(
       approver: r.approver
         ? { id: r.approver.id, name: r.approver.name }
         : null,
-      canDecide: canDecide(user, r, (r.contact as any)?.walletUserId || null)
+      canDecide: true
     }));
 }
 
@@ -1499,7 +1501,10 @@ export async function decideApproval(
   });
   if (!approval) throw new AppError("ERR_AGENT_APPROVAL_NOT_FOUND", 404);
   if (
-    !canDecide(user, approval, (approval.contact as any)?.walletUserId || null)
+    !(await decider(user))(
+      approval,
+      (approval.contact as any)?.walletUserId || null
+    )
   )
     throw new AppError("ERR_AGENT_APPROVAL_FORBIDDEN", 403);
   // trava contra duplo clique: só muda se ainda estiver pendente

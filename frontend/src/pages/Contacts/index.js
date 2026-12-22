@@ -33,6 +33,7 @@ import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper"
 import MainContainer from "../../components/MainContainer";
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { Can } from "../../components/Can";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { generateColor } from "../../helpers/colorGenerator";
@@ -145,7 +146,11 @@ const Contacts = () => {
 
   const socketManager = useContext(SocketContext);
 
+  const canTransfer = can(user, "contacts.transfer");
+
+  // Conexões: só para a janela de importar contatos do aparelho.
   useEffect(() => {
+    if (!canTransfer) return;
     api.get("/whatsapp").then(({ data }) => {
       setConnections(data);
       data.map(connection => {
@@ -154,7 +159,7 @@ const Contacts = () => {
         }
       });
     });
-  }, []);
+  }, [canTransfer]);
 
   useEffect(() => {
     dispatch({ type: "RESET" });
@@ -369,7 +374,7 @@ const Contacts = () => {
               )
             }}
           />
-          {user?.profile === "admin" && (
+          {canTransfer && (
             <>
               <Button
                 variant="contained"
@@ -490,7 +495,6 @@ const Contacts = () => {
                       <EditIcon />
                     </IconButton>
                     <Can
-                      role={user.profile}
                       perform="contacts-page:deleteContact"
                       yes={() => (
                         <IconButton

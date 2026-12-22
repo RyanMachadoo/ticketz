@@ -10,6 +10,7 @@ import DashboardOutlinedIcon from "@material-ui/icons/DashboardOutlined";
 import WhatsAppIcon from "@material-ui/icons/WhatsApp";
 import SyncAltIcon from "@material-ui/icons/SyncAlt";
 import SettingsOutlinedIcon from "@material-ui/icons/SettingsOutlined";
+import LockOpenOutlinedIcon from "@material-ui/icons/LockOpenOutlined";
 import PeopleAltOutlinedIcon from "@material-ui/icons/PeopleAltOutlined";
 import ContactPhoneOutlinedIcon from "@material-ui/icons/ContactPhoneOutlined";
 import AccountTreeOutlinedIcon from "@material-ui/icons/AccountTreeOutlined";
@@ -50,6 +51,7 @@ import UpdateIcon from "@material-ui/icons/Update";
 import PowerSettingsNewIcon from "@material-ui/icons/PowerSettingsNew";
 import EventNoteIcon from "@material-ui/icons/EventNote";
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
+import { canOpen, seesTeam } from "../helpers/access";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { SocketContext } from "../context/Socket/SocketContext";
 import { isArray } from "lodash";
@@ -338,7 +340,7 @@ const MainListItems = props => {
   };
 
   const isAdmin = user.profile === "admin";
-  const canStore = isAdmin || !!user.isReception || !!user.isSeller;
+  const canStore = seesTeam(user) || !!user.isReception || !!user.isSeller;
   const L = key => i18n.t(`mainDrawer.listItems.${key}`);
   const chatIcon = (
     <Badge color="secondary" variant="dot" invisible={invisible}>
@@ -351,9 +353,9 @@ const MainListItems = props => {
     </Badge>
   );
 
-  // Menu em grupos recolhíveis (16/12/2026). Mesmas permissões de antes:
-  // itens de administração só para admin; Carteira/Visitas para vendedores,
-  // recepção e admin.
+  // Menu em grupos recolhíveis (16/12/2026). Quem vê cada tela sai do perfil
+  // de acesso (helpers/access.js); Carteira/Visitas também dependem de ser
+  // vendedor ou recepção.
   const groups = [
     {
       key: "service",
@@ -421,8 +423,7 @@ const MainListItems = props => {
             >
               <PowerSettingsNewIcon />
             </Badge>
-          ),
-          show: isAdmin
+          )
         },
         { to: "/flows", label: L("flows"), icon: <DeviceHubIcon /> },
         {
@@ -437,27 +438,26 @@ const MainListItems = props => {
         {
           to: "/followup",
           label: L("followUp"),
-          icon: <UpdateIcon />,
-          show: isAdmin
+          icon: <UpdateIcon />
         },
         { to: "/contents", label: L("contents"), icon: <DateRangeIcon /> },
         {
           to: "/campaigns",
           label: L("campaigns"),
           icon: <EventAvailableIcon />,
-          show: isAdmin && showCampaigns
+          show: showCampaigns
         },
         {
           to: "/contact-lists",
           label: L("contactLists"),
           icon: <PeopleIcon />,
-          show: isAdmin && showCampaigns
+          show: showCampaigns
         },
         {
           to: "/campaigns-config",
           label: L("campaignsConfig"),
           icon: <ListIcon />,
-          show: isAdmin && showCampaigns
+          show: showCampaigns
         }
       ]
     },
@@ -468,32 +468,27 @@ const MainListItems = props => {
         {
           to: "/",
           label: "Dashboard",
-          icon: <DashboardOutlinedIcon />,
-          show: isAdmin
+          icon: <DashboardOutlinedIcon />
         },
         {
           to: "/delivery-reports",
           label: L("deliveryReports"),
-          icon: <DoneAllIcon />,
-          show: isAdmin
+          icon: <DoneAllIcon />
         },
         {
           to: "/ctwa-report",
           label: L("ctwaReport"),
-          icon: <AdsClickIcon />,
-          show: isAdmin
+          icon: <AdsClickIcon />
         },
         {
           to: "/wa-usage",
           label: L("waUsage"),
-          icon: <MonetizationOnIcon />,
-          show: isAdmin
+          icon: <MonetizationOnIcon />
         },
         {
           to: "/ai-traces",
           label: L("aiTraces"),
-          icon: <InsightsIcon />,
-          show: isAdmin
+          icon: <InsightsIcon />
         }
       ]
     },
@@ -504,26 +499,27 @@ const MainListItems = props => {
         {
           to: "/connections",
           label: L("connections"),
-          icon: connIcon,
-          show: isAdmin
+          icon: connIcon
         },
         {
           to: "/queues",
           label: L("queues"),
-          icon: <AccountTreeOutlinedIcon />,
-          show: isAdmin
+          icon: <AccountTreeOutlinedIcon />
         },
         {
           to: "/users",
           label: L("users"),
-          icon: <PeopleAltOutlinedIcon />,
-          show: isAdmin
+          icon: <PeopleAltOutlinedIcon />
+        },
+        {
+          to: "/access",
+          label: L("access"),
+          icon: <LockOpenOutlinedIcon />
         },
         {
           to: "/ai-agents",
           label: L("aiAgents"),
-          icon: <SmartToyIcon />,
-          show: isAdmin
+          icon: <SmartToyIcon />
         },
         // Integrações (17/12/2026): uma entrada só; formulários, fontes de
         // dados, webhooks, API de mensagens e tokens ficam em abas.
@@ -531,37 +527,35 @@ const MainListItems = props => {
           to: "/integrations",
           label: L("integrations"),
           icon: <SettingsInputComponentIcon />,
-          show: isAdmin,
           also: ["/crm-sources", "/messages-api"]
         },
         {
           to: "/wa-api",
           label: L("waApi"),
-          icon: <WhatsAppIcon />,
-          show: isAdmin
+          icon: <WhatsAppIcon />
         },
         {
           to: "/financeiro",
           label: L("financeiro"),
-          icon: <LocalAtmIcon />,
-          show: isAdmin
+          icon: <LocalAtmIcon />
         },
         {
           to: "/announcements",
           label: L("annoucements"),
-          icon: <AnnouncementIcon />,
-          show: isAdmin && !!user.super
+          icon: <AnnouncementIcon />
         },
         {
           to: "/settings",
           label: L("settings"),
-          icon: <SettingsOutlinedIcon />,
-          show: isAdmin
+          icon: <SettingsOutlinedIcon />
         }
       ]
     }
   ]
-    .map(g => ({ ...g, items: g.items.filter(i => i.show !== false) }))
+    .map(g => ({
+      ...g,
+      items: g.items.filter(i => i.show !== false && canOpen(user, i.to))
+    }))
     .filter(g => g.items.length);
 
   const location = useLocation();

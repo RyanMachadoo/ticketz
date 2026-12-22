@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import * as Yup from "yup";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import Webhook from "../models/Webhook";
 import Whatsapp from "../models/Whatsapp";
 import {
@@ -13,7 +14,7 @@ import {
  */
 
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") {
+  if (!isAllowed(req)) {
     throw new AppError("ERR_NO_PERMISSION", 403);
   }
 };

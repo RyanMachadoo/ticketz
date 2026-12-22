@@ -4,7 +4,7 @@ import { useParams, useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 import clsx from "clsx";
 
-import { Paper, makeStyles } from "@material-ui/core";
+import { Paper, makeStyles, useMediaQuery, useTheme } from "@material-ui/core";
 
 import ContactDrawer from "../ContactDrawer";
 import MessageInput from "../MessageInputCustom/";
@@ -85,6 +85,9 @@ const Ticket = () => {
   const [showTabGroups, setShowTabGroups] = useState(false);
   const [tagsMode, setTagsMode] = useState("ticket");
   const { getSetting } = useSettings();
+  // No celular as etiquetas vão para a ficha do contato, para sobrar conversa.
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down("xs"), { noSsr: true });
 
   const socketManager = useContext(SocketContext);
 
@@ -108,22 +111,16 @@ const Ticket = () => {
       const fetchTicket = async () => {
         try {
           const { data } = await api.get("/tickets/u/" + ticketId);
-          const { queueId } = data;
-          const { queues, profile } = user;
-
-          const queueAllowed = queues.find(q => q.id === queueId);
-          if (queueAllowed === undefined && profile !== "admin") {
-            toast.error("Acesso não permitido");
-            history.push("/tickets");
-            return;
-          }
-
           setContact(data.contact);
           setTicket(data);
           setLoading(false);
         } catch (err) {
           setLoading(false);
           toastError(err);
+          // fora do alcance do perfil: o servidor recusa
+          if ([403, 404].includes(err?.response?.status)) {
+            history.push("/tickets");
+          }
         }
       };
       fetchTicket();
@@ -220,16 +217,18 @@ const Ticket = () => {
           })}
           onClick={() => setDrawerOpen(false)}
         ></div>
-        <TicketHeader loading={loading}>
+        <TicketHeader loading={loading} showBack>
           {renderTicketInfo()}
           <TicketActionButtons ticket={ticket} showTabGroups={showTabGroups} />
         </TicketHeader>
-        <Paper>
-          <TagsContainer
-            ticket={["ticket", "both"].includes(tagsMode) && ticket}
-            contact={tagsMode === "contact" && contact}
-          />
-        </Paper>
+        {!phone && (
+          <Paper>
+            <TagsContainer
+              ticket={["ticket", "both"].includes(tagsMode) && ticket}
+              contact={tagsMode === "contact" && contact}
+            />
+          </Paper>
+        )}
         {ticket?.id && (
           <AgentApprovals status="pending" ticketId={ticket.id} compact />
         )}
@@ -243,6 +242,7 @@ const Ticket = () => {
         contact={contact}
         loading={loading}
         ticket={ticket}
+        ticketTags={phone && ["ticket", "both"].includes(tagsMode)}
       />
     </div>
   );

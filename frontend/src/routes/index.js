@@ -11,6 +11,7 @@ import Connections from "../pages/Connections/";
 import SettingsCustom from "../pages/SettingsCustom/";
 import Financeiro from "../pages/Financeiro/";
 import Users from "../pages/Users";
+import AccessControl from "../pages/AccessControl";
 import Contacts from "../pages/Contacts/";
 import Queues from "../pages/Queues/";
 import Tags from "../pages/Tags/";
@@ -121,6 +122,12 @@ const Routes = () => {
                 <Route exact path="/contacts" component={Contacts} isPrivate />
                 <Route exact path="/helps" component={Helps} isPrivate />
                 <Route exact path="/users" component={Users} isPrivate />
+                <Route
+                  exact
+                  path="/access"
+                  component={AccessControl}
+                  isPrivate
+                />
                 <Route
                   exact
                   path="/messages-api"

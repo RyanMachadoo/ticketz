@@ -34,6 +34,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { getBackendURL } from "../../services/config";
 
 const useStyles = makeStyles(theme => ({
@@ -65,7 +66,7 @@ const fmt = v => (v ? new Date(v).toLocaleString("pt-BR") : "–");
 const CrmSources = () => {
   const classes = useStyles();
   const { user } = useContext(AuthContext);
-  const isAdmin = user?.profile === "admin";
+  const isAdmin = can(user, "integrations.manage");
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [edit, setEdit] = useState(null); // {id?, key, name, description}

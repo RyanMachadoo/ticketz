@@ -43,7 +43,9 @@ const useStyles = makeStyles(theme => ({
       top: 0,
       right: 0,
       bottom: 0
-    }
+    },
+    // Celular: a ficha ocupa a tela inteira.
+    [theme.breakpoints.down("xs")]: { width: "100%", zIndex: 101 }
   },
 
   drawerHidden: {
@@ -57,7 +59,8 @@ const useStyles = makeStyles(theme => ({
     borderRight: "1px solid rgba(0, 0, 0, 0.12)",
     borderBottom: "1px solid rgba(0, 0, 0, 0.12)",
     borderTopRightRadius: 4,
-    borderBottomRightRadius: 4
+    borderBottomRightRadius: 4,
+    [theme.breakpoints.down("xs")]: { width: "100%", border: 0 }
   },
   header: {
     display: "flex",
@@ -72,6 +75,9 @@ const useStyles = makeStyles(theme => ({
 
     flexDirection: "column",
     padding: "8px 0px 8px 8px",
+    [theme.breakpoints.down("xs")]: { padding: 12, overflowX: "hidden" },
+    "& .MuiCardHeader-content": { minWidth: 0 },
+    "& a": { overflowWrap: "anywhere" },
     height: "100%",
     overflowY: "scroll",
     ...theme.scrollbarStyles
@@ -111,6 +117,7 @@ const ContactDrawer = ({
   handleDrawerClose,
   contact,
   ticket,
+  ticketTags,
   loading
 }) => {
   const classes = useStyles();
@@ -198,6 +205,7 @@ const ContactDrawer = ({
                 }
               />
             </div>
+            {ticketTags && ticket?.id && <TagsContainer ticket={ticket} />}
             {showTags && <TagsContainer contact={contact} />}
             {contact?.extraInfo?.length > 0 && (
               <div className={classes.contactExtraInfo}>

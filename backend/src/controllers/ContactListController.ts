@@ -1,3 +1,4 @@
+import { room } from "../libs/accessRooms";
 import * as Yup from "yup";
 import { Request, Response } from "express";
 import { getIO } from "../libs/socket";
@@ -37,7 +38,8 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
   const { records, count, hasMore } = await ListService({
     searchParam,
     pageNumber,
-    companyId
+    companyId,
+    access: req.access
   });
 
   return res.json({ records, count, hasMore });
@@ -59,11 +61,12 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
 
   const record = await CreateService({
     ...data,
-    companyId
-  });
+    companyId,
+    createdBy: req.access?.userId
+  } as any);
 
   const io = getIO();
-  io.emit(`company-${companyId}-ContactList`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-ContactList`, {
     action: "create",
     record
   });
@@ -104,7 +107,7 @@ export const update = async (
   });
 
   const io = getIO();
-  io.emit(`company-${companyId}-ContactList`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-ContactList`, {
     action: "update",
     record
   });
@@ -122,7 +125,7 @@ export const remove = async (
   await DeleteService(id);
 
   const io = getIO();
-  io.emit(`company-${companyId}-ContactList`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-ContactList`, {
     action: "delete",
     id
   });
@@ -134,8 +137,10 @@ export const findList = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const params = req.query as FindParams;
-  const records: ContactList[] = await FindService(params);
+  const records: ContactList[] = await FindService({
+    companyId: req.user.companyId,
+    access: req.access
+  });
 
   return res.status(200).json(records);
 };
@@ -150,7 +155,7 @@ export const upload = async (req: Request, res: Response) => {
 
   const io = getIO();
 
-  io.emit(`company-${companyId}-ContactListItem-${+id}`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-ContactListItem-${+id}`, {
     action: "reload",
     records: response
   });

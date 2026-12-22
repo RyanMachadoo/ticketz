@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import {
+  getAccess,
+  publicAccess
+} from "../services/AccessServices/AccessService";
 import { getIO } from "../libs/socket";
 
 import AuthUserService from "../services/UserServices/AuthUserService";
@@ -73,7 +77,11 @@ export const update = async (
 
   SendRefreshToken(res, refreshToken);
 
-  return res.json({ token: newToken, user });
+  const access = publicAccess(await getAccess(user.id));
+  return res.json({
+    token: newToken,
+    user: { ...(user.toJSON() as any), access }
+  });
 };
 
 export const me = async (req: Request, res: Response): Promise<Response> => {

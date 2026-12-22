@@ -145,6 +145,7 @@ const messages = {
       },
       dashboard: {
         subtitle: "Visão geral do atendimento da empresa",
+        subtitleSector: "Visão geral do atendimento dos seus setores",
         now: "Agora",
         inPeriod: "No período",
         usersOnline: "Usuários online",
@@ -1900,6 +1901,13 @@ const messages = {
           defaultAgent: "Agente de IA padrão desta conexão",
           defaultQueue: "Fila padrão",
           defaultQueueNone: "Nenhuma",
+          attendantTemplates: "Templates que os atendentes podem enviar",
+          attendantTemplatesHelper:
+            "Aparecem na conversa quando a janela de 24h fecha. Vazio: só administradores enviam.",
+          attendantTemplatesNone:
+            "Nenhum template aprovado que possa ser usado na conversa",
+          attendantTemplatesError:
+            "Não foi possível carregar os templates desta conexão. Os já liberados continuam valendo.",
           defaultQueueHelper:
             "Conversas que chegam sem fila entram nesta fila, para os usuários vinculados a ela verem. Ao salvar, as conversas abertas/aguardando sem fila desta conexão também vão para ela.",
           defaultQueueMenuHelper:
@@ -2078,7 +2086,10 @@ const messages = {
           isSeller: "Vendedor (escala da loja e carteira)",
           isReception: "Recepção (registra visitas e distribui clientes)",
           isSupport: "Apoio (test-drive, visita e avaliação)",
-          storeHint: "Vendedor vê só a própria carteira. Recepção vê todas e registra visitas."
+          storeHint: "Vendedor vê só a própria carteira. Recepção vê todas e registra visitas.",
+          sectors: "Setores",
+          sectorsHint: "Define a equipe do gerente. Pode ficar vazio.",
+          noSectors: "Nenhum setor cadastrado"
         },
         buttons: {
           okAdd: "Adicionar",
@@ -2887,7 +2898,39 @@ const messages = {
           off: "Pausado"
         }
       },
+      metaWindow: {
+        left: "Janela de 24h da Meta: {{time}} para responder",
+        closedTitle: "Janela de 24h fechada",
+        lastCustomer: "Última mensagem do cliente: {{date}}.",
+        neverSpoke: "Este cliente ainda não escreveu para este número.",
+        closedHint: "Pela regra da Meta, agora só dá para enviar um template. Quando o cliente responder, o campo volta.",
+        acceptFirst: "Pela regra da Meta, só dá para enviar um template. Aceite a conversa para enviar.",
+        sendTemplate: "Enviar template",
+        badgeClosed: "24h fechada",
+        badgeLeft: "24h: {{time}}",
+        category: { MARKETING: "Marketing", UTILITY: "Utilidade" },
+        dialog: {
+          template: "Template",
+          field: "Variável {{name}} do texto",
+          headerField: "Variável {{name}} do título",
+          buttonField: 'Final do link do botão "{{name}}"',
+          example: "Exemplo: {{value}}",
+          useName: 'Usar "{{name}}"',
+          cost: "A Meta cobra por template enviado.",
+          empty: "Nenhum template liberado para você nesta conexão. Peça a um administrador para liberar em Conexões.",
+          loadError: "Não foi possível carregar os templates. Tente de novo em instantes.",
+          cancel: "Cancelar",
+          send: "Enviar",
+          sent: "Template enviado.",
+          attach: {
+            IMAGE: "Anexar imagem",
+            VIDEO: "Anexar vídeo",
+            DOCUMENT: "Anexar documento"
+          }
+        }
+      },
       inbox: {
+        back: "Voltar para as conversas",
         folders: {
           mine: "Minhas",
           pending: "Aguardando",
@@ -3025,6 +3068,7 @@ const messages = {
           followUp: "Follow-up da IA",
           contents: "Conteúdos",
           waUsage: "Custos / Uso",
+          access: "Perfis e setores",
           aiAgents: "Agentes de IA",
           aiTraces: "Observabilidade IA",
           ctwaReport: "Leads (Click-to-WhatsApp)",
@@ -3365,9 +3409,105 @@ const messages = {
       queueSelect: {
         inputLabel: "Filas"
       },
+      access: {
+        title: "Perfis e setores",
+        noPage: "Seu perfil de acesso não inclui esta tela. Se precisar dela, fale com o administrador.",
+        save: "Salvar",
+        cancel: "Cancelar",
+        editAction: "Editar",
+        deleteAction: "Excluir",
+        confirmDelete: "Excluir {{name}}?",
+        scopes: {
+          own: {
+            short: "Só o dele",
+            label: "Só o que é dele",
+            hint: "Conversas, clientes, negócios e tarefas em que ele é o responsável, mais as conversas aguardando nas filas dele."
+          },
+          sector: {
+            short: "Setores dele",
+            label: "Os setores dele",
+            hint: "Tudo o que é das filas, funis e pessoas dos setores em que ele está."
+          },
+          company: {
+            short: "Empresa toda",
+            label: "A empresa toda",
+            hint: "Conversas, clientes, negócios e tarefas de todo mundo."
+          }
+        },
+        groups: {
+          team: "Equipe",
+          customers: "Clientes e registros",
+          marketing: "Marketing",
+          reports: "Relatórios",
+          setup: "Configuração do sistema"
+        },
+        permissions: {
+          team_reassign: "Redistribuir clientes, conversas e negócios",
+          users_manage: "Cadastrar e editar a equipe",
+          ai_approvals: "Decidir aprovações da IA",
+          contacts_transfer: "Importar e exportar contatos",
+          contacts_delete: "Excluir contatos",
+          tickets_delete: "Excluir conversas",
+          deals_delete: "Excluir negócios",
+          campaigns_manage: "Criar e disparar campanhas",
+          contents_manage: "Criar conteúdos recorrentes",
+          flows_manage: "Criar e publicar fluxos",
+          reports_view: "Ver painel e relatórios",
+          costs_view: "Ver custos do WhatsApp",
+          agenda_configure: "Configurar a agenda",
+          pipelines_manage: "Configurar funis e etapas",
+          queues_manage: "Configurar filas",
+          ai_manage: "Configurar os agentes de IA",
+          integrations_manage: "Configurar integrações",
+          connections_manage: "Configurar conexões",
+          settings_manage: "Configurações gerais e financeiro"
+        },
+        roles: {
+          tab: "Perfis",
+          hint: "O perfil diz de quem a pessoa vê os dados e o que ela pode fazer. Ele é escolhido no cadastro de cada usuário e vale na hora.",
+          new: "Novo perfil",
+          edit: "Editar perfil",
+          name: "Nome do perfil",
+          scope: "De quem ele vê os dados",
+          permissions: "O que ele pode fazer",
+          permissionsHint: "Atender, usar o CRM, a agenda e as tarefas já faz parte de todo perfil.",
+          users: "Pessoas com este perfil: {{n}}",
+          adminAll: "Acesso total. Não pode ser alterado.",
+          noPermissions: "Uso do dia a dia, sem permissões extras.",
+          saved: "Perfil salvo.",
+          deleted: "Perfil excluído.",
+          deleteHint: "Só é possível excluir um perfil que ninguém está usando."
+        },
+        sectors: {
+          tab: "Setores",
+          hint: "O setor junta pessoas, filas, funis e conexões. Quem tem perfil de setor, como o Gerente, acompanha tudo o que está nos setores dele. A pessoa pode estar em mais de um.",
+          new: "Novo setor",
+          edit: "Editar setor",
+          name: "Nome do setor",
+          namePlaceholder: "Ex.: Novos, Seminovos, Pós-venda",
+          empty: "Nenhum setor ainda. Crie um para cada área e coloque o gerente junto com a equipe dele.",
+          noOptions: "Nada para escolher",
+          links: {
+            userIds: "Pessoas",
+            queueIds: "Filas",
+            pipelineIds: "Funis",
+            whatsappIds: "Conexões"
+          },
+          linkHints: {
+            userIds: "O gerente e a equipe dele.",
+            queueIds: "O gerente vê todas as conversas destas filas.",
+            pipelineIds: "O gerente vê todos os negócios destes funis.",
+            whatsappIds: "O gerente dispara campanhas por estas conexões."
+          },
+          saved: "Setor salvo.",
+          deleted: "Setor excluído.",
+          deleteHint: "As pessoas, filas, funis e conexões continuam existindo. Só o agrupamento é desfeito."
+        }
+      },
       users: {
         title: "Usuários",
         table: {
+          sectors: "Setores",
           name: "Nome",
           email: "Email",
           profile: "Perfil",
@@ -3764,6 +3904,7 @@ const messages = {
         openPaymentLink: "Abrir link de pagamento"
       },
       messagesInput: {
+        placeholderShort: "Mensagem",
         placeholderOpen: "Digite uma mensagem",
         placeholderClosed:
           "Reabra ou aceite esse ticket para enviar uma mensagem.",
@@ -3957,6 +4098,22 @@ const messages = {
           "Erro de autenticação. Por favor, tente novamente.",
         ERR_SENDING_WAPP_MSG:
           "Erro ao enviar mensagem do WhatsApp. Verifique a página de conexões.",
+        ERR_WA_WINDOW_CLOSED:
+          "A janela de 24h da Meta fechou. Envie um template para retomar a conversa.",
+        ERR_WA_TEMPLATES_UNAVAILABLE:
+          "Não foi possível carregar os templates da conexão oficial. Tente de novo em instantes.",
+        ERR_WA_TEMPLATE_NOT_ALLOWED:
+          "Este template não está liberado para atendentes nesta conexão.",
+        ERR_WA_TEMPLATE_TICKET_NOT_OPEN:
+          "Aceite ou reabra a conversa antes de enviar o template.",
+        ERR_WA_TEMPLATE_MISSING_FIELD:
+          "Preencha todas as variáveis do template.",
+        ERR_WA_TEMPLATE_MISSING_MEDIA:
+          "Este template precisa de um anexo.",
+        ERR_WA_TEMPLATE_INVALID_MEDIA:
+          "O anexo não é do tipo que este template aceita.",
+        ERR_WA_TEMPLATE_SEND_FAILED:
+          "A Meta não aceitou o envio do template. Confira as variáveis e o anexo.",
         ERR_WA_OFFICIAL_LIMIT_REACHED:
           "Envio bloqueado: o limite mensal de mensagens desta conexão oficial foi atingido (ou está bloqueado manualmente). Libere em Custos / Uso.",
         ERR_DELETE_WAPP_MSG: "Não foi possível excluir a mensagem do WhatsApp.",
@@ -3965,6 +4122,18 @@ const messages = {
         ERR_SESSION_EXPIRED: "Sessão expirada. Por favor entre.",
         ERR_USER_CREATION_DISABLED:
           "A criação do usuário foi desabilitada pelo administrador.",
+        ERR_NOT_FOUND: "Registro não encontrado.",
+        ERR_CONTACT_OTHER_OWNER: "Este número já é cliente de outro vendedor. Fale com o seu gerente para transferir.",
+        ERR_SECTOR_NAME_REQUIRED: "Dê um nome ao setor.",
+        ERR_SECTOR_NOT_FOUND: "Setor não encontrado.",
+        ERR_ROLE_NOT_FOUND: "Perfil de acesso não encontrado.",
+        ERR_ROLE_ADMIN_LOCKED: "O perfil Administrador não pode ser alterado.",
+        ERR_ROLE_NAME_REQUIRED: "Dê um nome ao perfil.",
+        ERR_ROLE_SCOPE_INVALID: "Escolha de quem o perfil vê os dados.",
+        ERR_ROLE_DEFAULT_LOCKED: "Os perfis prontos podem ser editados, mas não excluídos.",
+        ERR_ROLE_IN_USE: "Este perfil está em uso. Troque o perfil das pessoas antes de excluir.",
+        ERR_USER_SECTOR_REQUIRED: "Escolha um dos seus setores para esta pessoa.",
+        ERR_LAST_ADMIN: "A empresa precisa de pelo menos um administrador.",
         ERR_NO_PERMISSION: "Você não tem permissão para acessar este recurso.",
         ERR_DUPLICATED_CONTACT: "Já existe um contato com este número.",
         ERR_NO_SETTING_FOUND: "Nenhuma configuração encontrada com este ID.",

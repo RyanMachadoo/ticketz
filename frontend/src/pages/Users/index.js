@@ -29,8 +29,11 @@ import UserModal from "../../components/UserModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import toastError from "../../errors/toastError";
 import { SocketContext } from "../../context/Socket/SocketContext";
+import { AuthContext } from "../../context/Auth/AuthContext";
 
 const reducer = (state, action) => {
+  if (action.type === "SET_USERS") return action.payload;
+
   if (action.type === "LOAD_USERS") {
     const users = action.payload;
     const newUsers = [];
@@ -45,28 +48,6 @@ const reducer = (state, action) => {
     });
 
     return [...state, ...newUsers];
-  }
-
-  if (action.type === "UPDATE_USERS") {
-    const user = action.payload;
-    const userIndex = state.findIndex(u => u.id === user.id);
-
-    if (userIndex !== -1) {
-      state[userIndex] = user;
-      return [...state];
-    } else {
-      return [user, ...state];
-    }
-  }
-
-  if (action.type === "DELETE_USER") {
-    const userId = action.payload;
-
-    const userIndex = state.findIndex(u => u.id === userId);
-    if (userIndex !== -1) {
-      state.splice(userIndex, 1);
-    }
-    return [...state];
   }
 
   if (action.type === "RESET") {
@@ -95,6 +76,9 @@ const Users = () => {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [searchParam, setSearchParam] = useState("");
   const [users, dispatch] = useReducer(reducer, []);
+  const [version, setVersion] = useState(0); // recarrega quando alguém muda
+  const [sectors, setSectors] = useState([]);
+  const { user: me } = useContext(AuthContext);
 
   const socketManager = useContext(SocketContext);
 
@@ -109,9 +93,12 @@ const Users = () => {
       const fetchUsers = async () => {
         try {
           const { data } = await api.get("/users/", {
-            params: { searchParam, pageNumber }
+            params: { searchParam, pageNumber, manage: 1 }
           });
-          dispatch({ type: "LOAD_USERS", payload: data.users });
+          dispatch({
+            type: pageNumber === 1 ? "SET_USERS" : "LOAD_USERS",
+            payload: data.users
+          });
           setHasMore(data.hasMore);
           setLoading(false);
         } catch (err) {
@@ -121,23 +108,28 @@ const Users = () => {
       fetchUsers();
     }, 500);
     return () => clearTimeout(delayDebounceFn);
-  }, [searchParam, pageNumber]);
+  }, [searchParam, pageNumber, version]);
+
+  useEffect(() => {
+    api
+      .get("/access/sectors")
+      .then(({ data }) => setSectors(data))
+      .catch(toastError);
+  }, [version]);
 
   useEffect(() => {
     const companyId = localStorage.getItem("companyId");
     const socket = socketManager.GetSocket(companyId);
 
-    const onCompanyUser = data => {
-      if (data.action === "update" || data.action === "create") {
-        dispatch({ type: "UPDATE_USERS", payload: data.user });
-      }
-
-      if (data.action === "delete") {
-        dispatch({ type: "DELETE_USER", payload: +data.userId });
-      }
+    // O aviso não traz perfil nem setor (e pode ser de alguém fora do alcance
+    // do gerente): recarrega a lista em vez de encaixar o que chegou.
+    const reload = () => {
+      setPageNumber(1);
+      setVersion(v => v + 1);
     };
 
-    socket.on(`company-${companyId}-user`, onCompanyUser);
+    socket.on(`company-${companyId}-user`, reload);
+    socket.on(`company-${companyId}-access`, reload);
 
     return () => {
       socket.disconnect();
@@ -250,6 +242,9 @@ const Users = () => {
                 {i18n.t("users.table.profile")}
               </TableCell>
               <TableCell align="center">
+                {i18n.t("users.table.sectors")}
+              </TableCell>
+              <TableCell align="center">
                 {i18n.t("users.table.actions")}
               </TableCell>
             </TableRow>
@@ -261,28 +256,40 @@ const Users = () => {
                   <TableCell align="center">{user.id}</TableCell>
                   <TableCell align="center">{user.name}</TableCell>
                   <TableCell align="center">{user.email}</TableCell>
-                  <TableCell align="center">{user.profile}</TableCell>
                   <TableCell align="center">
-                    <IconButton
-                      size="small"
-                      onClick={() => handleEditUser(user)}
-                    >
-                      <EditIcon />
-                    </IconButton>
-
-                    <IconButton
-                      size="small"
-                      onClick={e => {
-                        setConfirmModalOpen(true);
-                        setDeletingUser(user);
-                      }}
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
+                    {user.roleName || user.profile}
+                  </TableCell>
+                  <TableCell align="center">
+                    {sectors
+                      .filter(s => user.sectorIds?.includes(s.id))
+                      .map(s => s.name)
+                      .join(", ") || "—"}
+                  </TableCell>
+                  <TableCell align="center">
+                    {user.canEdit && (
+                      <IconButton
+                        size="small"
+                        onClick={() => handleEditUser(user)}
+                        data-testid={`edit-user-${user.id}`}
+                      >
+                        <EditIcon />
+                      </IconButton>
+                    )}
+                    {me?.profile === "admin" && (
+                      <IconButton
+                        size="small"
+                        onClick={e => {
+                          setConfirmModalOpen(true);
+                          setDeletingUser(user);
+                        }}
+                      >
+                        <DeleteOutlineIcon />
+                      </IconButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
-              {loading && <TableRowSkeleton columns={4} />}
+              {loading && <TableRowSkeleton columns={6} />}
             </>
           </TableBody>
         </Table>

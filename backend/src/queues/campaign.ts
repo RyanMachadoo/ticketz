@@ -1,3 +1,4 @@
+import { room } from "../libs/accessRooms";
 import Queue from "bull";
 import moment from "moment";
 import { Op, QueryTypes } from "sequelize";
@@ -260,7 +261,7 @@ async function verifyAndFinalizeCampaign(campaign: Campaign) {
   }
 
   const io = getIO();
-  io.emit(`company-${campaign.companyId}-campaign`, data);
+  io.to(room.campaigns(campaign.companyId)).emit(`company-${campaign.companyId}-campaign`, data);
 }
 
 async function prepareContact(
@@ -913,7 +914,7 @@ async function handleDispatchCampaign(job) {
     await verifyAndFinalizeCampaign(campaign);
 
     const io = getIO();
-    io.emit(`company-${campaign.companyId}-campaign`, {
+    io.to(room.campaigns(campaign.companyId)).emit(`company-${campaign.companyId}-campaign`, {
       action: "update",
       record: campaign
     });

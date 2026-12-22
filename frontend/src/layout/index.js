@@ -394,6 +394,9 @@ const LoggedInLayout = ({ children, themeToggle }) => {
   const theme = useTheme();
   const greaterThenSm = useMediaQuery(theme.breakpoints.up("sm"));
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const isPhone = useMediaQuery(theme.breakpoints.down("xs"), { noSsr: true });
+  // Conversa aberta no celular ocupa a tela toda (a seta volta para a lista).
+  const fullScreenChat = isPhone && /^\/tickets\/.+/.test(location.pathname);
   const { colorMode } = useContext(ColorModeContext);
 
   const [currentLanguage, setCurrentLanguage] = useState(i18n.language);
@@ -673,6 +676,7 @@ const LoggedInLayout = ({ children, themeToggle }) => {
       <AppBar
         position="absolute"
         className={clsx(classes.appBar, drawerOpen && classes.appBarShift)}
+        style={fullScreenChat ? { display: "none" } : undefined}
         color="primary"
       >
         <Toolbar variant="dense" className={classes.toolbar}>
@@ -841,7 +845,7 @@ const LoggedInLayout = ({ children, themeToggle }) => {
         }}
       />
       <main className={classes.content}>
-        <div className={classes.appBarSpacer} />
+        {!fullScreenChat && <div className={classes.appBarSpacer} />}
         <OnlyForSuperUser user={currentUser} yes={() => <GoogleAnalytics />} />
         {/* Entrada suave a cada troca de tela (por seção, para não remontar
             a tela de atendimento ao trocar de conversa). */}

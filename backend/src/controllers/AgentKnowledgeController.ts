@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import AIAgent from "../models/AIAgent";
 import {
   ingestDocument,
@@ -34,8 +35,8 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
  * o texto na base do agente (quebra em trechos). Admin apenas.
  */
 export const upload = async (req: Request, res: Response): Promise<Response> => {
-  const { companyId, profile } = req.user as any;
-  if (profile !== "admin") {
+  const { companyId } = req.user as any;
+  if (!isAllowed(req)) {
     throw new AppError("acesso restrito a administradores", 403);
   }
   const { id } = req.params;
@@ -95,8 +96,8 @@ export const upload = async (req: Request, res: Response): Promise<Response> => 
 
 /** DELETE /ai-agents/:id/knowledge/:docId — remove um documento e seus trechos. */
 export const remove = async (req: Request, res: Response): Promise<Response> => {
-  const { companyId, profile } = req.user as any;
-  if (profile !== "admin") {
+  const { companyId } = req.user as any;
+  if (!isAllowed(req)) {
     throw new AppError("acesso restrito a administradores", 403);
   }
   const { id, docId } = req.params;

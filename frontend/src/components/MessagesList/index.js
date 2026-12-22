@@ -1702,7 +1702,7 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
             >
               {getInitials(name)}
             </Avatar>
-            <div style={{ width: 350 }}>
+            <div style={{ width: 350, maxWidth: "calc(100vw - 170px)" }}>
               <div>
                 <Typography
                   noWrap
@@ -1715,7 +1715,7 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
                 </Typography>
               </div>
 
-              <div style={{ width: 350 }}>
+              <div style={{ width: 350, maxWidth: "calc(100vw - 170px)" }}>
                 <Typography
                   component="span"
                   variant="body2"
@@ -1726,7 +1726,7 @@ const MessagesList = ({ ticket, ticketId, isGroup, markAsRead, readOnly }) => {
                 </Typography>
               </div>
 
-              <div style={{ width: 350 }}>
+              <div style={{ width: 350, maxWidth: "calc(100vw - 170px)" }}>
                 <Typography
                   component="span"
                   variant="body2"

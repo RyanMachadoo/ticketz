@@ -20,6 +20,7 @@ import TabPanel from "../TabPanel";
 
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { Can } from "../Can";
 import TicketsQueueSelect from "../TicketsQueueSelect";
 import { Box, Button } from "@material-ui/core";
@@ -129,7 +130,6 @@ const TicketsManagerTabs = () => {
   const [showAllTickets, setShowAllTickets] = useState(false);
   const searchInputRef = useRef();
   const { user } = useContext(AuthContext);
-  const { profile } = user;
 
   const [openCount, setOpenCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -158,7 +158,7 @@ const TicketsManagerTabs = () => {
   }, []);
 
   useEffect(() => {
-    if (user.profile.toUpperCase() === "ADMIN") {
+    if (seesTeam(user)) {
       setShowAllTickets(true);
       api
         .get("/queue")
@@ -305,7 +305,6 @@ const TicketsManagerTabs = () => {
             </Button>
             {tab === "open" && (
               <Can
-                role={user.profile}
                 perform="tickets-manager:showall"
                 yes={() => (
                   <FormControlLabel
@@ -416,7 +415,7 @@ const TicketsManagerTabs = () => {
           />
         </Box>
         <TagsFilter onFiltered={handleSelectedTags} />
-        {profile === "admin" && (
+        {seesTeam(user) && (
           <UsersFilter onFiltered={handleSelectedUsers} />
         )}
         <TicketsList

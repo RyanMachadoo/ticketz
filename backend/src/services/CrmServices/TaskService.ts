@@ -6,6 +6,12 @@ import CrmDeal from "../../models/CrmDeal";
 import User from "../../models/User";
 import AIAgent from "../../models/AIAgent";
 import Ticket from "../../models/Ticket";
+import {
+  Access,
+  getAccess,
+  isTeammate,
+  seesAll
+} from "../AccessServices/AccessService";
 import { getIO } from "../../libs/socket";
 import { logger } from "../../utils/logger";
 import {
@@ -60,7 +66,7 @@ const emit = (companyId: number, action: string, task: any) => {
   try {
     getIO()
       .to(`company-${companyId}-mainchannel`)
-      .emit(`company-${companyId}-crmTask`, { action, task });
+      .emit(`company-${companyId}-crmTask`, { action, id: task?.id }); // cada um busca o que pode ver
   } catch (e) {
     // best-effort
   }
@@ -158,8 +164,10 @@ export async function createTask(
   return full;
 }
 
-const canEdit = (user: User, t: CrmTask) =>
-  user.profile === "admin" ||
+const canEdit = (user: User, access: Access, t: CrmTask) =>
+  seesAll(access) ||
+  (access.scope === "sector" &&
+    [t.assigneeId, t.createdBy].some(p => p && isTeammate(access, p))) ||
   t.assigneeId === user.id ||
   t.createdBy === user.id;
 
@@ -170,7 +178,7 @@ export async function updateTask(
   data: any
 ) {
   const task = await load(companyId, id);
-  if (!canEdit(user, task)) throw new AppError("ERR_CRM_TASK_FORBIDDEN", 403);
+  if (!canEdit(user, await getAccess(user.id), task)) throw new AppError("ERR_CRM_TASK_FORBIDDEN", 403);
   const patch: any = {};
   if (data.title !== undefined) {
     patch.title = clean(data.title, 160);
@@ -243,7 +251,7 @@ export async function finishAgentTask(
 
 export async function deleteTask(companyId: number, user: User, id: number) {
   const task = await load(companyId, id);
-  if (!canEdit(user, task)) throw new AppError("ERR_CRM_TASK_FORBIDDEN", 403);
+  if (!canEdit(user, await getAccess(user.id), task)) throw new AppError("ERR_CRM_TASK_FORBIDDEN", 403);
   await task.destroy();
   emit(companyId, "delete", { id });
 }
@@ -260,18 +268,24 @@ export async function listTasks(
   }
 ) {
   const where: any = { companyId };
-  const isAdmin = user.profile === "admin";
+  const access = await getAccess(user.id);
+  const isAdmin = seesAll(access);
+  // Gerente: "Todas" são as da equipe dele.
+  const lead = !isAdmin && access.scope === "sector";
   // Atendente vê as tarefas dele; admin vê todas (ou as dele, em "Minhas").
-  if (!isAdmin || q.scope !== "all") where.assigneeId = user.id;
-  if (isAdmin && q.scope === "all" && q.assigneeId)
+  if (q.scope !== "all" || !(isAdmin || lead)) where.assigneeId = user.id;
+  else if (q.assigneeId && isTeammate(access, Number(q.assigneeId)))
     where.assigneeId = Number(q.assigneeId);
+  else if (lead) where.assigneeId = { [Op.in]: access.teamIds };
   if (q.contactId) {
     where.contactId = Number(q.contactId);
     if (isAdmin) delete where.assigneeId;
+    else if (lead) where.assigneeId = { [Op.in]: access.teamIds };
   }
   if (q.dealId) {
     where.dealId = Number(q.dealId);
     if (isAdmin) delete where.assigneeId;
+    else if (lead) where.assigneeId = { [Op.in]: access.teamIds };
   }
   const now = new Date();
   const endOfDay = new Date(

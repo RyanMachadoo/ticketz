@@ -1,6 +1,14 @@
 import { Op, QueryTypes } from "sequelize";
 import sequelize from "../../database";
 import AppError from "../../errors/AppError";
+import {
+  asWhere,
+  can,
+  contactSql,
+  getAccess,
+  isTeammate,
+  seesAll
+} from "../AccessServices/AccessService";
 import Contact from "../../models/Contact";
 import Ticket from "../../models/Ticket";
 import User from "../../models/User";
@@ -21,6 +29,18 @@ export const isManager = (u: User | null | undefined): boolean =>
   !!u && (u.profile === "admin" || !!u.super);
 export const canSeeAllWallets = (u: User | null | undefined): boolean =>
   isManager(u) || !!u?.isReception;
+
+/**
+ * De quem este usuário vê a carteira (22/12/2026): null = de todos (admin,
+ * recepção e perfis de alcance total); senão, a equipe dos setores dele ou só
+ * a dele.
+ */
+export async function walletTeam(u: User): Promise<number[] | null> {
+  if (canSeeAllWallets(u)) return null;
+  const access = await getAccess(u.id);
+  if (seesAll(access)) return null;
+  return access.scope === "sector" ? access.teamIds : [u.id];
+}
 
 const SAFE_USER = [
   "id",
@@ -108,11 +128,12 @@ export async function listWallet(
   viewer: User,
   q: WalletQuery
 ) {
-  const all = canSeeAllWallets(viewer);
+  const team = await walletTeam(viewer);
+  const all = !team || team.length > 1;
   let ownerFilter: number | "none" | null = null;
-  if (!all) ownerFilter = viewer.id;
-  else if (q.userId === "none") ownerFilter = "none";
-  else if (q.userId) ownerFilter = Number(q.userId) || null;
+  const wanted = Number(q.userId) || null;
+  if (!team && q.userId === "none") ownerFilter = "none";
+  else if (wanted && (!team || team.includes(wanted))) ownerFilter = wanted;
 
   const page = Math.max(1, Number(q.page) || 1);
   const search = String(q.search || "").trim();
@@ -125,6 +146,7 @@ export async function listWallet(
       `EXISTS (SELECT 1 FROM "StoreVisits" sv WHERE sv."contactId" = c.id)`
     );
   else if (ownerFilter) where.push(`c."walletUserId" = :owner`);
+  else if (team) where.push(`c."walletUserId" IN (:team)`);
   else where.push(`c."walletUserId" IS NOT NULL`);
   if (search) {
     where.push(
@@ -136,6 +158,7 @@ export async function listWallet(
   const repl = {
     companyId,
     owner: typeof ownerFilter === "number" ? ownerFilter : null,
+    team: team || [-1],
     like: `%${search}%`,
     digits: `%${digits}%`,
     limit: PAGE + 1,
@@ -168,22 +191,26 @@ export async function listWallet(
     hasMore,
     page,
     canSeeAll: all,
-    canTransfer: isManager(viewer)
+    canTransfer: can(await getAccess(viewer.id), "team.reassign")
   };
 }
 
 /** Resumo por vendedor (gerente/recepção). */
-export async function walletSummary(companyId: number) {
+export async function walletSummary(
+  companyId: number,
+  team: number[] | null = null
+) {
   const rows: any[] = await sequelize.query(
     `SELECT u.id, u.name, u."isSeller", u."presentOn",
             (SELECT COUNT(*) FROM "Contacts" c WHERE c."walletUserId" = u.id)::int AS clients,
             (SELECT COUNT(*) FROM "StoreVisits" sv WHERE sv."userId" = u.id AND sv."visitedAt" >= NOW() - INTERVAL '30 days')::int AS "visits30d",
             (SELECT COUNT(*) FROM "StoreVisits" sv WHERE sv."userId" = u.id AND sv.status = 'won' AND sv."visitedAt" >= NOW() - INTERVAL '30 days')::int AS "won30d"
        FROM "Users" u
-      WHERE u."companyId" = :companyId AND (u."isSeller" = true OR EXISTS (SELECT 1 FROM "Contacts" c WHERE c."walletUserId" = u.id))
+      WHERE u."companyId" = :companyId ${team ? `AND u.id IN (:team)` : ""} AND (u."isSeller" = true OR EXISTS (SELECT 1 FROM "Contacts" c WHERE c."walletUserId" = u.id))
       ORDER BY u.name`,
-    { replacements: { companyId }, type: QueryTypes.SELECT }
+    { replacements: { companyId, team: team || [-1] }, type: QueryTypes.SELECT }
   );
+  if (team) return { sellers: rows, withoutOwner: 0 };
   const [{ none }] = (await sequelize.query(
     `SELECT COUNT(*)::int AS none FROM "Contacts" c
       WHERE c."companyId" = :companyId AND c."walletUserId" IS NULL
@@ -199,13 +226,24 @@ export async function transferWallet(
   viewer: User,
   body: { contactIds?: any[]; fromUserId?: any; toUserId?: any }
 ): Promise<{ moved: number }> {
-  if (!isManager(viewer)) throw new AppError("ERR_NO_PERMISSION", 403);
+  const access = await getAccess(viewer.id);
+  if (!can(access, "team.reassign"))
+    throw new AppError("ERR_NO_PERMISSION", 403);
   const toUserId = body.toUserId ? Number(body.toUserId) : null;
+  // Gerente: só entre pessoas do setor, e só clientes que ele enxerga.
+  if (
+    (toUserId && !isTeammate(access, toUserId)) ||
+    (body.fromUserId && !isTeammate(access, Number(body.fromUserId)))
+  )
+    throw new AppError("ERR_NO_PERMISSION", 403);
   if (toUserId) {
     const to = await User.findOne({ where: { id: toUserId, companyId } });
     if (!to) throw new AppError("ERR_WALLET_USER_NOT_FOUND", 404);
   }
-  const where: any = { companyId };
+  const where: any = {
+    companyId,
+    [Op.and]: asWhere(contactSql(access, `"Contacts"`))
+  };
   if (Array.isArray(body.contactIds) && body.contactIds.length) {
     where.id = { [Op.in]: body.contactIds.map(Number).filter(Boolean) };
   } else if (body.fromUserId) {

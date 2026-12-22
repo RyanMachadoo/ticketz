@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { Mutex } from "async-mutex";
 import { getIO } from "../libs/socket";
+import { ticketRoom } from "../libs/accessRooms";
 import Ticket from "../models/Ticket";
 
 import CreateTicketService from "../services/TicketServices/CreateTicketService";
@@ -204,6 +205,7 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
   const io = getIO();
   io.to(`company-${companyId}-${ticket.status}`)
     .to(`queue-${ticket.queueId}-${ticket.status}`)
+    .to(ticketRoom(ticket))
     .emit(`company-${companyId}-ticket`, {
       action: "update",
       ticket
@@ -267,6 +269,7 @@ export const remove = async (
     .to(`company-${companyId}-notification`)
     .to(`queue-${ticket.queueId}-${ticket.status}`)
     .to(`queue-${ticket.queueId}-notification`)
+    .to(ticketRoom(ticket))
     .emit(`company-${companyId}-ticket`, {
       action: "delete",
       ticketId: +ticketId

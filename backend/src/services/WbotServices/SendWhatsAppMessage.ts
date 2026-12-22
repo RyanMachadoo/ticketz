@@ -11,6 +11,7 @@ import User from "../../models/User";
 import { getJidOf } from "./getJidOf";
 import Whatsapp from "../../models/Whatsapp";
 import * as EvoHubProvider from "../EvoHubServices/EvoHubProvider";
+import { windowClosedAppError } from "../EvoHubServices/MetaWindowService";
 import CreateMessageService from "../MessageServices/CreateMessageService";
 
 interface Request {
@@ -73,6 +74,9 @@ const SendWhatsAppMessage = async ({
       if ((err as any)?.usageBlocked) {
         throw new AppError("ERR_WA_OFFICIAL_LIMIT_REACHED", 429);
       }
+      // Fora da janela de 24h da Meta: a tela mostra o motivo e o template.
+      const closed = windowClosedAppError(err);
+      if (closed) throw closed;
       Sentry.captureException(err);
       console.log(err);
       throw new AppError("ERR_SENDING_WAPP_MSG");

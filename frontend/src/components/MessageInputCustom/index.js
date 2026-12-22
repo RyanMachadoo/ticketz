@@ -57,6 +57,8 @@ import { faSignature } from "@fortawesome/free-solid-svg-icons";
 import { isMobile } from "../../helpers/isMobile";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { isContactsCard } from "../../helpers/contactsCard";
+import useMetaWindow from "../../hooks/useMetaWindow";
+import { MetaWindowBar, MetaWindowClosed } from "../MetaWindow";
 
 const Mp3Recorder = new MicRecorder({ bitRate: 128 });
 
@@ -74,7 +76,13 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     padding: "10px 12px",
     gap: 4,
-    alignItems: "center"
+    alignItems: "center",
+    // Celular: ícones mais juntos, para sobrar largura para o texto.
+    [theme.breakpoints.down("xs")]: {
+      padding: "6px 4px",
+      gap: 0,
+      "& .MuiIconButton-root": { padding: 9, width: "auto", height: "auto" }
+    }
   },
 
   messageInputWrapper: {
@@ -85,6 +93,8 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     borderRadius: 14,
     flex: 1,
+    minWidth: 0,
+    [theme.breakpoints.down("xs")]: { padding: "2px 4px", marginRight: 0 },
     transition: "border-color 150ms, box-shadow 150ms, background-color 150ms",
     "&:focus-within": {
       borderColor: theme.palette.primary.main,
@@ -469,6 +479,7 @@ const CustomInput = props => {
 
   const renderPlaceholder = () => {
     if (ticketStatus === "open") {
+      if (isMobile()) return i18n.t("messagesInput.placeholderShort");
       return i18n.t("messagesInput.placeholderOpen");
     }
     return i18n.t("messagesInput.placeholderClosed");
@@ -827,6 +838,10 @@ const MessageInputCustom = props => {
 
   const [signMessage, setSignMessage] = useLocalStorage("signOption", true);
 
+  // Número oficial: fora da janela de 24h da Meta, só template (22/12/2026).
+  const metaWindow = useMetaWindow(ticket);
+  const windowClosed = metaWindow.closed && ticketStatus !== "closed";
+
   const socketManager = useContext(SocketContext);
   const [socket, setSocket] = useState(null);
   const [currentPresence, setCurrentPresence] = useState(null);
@@ -869,12 +884,13 @@ const MessageInputCustom = props => {
     }
 
     if (replyingMessage || editingMessage) {
-      inputRef.current.focus();
+      inputRef.current?.focus();
     }
   }, [replyingMessage, editingMessage, signMessage, user.name]);
 
   useEffect(() => {
-    inputRef.current.focus();
+    // No celular o foco abriria o teclado por cima da conversa.
+    if (!isMobile()) inputRef.current?.focus();
     return () => {
       setShowEmoji(false);
       setMedias([]);
@@ -1041,7 +1057,7 @@ const MessageInputCustom = props => {
     setLoading(false);
     setReplyingMessage(null);
     setEditingMessage(null);
-    inputRef.current.focus();
+    inputRef.current?.focus();
   };
 
   const handleStartRecording = async () => {
@@ -1095,6 +1111,12 @@ const MessageInputCustom = props => {
     }
   };
 
+  // A janela fechou no meio de uma gravação: descarta e solta o microfone.
+  useEffect(() => {
+    if (windowClosed && recording) handleCancelAudio();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [windowClosed, recording]);
+
   const isGroup = showTabGroups && ticket.isGroup;
   const disableOption =
     (!isGroup && loading) || recording || ticketStatus === "closed";
@@ -1145,6 +1167,10 @@ const MessageInputCustom = props => {
     );
   };
 
+  if (windowClosed) {
+    return <MetaWindowClosed metaWindow={metaWindow} ticket={ticket} />;
+  }
+
   if (medias.length > 0)
     return (
       <Paper elevation={0} square className={classes.viewMediaInputWrapper}>
@@ -1181,6 +1207,7 @@ const MessageInputCustom = props => {
   else {
     return (
       <Paper square elevation={0} className={classes.mainWrapper}>
+        {ticketStatus !== "closed" && <MetaWindowBar metaWindow={metaWindow} />}
         {(replyingMessage && renderReplyingMessage(replyingMessage)) ||
           (editingMessage && renderReplyingMessage(editingMessage))}
         <div className={classes.newMessageBox}>

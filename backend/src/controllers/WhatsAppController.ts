@@ -12,6 +12,7 @@ import ListWhatsAppsService from "../services/WhatsappService/ListWhatsAppsServi
 import ShowWhatsAppService from "../services/WhatsappService/ShowWhatsAppService";
 import UpdateWhatsAppService from "../services/WhatsappService/UpdateWhatsAppService";
 import AppError from "../errors/AppError";
+import { can } from "../services/AccessServices/AccessService";
 import Ticket from "../models/Ticket";
 import { sendWhatsappUpdate } from "../services/WhatsappService/SocketSendWhatsappUpdate";
 
@@ -40,13 +41,42 @@ interface WhatsappData {
 export const index = async (req: Request, res: Response): Promise<Response> => {
   const { companyId } = req.user;
 
-  if (req.user.profile !== "admin") {
+  // Quem monta campanha, conteúdo, fluxo ou agenda precisa escolher a conexão;
+  // o gerente de setor só vê as do setor. QR Code, só quem cuida de conexões.
+  const { access } = req;
+  const manages = can(access, "connections.manage");
+  if (
+    !manages &&
+    !can(
+      access,
+      "campaigns.manage",
+      "contents.manage",
+      "flows.manage",
+      "ai.manage",
+      "agenda.configure",
+      "reports.view",
+      "users.manage"
+    )
+  ) {
     return res.status(200).json([]);
   }
 
   const whatsapps = await ListWhatsAppsService({ companyId });
-
-  return res.status(200).json(whatsapps);
+  if (manages) return res.status(200).json(whatsapps);
+  const list =
+    access.scope === "sector"
+      ? whatsapps.filter(w => access.whatsappIds.includes(w.id))
+      : whatsapps;
+  return res.status(200).json(
+    list.map(w => ({
+      id: w.id,
+      name: w.name,
+      channel: w.channel,
+      status: w.status,
+      isDefault: w.isDefault,
+      queues: w.queues
+    }))
+  );
 };
 
 export const store = async (req: Request, res: Response): Promise<Response> => {

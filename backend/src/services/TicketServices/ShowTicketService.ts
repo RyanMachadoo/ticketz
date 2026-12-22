@@ -56,6 +56,7 @@ const ShowTicketService = async (
         as: "whatsapp",
         attributes: [
           "name",
+          "channel",
           "status",
           "ratingMessage",
           "transferMessage",

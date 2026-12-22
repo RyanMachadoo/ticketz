@@ -7,6 +7,7 @@ import Ticket from "../../models/Ticket";
 import formatBody from "../../helpers/Mustache";
 import User from "../../models/User";
 import { getIO } from "../../libs/socket";
+import { ticketRoom } from "../../libs/accessRooms";
 import Contact from "../../models/Contact";
 
 interface Request {
@@ -88,6 +89,7 @@ const EditWhatsAppMessage = async ({
       .to(`company-${companyId}-notification`)
       .to(`queue-${ticket.queueId}-${ticket.status}`)
       .to(`queue-${ticket.queueId}-notification`)
+      .to(ticketRoom(ticket))
       .emit(`company-${ticket.companyId}-ticket`, {
         action: "update",
         ticket,

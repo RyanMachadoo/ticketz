@@ -14,7 +14,11 @@ export const ticketsStatistic = async (
   const params: DashboardDateRange = req.query;
   const { companyId } = req.user;
 
-  const result = await ticketsStatisticsService(companyId, params);
+  const result = await ticketsStatisticsService(
+    companyId,
+    req.access,
+    params
+  );
   return res.status(200).json(result);
 };
 
@@ -25,7 +29,7 @@ export const usersReport = async (
   const params: DashboardDateRange = req.query;
   const { companyId } = req.user;
 
-  const result = await usersReportService(companyId, params);
+  const result = await usersReportService(companyId, req.access, params);
   return res.status(200).json(result);
 };
 
@@ -35,6 +39,6 @@ export const statusSummary = async (
 ): Promise<Response> => {
   const { companyId } = req.user;
 
-  const dashboardData = await statusSummaryService(companyId);
+  const dashboardData = await statusSummaryService(companyId, req.access);
   return res.status(200).json(dashboardData);
 };

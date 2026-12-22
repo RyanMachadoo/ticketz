@@ -32,6 +32,7 @@ import { TicketCountersChart } from "./TicketCountersChart";
 import { getTimezoneOffset } from "../../helpers/getTimezoneOffset.js";
 
 import api from "../../services/api.js";
+import { AuthContext } from "../../context/Auth/AuthContext";
 import { SocketContext } from "../../context/Socket/SocketContext.js";
 import { formatTimeInterval } from "../../helpers/formatTimeInterval.js";
 import AnimatedNumber from "../../components/AnimatedNumber";
@@ -321,6 +322,7 @@ const Dashboard = () => {
     moment().format("YYYY-MM-DDTHH") + ":59"
   );
   const { getCurrentUserInfo } = useAuth();
+  const { user } = useContext(AuthContext);
 
   const [usersOnlineTotal, setUsersOnlineTotal] = useState(0);
   const [usersOfflineTotal, setUsersOfflineTotal] = useState(0);
@@ -350,9 +352,6 @@ const Dashboard = () => {
 
   useEffect(() => {
     getCurrentUserInfo().then(user => {
-      if (user?.profile !== "admin") {
-        window.location.href = "/tickets";
-      }
       setCurrentUser(user);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -565,7 +564,7 @@ const Dashboard = () => {
     );
   }
 
-  if (currentUser?.profile !== "admin") {
+  if (!currentUser?.id) {
     return <div></div>;
   }
 
@@ -578,7 +577,11 @@ const Dashboard = () => {
               {i18n.t("mainDrawer.listItems.dashboard")}
             </Typography>
             <Typography variant="body2" className={classes.pageSubtitle}>
-              {i18n.t("dashboard.subtitle")}
+              {i18n.t(
+                user?.access?.scope === "sector"
+                  ? "dashboard.subtitleSector"
+                  : "dashboard.subtitle"
+              )}
             </Typography>
           </div>
           <div className={classes.filters}>{renderFilters()}</div>

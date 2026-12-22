@@ -8,7 +8,8 @@ import CrmStage from "../../models/CrmStage";
 import Contact from "../../models/Contact";
 import Ticket from "../../models/Ticket";
 import User from "../../models/User";
-import { getIO } from "../../libs/socket";
+import { emitDealEvent } from "../../helpers/emitScoped";
+import { Access, asWhere, dealSql } from "../AccessServices/AccessService";
 import { logger } from "../../utils/logger";
 import { dispatchWebhookEvent } from "../WebhookServices/DispatchWebhook";
 import { ensureDefaultPipelines } from "./PipelineService";
@@ -73,19 +74,14 @@ export async function loadDeal(
   return deal;
 }
 
-/** Tempo real: o quadro de todos os usuários da empresa se atualiza. */
+/** Tempo real: atualiza o quadro de quem enxerga o negócio. */
 function emitDeal(
   companyId: number,
   action: "create" | "update" | "delete",
-  deal: CrmDeal | { id: number; pipelineId: number }
+  deal: any,
+  previousOwner?: number | null
 ): void {
-  try {
-    getIO()
-      .to(`company-${companyId}-mainchannel`)
-      .emit("crmDeal", { action, deal });
-  } catch (e) {
-    // socket é best-effort
-  }
+  emitDealEvent(companyId, action, deal, previousOwner);
 }
 
 /** Webhook de saída (Integrações) com a conexão da conversa, se houver. */
@@ -342,6 +338,7 @@ export async function updateDeal(
     where: { id: deal.pipelineId, companyId }
   });
 
+  const ownerBefore = deal.userId;
   const patch: any = {};
   if (data.title !== undefined) {
     const title = String(data.title || "").trim();
@@ -406,7 +403,7 @@ export async function updateDeal(
   });
 
   const fresh = await loadDeal(companyId, dealId);
-  emitDeal(companyId, "update", fresh);
+  emitDeal(companyId, "update", fresh, ownerBefore);
   return fresh;
 }
 
@@ -530,9 +527,9 @@ export async function deleteDeal(
   dealId: number
 ): Promise<void> {
   const deal = await loadDeal(companyId, dealId);
-  const { id, pipelineId } = deal;
+  const { id, pipelineId, userId, contact } = deal;
   await deal.destroy();
-  emitDeal(companyId, "delete", { id, pipelineId });
+  emitDeal(companyId, "delete", { id, pipelineId, userId, contact });
 }
 
 export async function getDealEvents(
@@ -553,10 +550,15 @@ export async function getDealEvents(
 
 export async function listContactDeals(
   companyId: number,
-  contactId: number
+  contactId: number,
+  access?: Access
 ): Promise<CrmDeal[]> {
   const deals = await CrmDeal.findAll({
-    where: { companyId, contactId },
+    where: {
+      companyId,
+      contactId,
+      [Op.and]: asWhere(access ? dealSql(access) : null)
+    },
     include: DEAL_INCLUDE,
     order: [["updatedAt", "DESC"]]
   });
@@ -570,6 +572,7 @@ export interface BoardFilters {
   userId?: number | null;
   search?: string;
   closedDays?: number;
+  access?: Access; // alcance de quem está olhando
 }
 
 /**
@@ -595,9 +598,11 @@ export async function getBoard(
   );
   const since = new Date(Date.now() - closedDays * 24 * 60 * 60 * 1000);
 
+  const scope = asWhere(filters.access ? dealSql(filters.access) : null);
   const where: WhereOptions = {
     companyId,
     pipelineId,
+    [Op.and]: scope,
     [Op.or]: [{ status: "open" }, { closedAt: { [Op.gte]: since } }]
   } as any;
   if (filters.userId) (where as any).userId = filters.userId;
@@ -606,6 +611,7 @@ export async function getBoard(
   if (search) {
     const like = `%${search}%`;
     (where as any)[Op.and] = [
+      ...scope,
       {
         [Op.or]: [
           { title: { [Op.iLike]: like } },

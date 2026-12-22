@@ -1,12 +1,13 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import * as F from "../services/FollowUpServices/FollowUpService";
 
 /** Follow-up autônomo da IA (18/12/2026). */
 
 const cid = (req: Request) => Number(req.user.companyId);
 const admin = (req: Request) => {
-  if (req.user.profile !== "admin")
+  if (!isAllowed(req))
     throw new AppError("ERR_NO_PERMISSION", 403);
 };
 

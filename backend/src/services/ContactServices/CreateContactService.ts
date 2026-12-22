@@ -46,20 +46,7 @@ const CreateContactService = async ({
 
   const numberExists = await Contact.findOne({
     where,
-    include: returnFound
-      ? [
-          {
-            association: "tags",
-            include: [
-              {
-                association: "funnelStep",
-                include: ["funnel"]
-              }
-            ]
-          },
-          "extraInfo"
-        ]
-      : undefined
+    include: returnFound ? ["tags", "extraInfo"] : undefined
   });
 
   if (numberExists) {

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import Contact from "../models/Contact";
 import User from "../models/User";
 import * as Visits from "../services/StoreVisitServices/StoreVisitService";
@@ -32,9 +33,9 @@ export const walletSummary = async (
   res: Response
 ): Promise<Response> => {
   const viewer = await viewerOf(req);
-  if (!Wallet.canSeeAllWallets(viewer))
-    throw new AppError("ERR_NO_PERMISSION", 403);
-  return res.json(await Wallet.walletSummary(req.user.companyId));
+  const team = await Wallet.walletTeam(viewer);
+  if (team && team.length < 2) throw new AppError("ERR_NO_PERMISSION", 403);
+  return res.json(await Wallet.walletSummary(req.user.companyId, team));
 };
 
 export const walletTransfer = async (
@@ -63,8 +64,7 @@ export const setContactOwner = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const viewer = await viewerOf(req);
-  if (!Wallet.isManager(viewer)) throw new AppError("ERR_NO_PERMISSION", 403);
+  if (!isAllowed(req)) throw new AppError("ERR_NO_PERMISSION", 403);
   const contact = await Contact.findOne({
     where: { id: Number(req.params.contactId), companyId: req.user.companyId }
   });

@@ -13,6 +13,11 @@ import Ticket from "../../models/Ticket";
 import User from "../../models/User";
 import Whatsapp from "../../models/Whatsapp";
 import AIAgent from "../../models/AIAgent";
+import {
+  Access,
+  asWhere,
+  byPersonSql
+} from "../AccessServices/AccessService";
 import { getIO } from "../../libs/socket";
 import { logger } from "../../utils/logger";
 import { getOwner } from "../WalletServices/WalletService";
@@ -168,7 +173,7 @@ const emit = (companyId: number, action: string, data: any) => {
   try {
     getIO()
       .to(`company-${companyId}-mainchannel`)
-      .emit(`company-${companyId}-appointment`, { action, data });
+      .emit(`company-${companyId}-appointment`, { action, id: data?.id }); // cada um busca o que pode ver
   } catch (e) {
     // best-effort
   }
@@ -1181,9 +1186,17 @@ export async function list(
     status?: any;
     staffUserId?: any;
     contactId?: any;
-  }
+  },
+  access?: Access
 ) {
-  const where: any = { companyId };
+  const where: any = {
+    companyId,
+    [Op.and]: asWhere(
+      access
+        ? byPersonSql(access, `"Appointment"`, ["staffUserId", "createdBy"])
+        : null
+    )
+  };
   const from = isDateStr(q.from)
     ? fromLocal(q.from, 0)
     : fromLocal(localDate(new Date()), 0);

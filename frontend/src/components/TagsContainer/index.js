@@ -127,7 +127,11 @@ export function TagsContainer({ ticket, contact }) {
         <TextField {...params} variant="outlined" placeholder="Tags" />
       )}
       PaperComponent={({ children }) => (
-        <Paper style={{ width: 400, marginLeft: 12 }}>{children}</Paper>
+        <Paper
+          style={{ width: "min(400px, calc(100vw - 32px))", marginLeft: 12 }}
+        >
+          {children}
+        </Paper>
       )}
     />
   );

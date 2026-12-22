@@ -10,6 +10,7 @@ import ButtonWithSpinner from "../ButtonWithSpinner";
 import ContactModal from "../ContactModal";
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import {
   Grid,
   ListItemText,
@@ -49,7 +50,7 @@ const NewTicketModal = ({ modalOpen, onClose, contact }) => {
 
   const handleSaveTicket = async contactId => {
     if (!contactId) return;
-    if (selectedQueue === "" && user.profile !== "admin") {
+    if (selectedQueue === "" && !seesTeam(user)) {
       toast.error("Selecione uma fila");
       return;
     }

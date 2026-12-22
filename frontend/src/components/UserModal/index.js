@@ -13,10 +13,7 @@ import DialogActions from "@material-ui/core/DialogActions";
 import DialogContent from "@material-ui/core/DialogContent";
 import DialogTitle from "@material-ui/core/DialogTitle";
 import CircularProgress from "@material-ui/core/CircularProgress";
-import Select from "@material-ui/core/Select";
-import InputLabel from "@material-ui/core/InputLabel";
 import MenuItem from "@material-ui/core/MenuItem";
-import FormControl from "@material-ui/core/FormControl";
 import FormControlLabel from "@material-ui/core/FormControlLabel";
 import Checkbox from "@material-ui/core/Checkbox";
 import Typography from "@material-ui/core/Typography";
@@ -28,8 +25,17 @@ import toastError from "../../errors/toastError";
 import QueueSelect from "../QueueSelect";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { Can } from "../Can";
+import Autocomplete from "@material-ui/lab/Autocomplete";
+import { can } from "../../helpers/access";
 
 const useStyles = makeStyles(theme => ({
+  // título e botões ficam à vista; só os campos rolam
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    flex: "1 1 auto",
+    minHeight: 0
+  },
   root: {
     display: "flex",
     flexWrap: "wrap"
@@ -52,10 +58,6 @@ const useStyles = makeStyles(theme => ({
     left: "50%",
     marginTop: -12,
     marginLeft: -12
-  },
-  formControl: {
-    margin: theme.spacing(1),
-    minWidth: 120
   }
 }));
 
@@ -75,7 +77,7 @@ const UserModal = ({ open, onClose, userId }) => {
     name: "",
     email: "",
     password: "",
-    profile: "user",
+    roleId: "",
     whatsappNumber: "",
     isSeller: false,
     isReception: false,
@@ -86,6 +88,42 @@ const UserModal = ({ open, onClose, userId }) => {
 
   const [user, setUser] = useState(initialState);
   const [selectedQueueIds, setSelectedQueueIds] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [sectors, setSectors] = useState([]);
+  const [sectorIds, setSectorIds] = useState([]);
+  const isAdmin = loggedInUser?.profile === "admin";
+  const manages = can(loggedInUser, "users.manage");
+
+  // Perfis e setores (22/12/2026): o gerente só recebe os que pode usar.
+  useEffect(() => {
+    if (!open || !manages) return;
+    Promise.all([api.get("/access/roles"), api.get("/access/sectors")])
+      .then(([r, s]) => {
+        setRoles(r.data);
+        setSectors(s.data);
+        if (!userId && !isAdmin && s.data.length === 1) {
+          setSectorIds([s.data[0].id]);
+        }
+      })
+      .catch(toastError);
+  }, [open, manages, isAdmin, userId]);
+
+  const currentRole = roles.find(x => x.id === user.roleId);
+  const roleLocked = !!userId && !!currentRole && !currentRole.canGrant;
+  // Gerente: só as filas dos setores dele.
+  const queueOptions = isAdmin
+    ? null
+    : sectors
+        .flatMap(s => s.queueIds)
+        .concat((loggedInUser?.queues || []).map(q => q.id));
+
+  // Vendedor e Recepção já vêm com a função da loja marcada.
+  const chooseRole = (form, id) => {
+    form.setFieldValue("roleId", id);
+    const key = roles.find(x => x.id === id)?.key;
+    if (key === "seller") form.setFieldValue("isSeller", true);
+    if (key === "reception") form.setFieldValue("isReception", true);
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -96,6 +134,7 @@ const UserModal = ({ open, onClose, userId }) => {
           return {
             ...prevState,
             ...data,
+            roleId: data.roleId || "",
             whatsappNumber: data.whatsappNumber || "",
             isSeller: !!data.isSeller,
             isReception: !!data.isReception,
@@ -104,6 +143,7 @@ const UserModal = ({ open, onClose, userId }) => {
         });
         const userQueueIds = data.queues?.map(queue => queue.id);
         setSelectedQueueIds(userQueueIds);
+        setSectorIds(data.sectorIds || []);
       } catch (err) {
         toastError(err);
       }
@@ -115,10 +155,16 @@ const UserModal = ({ open, onClose, userId }) => {
   const handleClose = () => {
     onClose();
     setUser(initialState);
+    setSelectedQueueIds([]);
+    setSectorIds([]);
   };
 
   const handleSaveUser = async values => {
-    const userData = { ...values, queueIds: selectedQueueIds };
+    // `profile` (admin/usuário) sai do perfil de acesso, no servidor.
+    const { profile, ...data } = values;
+    const userData = manages
+      ? { ...data, queueIds: selectedQueueIds, sectorIds }
+      : data;
     try {
       if (userId) {
         await api.put(`/users/${userId}`, userData);
@@ -126,10 +172,10 @@ const UserModal = ({ open, onClose, userId }) => {
         await api.post("/users", userData);
       }
       toast.success(i18n.t("userModal.success"));
+      handleClose();
     } catch (err) {
-      toastError(err);
+      toastError(err); // mantém a janela aberta para corrigir
     }
-    handleClose();
   };
 
   return (
@@ -158,7 +204,7 @@ const UserModal = ({ open, onClose, userId }) => {
           }}
         >
           {({ touched, errors, isSubmitting }) => (
-            <Form>
+            <Form className={classes.form}>
               <DialogContent dividers>
                 <div className={classes.multFieldLine}>
                   <Field
@@ -198,41 +244,64 @@ const UserModal = ({ open, onClose, userId }) => {
                     margin="dense"
                     fullWidth
                   />
-                  <FormControl
-                    variant="outlined"
-                    className={classes.formControl}
-                    margin="dense"
-                    fullWidth
-                  >
-                    <Can
-                      role={loggedInUser.profile}
-                      perform="user-modal:editProfile"
-                      yes={() => (
-                        <>
-                          <InputLabel id="profile-selection-input-label">
-                            {i18n.t("userModal.form.profile")}
-                          </InputLabel>
-
-                          <Field
-                            as={Select}
-                            label={i18n.t("userModal.form.profile")}
-                            name="profile"
-                            labelId="profile-selection-label"
-                            id="profile-selection"
-                            required
-                          >
-                            <MenuItem value="admin">
-                              {i18n.t("userModal.listItems.adminProfile")}
-                            </MenuItem>
-                            <MenuItem value="user">
-                              {i18n.t("userModal.listItems.userProfile")}
-                            </MenuItem>
-                          </Field>
-                        </>
+                </div>
+                {manages && (
+                  <>
+                    <Field name="roleId">
+                      {({ field, form }) => (
+                        <TextField
+                          select
+                          label={i18n.t("userModal.form.profile")}
+                          value={roles.length ? field.value : ""}
+                          onChange={e => chooseRole(form, e.target.value)}
+                          disabled={roleLocked}
+                          helperText={(() => {
+                            const s = roles.find(x => x.id === field.value);
+                            return s
+                              ? i18n.t(`access.scopes.${s.scope}.hint`)
+                              : " ";
+                          })()}
+                          variant="outlined"
+                          margin="dense"
+                          fullWidth
+                          required
+                          inputProps={{ "data-testid": "user-role" }}
+                        >
+                          {roles
+                            .filter(x => x.canGrant || x.id === field.value)
+                            .map(x => (
+                              <MenuItem key={x.id} value={x.id}>
+                                {x.name}
+                              </MenuItem>
+                            ))}
+                        </TextField>
+                      )}
+                    </Field>
+                    <Autocomplete
+                      multiple
+                      disableCloseOnSelect
+                      options={sectors}
+                      getOptionLabel={o => o.name}
+                      getOptionSelected={(o, v) => o.id === v.id}
+                      value={sectors.filter(s => sectorIds.includes(s.id))}
+                      onChange={(_e, v) => setSectorIds(v.map(s => s.id))}
+                      noOptionsText={i18n.t("userModal.form.noSectors")}
+                      renderInput={params => (
+                        <TextField
+                          {...params}
+                          label={i18n.t("userModal.form.sectors")}
+                          helperText={i18n.t("userModal.form.sectorsHint")}
+                          variant="outlined"
+                          margin="dense"
+                          inputProps={{
+                            ...params.inputProps,
+                            "data-testid": "user-sectors"
+                          }}
+                        />
                       )}
                     />
-                  </FormControl>
-                </div>
+                  </>
+                )}
                 <Field
                   as={TextField}
                   label={i18n.t("userModal.form.whatsappNumber")}
@@ -245,7 +314,6 @@ const UserModal = ({ open, onClose, userId }) => {
                   inputProps={{ "data-testid": "user-whatsapp" }}
                 />
                 <Can
-                  role={loggedInUser.profile}
                   perform="user-modal:editProfile"
                   yes={() => (
                     <div style={{ marginTop: 4 }}>
@@ -257,7 +325,10 @@ const UserModal = ({ open, onClose, userId }) => {
                                 color="primary"
                                 checked={!!field.value}
                                 onChange={e =>
-                                  form.setFieldValue("isSeller", e.target.checked)
+                                  form.setFieldValue(
+                                    "isSeller",
+                                    e.target.checked
+                                  )
                                 }
                                 inputProps={{ "data-testid": "user-is-seller" }}
                               />
@@ -321,12 +392,12 @@ const UserModal = ({ open, onClose, userId }) => {
                   )}
                 />
                 <Can
-                  role={loggedInUser.profile}
                   perform="user-modal:editQueues"
                   yes={() => (
                     <QueueSelect
                       selectedQueueIds={selectedQueueIds}
                       onChange={values => setSelectedQueueIds(values)}
+                      onlyIds={queueOptions}
                     />
                   )}
                 />

@@ -35,6 +35,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can, seesTeam } from "../../helpers/access";
 
 const t = (k, o) =>
   i18n.t(`wallet.${k}`, { ...o, interpolation: { escapeValue: false } });
@@ -127,7 +128,7 @@ const Wallet = () => {
   const [selected, setSelected] = useState([]);
   const [target, setTarget] = useState("");
   const [users, setUsers] = useState([]);
-  const canSeeAll = user?.profile === "admin" || !!user?.isReception;
+  const canSeeAll = seesTeam(user) || !!user?.isReception;
 
   const load = useCallback(
     async (p = 1) => {
@@ -170,7 +171,7 @@ const Wallet = () => {
 
   useEffect(() => {
     loadSummary();
-    if (user?.profile === "admin") {
+    if (can(user, "team.reassign")) {
       api
         .get("/users/list")
         .then(({ data: u }) => setUsers(Array.isArray(u) ? u : []))

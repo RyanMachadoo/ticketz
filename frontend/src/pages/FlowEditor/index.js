@@ -43,6 +43,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import FlowNodeView, {
   FlowEditorContext
 } from "../../components/Flows/FlowNodeView";
@@ -133,7 +134,7 @@ const FlowEditorInner = () => {
   const history = useHistory();
   const { flowId } = useParams();
   const { user } = useContext(AuthContext);
-  const isAdmin = user?.profile === "admin";
+  const isAdmin = can(user, "flows.manage");
   const readOnly = !isAdmin;
 
   const wrapperRef = useRef(null);
@@ -183,8 +184,9 @@ const FlowEditorInner = () => {
           safe(api.get("/queue")),
           safe(api.get("/tags/list")),
           safe(api.get("/whatsapp", { params: { session: 0 } })),
-          safe(api.get("/crm/sources")),
-          safe(api.get("/ai-agents"))
+          // só quem edita precisa escolher estes
+          isAdmin ? safe(api.get("/crm/sources")) : [],
+          isAdmin ? safe(api.get("/ai-agents")) : []
         ]);
       if (active)
         setLists(l => ({
@@ -201,7 +203,7 @@ const FlowEditorInner = () => {
     return () => {
       active = false;
     };
-  }, [flowId, applyFlow, history]);
+  }, [flowId, applyFlow, history, isAdmin]);
 
   // Templates aprovados da conexão oficial (a do fluxo ou a primeira)
   const templateConnId = useMemo(() => {
@@ -213,7 +215,7 @@ const FlowEditorInner = () => {
   }, [lists.whatsapps, flow]);
 
   useEffect(() => {
-    if (!templateConnId) return;
+    if (!templateConnId || !isAdmin) return;
     api
       .get(`/wa-api/${templateConnId}/templates`, {
         params: { onlyApproved: 1 }
@@ -222,7 +224,7 @@ const FlowEditorInner = () => {
         setLists(l => ({ ...l, templates: Array.isArray(data) ? data : [] }))
       )
       .catch(() => setLists(l => ({ ...l, templates: [] })));
-  }, [templateConnId]);
+  }, [templateConnId, isAdmin]);
 
   // Aviso ao fechar a aba com alterações não salvas
   useEffect(() => {

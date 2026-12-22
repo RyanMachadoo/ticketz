@@ -1,3 +1,4 @@
+import { room } from "../libs/accessRooms";
 import * as Yup from "yup";
 import { Request, Response } from "express";
 import { getIO } from "../libs/socket";
@@ -46,7 +47,8 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
   const { records, count, hasMore } = await ListService({
     searchParam,
     pageNumber,
-    companyId
+    companyId,
+    access: req.access
   });
 
   return res.json({ records, count, hasMore });
@@ -68,11 +70,12 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
 
   const record = await CreateService({
     ...data,
-    companyId
-  });
+    companyId,
+    createdBy: req.access?.userId
+  } as any);
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-campaign`, {
     action: "create",
     record
   });
@@ -122,11 +125,12 @@ export const update = async (
 
   const record = await UpdateService({
     ...data,
+    companyId,
     id: parseInt(id, 10)
-  });
+  } as any);
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-campaign`, {
     action: "update",
     record
   });
@@ -166,7 +170,7 @@ export const startNow = async (
   const record = await StartService(+id);
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-campaign`, {
     action: "update",
     record
   });
@@ -184,7 +188,7 @@ export const remove = async (
   await DeleteService(id);
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
+  io.to(room.campaigns(companyId)).emit(`company-${companyId}-campaign`, {
     action: "delete",
     id
   });
@@ -196,8 +200,10 @@ export const findList = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const params = req.query as FindParams;
-  const records: Campaign[] = await FindService(params);
+  const records: Campaign[] = await FindService({
+    companyId: req.user.companyId,
+    access: req.access
+  });
 
   return res.status(200).json(records);
 };

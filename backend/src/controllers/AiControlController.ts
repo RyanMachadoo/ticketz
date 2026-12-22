@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import User from "../models/User";
 import * as C from "../services/AIControlServices/AiControlService";
 import { listRuns } from "../services/CrmWatchServices/CrmWatchService";
@@ -8,7 +9,7 @@ import { listRuns } from "../services/CrmWatchServices/CrmWatchService";
 
 const cid = (req: Request) => Number(req.user.companyId);
 const admin = (req: Request) => {
-  if (req.user.profile !== "admin")
+  if (!isAllowed(req))
     throw new AppError("ERR_NO_PERMISSION", 403);
 };
 

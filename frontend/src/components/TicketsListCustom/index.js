@@ -16,6 +16,7 @@ import TicketsListSkeleton from "../TicketsListSkeleton";
 import useTickets from "../../hooks/useTickets";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import toastError from "../../errors/toastError";
 
@@ -204,7 +205,7 @@ const TicketsListCustom = props => {
   }, [ticketsList]);
   const [ticketsListUpdated, setTicketsListUpdated] = useState([]);
   const { user } = useContext(AuthContext);
-  const { profile, queues } = user;
+  const { queues } = user;
 
   const socketManager = useContext(SocketContext);
 
@@ -244,6 +245,8 @@ const TicketsListCustom = props => {
     queueIds: JSON.stringify(selectedQueueIds)
   });
 
+  const onlyOwn = !seesTeam(user);
+
   useEffect(() => {
     const queueIds = queues.map(q => q.id);
     // Atendente vê as conversas das filas dele e as atribuídas a ele.
@@ -251,12 +254,12 @@ const TicketsListCustom = props => {
       t => queueIds.indexOf(t.queueId) > -1 || t.userId === user?.id
     );
 
-    if (profile === "user") {
+    if (onlyOwn) {
       dispatch({ type: "LOAD_TICKETS", payload: filteredTickets });
     } else {
       dispatch({ type: "LOAD_TICKETS", payload: tickets });
     }
-  }, [tickets, queues, profile, user?.id]);
+  }, [tickets, queues, onlyOwn, user?.id]);
 
   useEffect(() => {
     const companyId = localStorage.getItem("companyId");
@@ -345,7 +348,7 @@ const TicketsListCustom = props => {
 
       const queueIds = queues.map(q => q.id);
       if (
-        profile === "user" &&
+        onlyOwn &&
         data.ticket?.userId !== user?.id &&
         (queueIds.indexOf(data.ticket?.queue?.id) === -1 ||
           data.ticket.queue === null)
@@ -433,7 +436,7 @@ const TicketsListCustom = props => {
     contactId,
     tags,
     users,
-    profile,
+    onlyOwn,
     queues,
     socketManager,
     refetchTickets

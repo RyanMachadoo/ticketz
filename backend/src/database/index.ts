@@ -1,3 +1,5 @@
+import AccessRole from "../models/AccessRole";
+import Sector from "../models/Sector";
 import { Sequelize } from "sequelize-typescript";
 import User from "../models/User";
 import Setting from "../models/Setting";
@@ -174,7 +176,9 @@ const models = [
   CrmWatchRun,
   AppointmentType,
   AppointmentResource,
-  Appointment
+  Appointment,
+  AccessRole,
+  Sector
 ];
 
 sequelize.addModels(models);

@@ -77,22 +77,15 @@ export default function TicketMessagesDialog({ open, handleClose, ticketId }) {
         const fetchTicket = async () => {
           try {
             const { data } = await api.get("/tickets/" + ticketId);
-            const { queueId } = data;
-            const { queues, profile } = user;
-
-            const queueAllowed = queues.find(q => q.id === queueId);
-            if (queueAllowed === undefined && profile !== "admin") {
-              toast.error("Acesso não permitido");
-              history.push("/tickets");
-              return;
-            }
-
             setContact(data.contact);
             setTicket(data);
             setLoading(false);
           } catch (err) {
             setLoading(false);
-            toastError(err);
+            toastError(err); // fora do alcance do perfil: o servidor recusa
+            if ([403, 404].includes(err?.response?.status)) {
+              history.push("/tickets");
+            }
           }
         };
         fetchTicket();

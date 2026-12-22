@@ -2,6 +2,10 @@ import Queue from "../models/Queue";
 import Company from "../models/Company";
 import User from "../models/User";
 import Setting from "../models/Setting";
+import {
+  getAccess,
+  publicAccess
+} from "../services/AccessServices/AccessService";
 
 interface SerializedUser {
   id: number;
@@ -16,6 +20,7 @@ interface SerializedUser {
   isSeller: boolean;
   isReception: boolean;
   isSupport: boolean;
+  access: any;
 }
 
 export const SerializeUser = async (user: User): Promise<SerializedUser> => {
@@ -31,6 +36,7 @@ export const SerializeUser = async (user: User): Promise<SerializedUser> => {
     whatsappNumber: user.whatsappNumber || null,
     isSeller: !!user.isSeller,
     isReception: !!user.isReception,
-    isSupport: !!user.isSupport
+    isSupport: !!user.isSupport,
+    access: publicAccess(await getAccess(user.id))
   };
 };

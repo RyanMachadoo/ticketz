@@ -1,3 +1,4 @@
+import accessRoutes from "./accessRoutes";
 import { Router } from "express";
 
 import userRoutes from "./userRoutes";
@@ -114,5 +115,6 @@ routes.use(versionRoutes);
 routes.use(i18nRoutes);
 routes.use(wavoipRoutes);
 routes.use(dockerRoutes);
+routes.use(accessRoutes);
 
 export default routes;

@@ -2,6 +2,21 @@ import { Request, Response } from "express";
 import { getIO } from "../libs/socket";
 
 import AppError from "../errors/AppError";
+import { notifyAccessChange } from "./AccessController";
+import {
+  can,
+  invalidateAccess,
+  seesAll
+} from "../services/AccessServices/AccessService";
+import {
+  canEditUser,
+  listRoles,
+  resolveUserAccess
+} from "../services/AccessServices/RoleService";
+import {
+  sectorsByUser,
+  setUserSectors
+} from "../services/AccessServices/SectorService";
 
 import CreateUserService from "../services/UserServices/CreateUserService";
 import ListUsersService from "../services/UserServices/ListUsersService";
@@ -24,14 +39,38 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
   const { searchParam, pageNumber } = req.query as IndexQuery;
   const { companyId, profile } = req.user;
 
+  // manage=1: tela de Usuários (admin: todos; gerente: a equipe dele). Sem
+  // isso é só a lista de nomes, para escolher para quem transferir.
+  const { access } = req;
+  const manage = req.query.manage === "1" && can(access, "users.manage");
   const { users, count, hasMore } = await ListUsersService({
     searchParam,
     pageNumber,
     companyId,
-    profile
+    profile,
+    onlyIds: manage && !seesAll(access) ? access.teamIds : null
   });
+  if (!manage && !access.admin) {
+    return res.json({
+      users: users.map(u => ({ id: u.id, name: u.name, queues: u.queues })),
+      count,
+      hasMore
+    });
+  }
+  const [sectors, roles] = await Promise.all([
+    sectorsByUser(companyId),
+    listRoles(access)
+  ]);
+  const list = await Promise.all(
+    users.map(async u => ({
+      ...(u.toJSON() as any),
+      sectorIds: sectors[u.id] || [],
+      roleName: roles.find(r => r.id === u.roleId)?.name || null,
+      canEdit: u.id === access.userId || (await canEditUser(access, u))
+    }))
+  );
 
-  return res.json({ users, count, hasMore });
+  return res.json({ users: list, count, hasMore });
 };
 
 export const store = async (req: Request, res: Response): Promise<Response> => {
@@ -59,27 +98,38 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
 
   const newUserCompanyId = bodyCompanyId || userCompanyId;
 
-  if (req.user?.profile !== "admin") {
+  if (!can(req.access, "users.manage")) {
     throw new AppError("ERR_NO_PERMISSION", 403);
   } else if (newUserCompanyId !== req.user?.companyId && !requestUser?.super) {
     throw new AppError("ERR_NO_SUPER", 403);
   }
 
+  const granted = await resolveUserAccess(
+    req.access,
+    Number(newUserCompanyId),
+    { ...req.body, profile: profile || "user" },
+    null
+  );
   const user = await CreateUserService({
     email,
     password,
     name,
-    profile,
+    profile: granted.profile || "user",
+    roleId: granted.roleId,
     companyId: newUserCompanyId,
-    queueIds,
+    queueIds: granted.queueIds || queueIds,
     whatsappNumber,
     isSeller,
     isReception,
     isSupport
   });
+  if (granted.sectorIds) {
+    await setUserSectors(Number(newUserCompanyId), user.id, granted.sectorIds);
+  }
+  invalidateAccess();
 
   const io = getIO();
-  io.emit(`company-${userCompanyId}-user`, {
+  io.to(`company-${userCompanyId}-mainchannel`).emit(`company-${userCompanyId}-user`, {
     action: "create",
     user
   });
@@ -91,8 +141,15 @@ export const show = async (req: Request, res: Response): Promise<Response> => {
   const { userId } = req.params;
 
   const user = await ShowUserService(userId, req.user.id);
+  const self = user.id === req.access.userId;
+  if (!self && !(await canEditUser(req.access, user))) {
+    throw new AppError("ERR_NO_PERMISSION", 403);
+  }
 
-  return res.status(200).json(user);
+  return res.status(200).json({
+    ...(user.toJSON() as any),
+    sectorIds: (await sectorsByUser(user.companyId))[user.id] || []
+  });
 };
 
 export const update = async (
@@ -108,9 +165,10 @@ export const update = async (
     userId,
     requestUserId: +requestUserId
   });
+  await notifyAccessChange(companyId);
 
   const io = getIO();
-  io.emit(`company-${companyId}-user`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-user`, {
     action: "update",
     user
   });
@@ -136,7 +194,7 @@ export const remove = async (
   await DeleteUserService(userId, req.user.id);
 
   const io = getIO();
-  io.emit(`company-${companyId}-user`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-user`, {
     action: "delete",
     userId
   });

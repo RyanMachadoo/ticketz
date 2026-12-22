@@ -1,10 +1,16 @@
 import { Sequelize, Op } from "sequelize";
 import Contact from "../../models/Contact";
+import {
+  Access,
+  asWhere,
+  contactSql
+} from "../AccessServices/AccessService";
 
 interface Request {
   searchParam?: string;
   pageNumber?: string;
   companyId: number;
+  access?: Access;
 }
 
 interface Response {
@@ -16,7 +22,8 @@ interface Response {
 const ListContactsService = async ({
   searchParam = "",
   pageNumber = "1",
-  companyId
+  companyId,
+  access
 }: Request): Promise<Response> => {
   const normalizedSearchParam = searchParam.toLowerCase().trim();
   const whereCondition = {
@@ -29,7 +36,8 @@ const ListContactsService = async ({
           ),
           {
             [Op.like]: Sequelize.literal(
-              `'%' || UNACCENT('${normalizedSearchParam}') || '%'`
+              // escapado: o texto vem da tela
+              `'%' || UNACCENT(${Contact.sequelize.escape(normalizedSearchParam)}) || '%'`
             )
           }
         )
@@ -38,7 +46,8 @@ const ListContactsService = async ({
     ],
     companyId: {
       [Op.eq]: companyId
-    }
+    },
+    [Op.and]: asWhere(access ? contactSql(access) : null)
   };
   const limit = 20;
   const offset = limit * (+pageNumber - 1);

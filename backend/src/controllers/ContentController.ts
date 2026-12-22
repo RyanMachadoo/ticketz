@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import * as Contents from "../services/ContentServices/ContentService";
 import * as Settings from "../services/ContentServices/ContentSettingsService";
 import * as OptOuts from "../services/ContentServices/OptOutService";
@@ -10,7 +11,7 @@ import * as OptOuts from "../services/ContentServices/OptOutService";
  * contato podem ser alteradas por qualquer usuário.
  */
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") throw new AppError("ERR_NO_PERMISSION", 403);
+  if (!isAllowed(req)) throw new AppError("ERR_NO_PERMISSION", 403);
 };
 const id = (v: any): number => {
   const n = Number(v);

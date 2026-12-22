@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import * as FlowService from "../services/FlowServices/FlowService";
 
 /**
@@ -10,7 +11,7 @@ import * as FlowService from "../services/FlowServices/FlowService";
  *    partir do contato.
  */
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") throw new AppError("ERR_NO_PERMISSION", 403);
+  if (!isAllowed(req)) throw new AppError("ERR_NO_PERMISSION", 403);
 };
 
 const id = (v: any): number => {

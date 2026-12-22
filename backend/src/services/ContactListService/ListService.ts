@@ -1,12 +1,18 @@
 import { Op, fn, col, where } from "sequelize";
 import ContactList from "../../models/ContactList";
 import ContactListItem from "../../models/ContactListItem";
+import {
+  Access,
+  asWhere,
+  contactListSql
+} from "../AccessServices/AccessService";
 import { isEmpty } from "lodash";
 
 interface Request {
   companyId: number | string;
   searchParam?: string;
   pageNumber?: string;
+  access?: Access;
 }
 
 interface Response {
@@ -18,10 +24,12 @@ interface Response {
 const ListService = async ({
   searchParam = "",
   pageNumber = "1",
-  companyId
+  companyId,
+  access
 }: Request): Promise<Response> => {
   let whereCondition: any = {
-    companyId
+    companyId,
+    [Op.and]: asWhere(access ? contactListSql(access) : null)
   };
 
   if (!isEmpty(searchParam)) {

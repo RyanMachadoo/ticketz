@@ -58,6 +58,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 
 const t = (k, o) =>
   i18n.t(`deliveryReports.${k}`, {
@@ -257,7 +258,7 @@ const DeliveryReports = () => {
   const classes = useStyles();
   const theme = useTheme();
   const { user } = useContext(AuthContext);
-  const isAdmin = user?.profile === "admin";
+  const isAdmin = can(user, "reports.view");
   const [from, setFrom] = useState(daysAgo(29));
   const [to, setTo] = useState(brtToday());
   const [sources, setSources] = useState(SOURCES);

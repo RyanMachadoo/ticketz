@@ -5,13 +5,14 @@ import { getFlowMetrics, getFlowsMetrics } from "../services/FlowServices/FlowMe
 
 /**
  * Métricas do CRM e dos fluxos (fase 3). Validado com o Ryan (27/11/2026):
- * todos os usuários veem tudo.
+ * todos os usuários veem tudo. Desde 22/12/2026, cada um vê os números do seu
+ * alcance (o vendedor, os dele; o gerente, os do setor).
  */
 export const crm = async (req: Request, res: Response): Promise<Response> =>
-  res.status(200).json(await getCrmMetrics(req.user.companyId, parseFilters(req.query)));
+  res.status(200).json(await getCrmMetrics(req.user.companyId, { ...parseFilters(req.query), access: req.access }));
 
 export const crmExport = async (req: Request, res: Response): Promise<Response> => {
-  const filters = parseFilters(req.query);
+  const filters = { ...parseFilters(req.query), access: req.access };
   const buffer = await exportCrmMetrics(req.user.companyId, filters);
   const stamp = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");

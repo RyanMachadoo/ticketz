@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import { handleApiEvent } from "../services/FlowServices/FlowService";
 import { ensureJourneys } from "../services/AutomationServices/EnsureJourneysService";
 import AutomationJourney from "../models/AutomationJourney";
@@ -92,8 +93,8 @@ export const updateStep = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const { companyId, profile } = req.user as any;
-  if (profile !== "admin") {
+  const { companyId } = req.user as any;
+  if (!isAllowed(req)) {
     throw new AppError("acesso restrito a administradores", 403);
   }
 
@@ -132,8 +133,8 @@ export const updateJourney = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const { companyId, profile } = req.user as any;
-  if (profile !== "admin") {
+  const { companyId } = req.user as any;
+  if (!isAllowed(req)) {
     throw new AppError("acesso restrito a administradores", 403);
   }
 

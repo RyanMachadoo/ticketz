@@ -53,6 +53,10 @@ class User extends Model<User> {
   @Column
   super: boolean;
 
+  // Perfil de acesso (22/12/2026). "profile" continua dizendo se é admin.
+  @Column(DataType.INTEGER)
+  roleId: number;
+
   // Carteira / loja (16/12/2026): WhatsApp pessoal (avisos pelo número
   // oficial), vendedor da escala da loja, recepção (registra visitas),
   // presença do dia e última vez que recebeu cliente pela escala.

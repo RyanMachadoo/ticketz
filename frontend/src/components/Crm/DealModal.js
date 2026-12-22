@@ -23,6 +23,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { ContactSelect } from "../ContactSelect";
 import ConfirmationModal from "../ConfirmationModal";
 import LostReasonDialog from "./LostReasonDialog";
@@ -78,7 +79,9 @@ export const describeEvent = ev => {
 const DealModal = ({ open, onClose, dealId, initialValues, onSaved }) => {
   const history = useHistory();
   const { user } = useContext(AuthContext);
-  const isAdmin = user?.profile === "admin";
+  const canDelete = can(user, "deals.delete");
+  // Só quem redistribui troca o responsável; o vendedor fica com o que é dele.
+  const canReassign = can(user, "team.reassign");
 
   const [tab, setTab] = useState(0);
   const [pipelines, setPipelines] = useState([]);
@@ -433,6 +436,7 @@ const DealModal = ({ open, onClose, dealId, initialValues, onSaved }) => {
                   <InputLabel>{i18n.t("crm.deal.owner")}</InputLabel>
                   <Select
                     value={form.userId}
+                    disabled={!canReassign}
                     onChange={e => set("userId", e.target.value)}
                     label={i18n.t("crm.deal.owner")}
                   >
@@ -579,7 +583,7 @@ const DealModal = ({ open, onClose, dealId, initialValues, onSaved }) => {
           )}
         </DialogContent>
         <DialogActions>
-          {dealId && isAdmin && (
+          {dealId && canDelete && (
             <Button
               onClick={() => setConfirmDelete(true)}
               style={{ color: "#C62828", marginRight: "auto" }}

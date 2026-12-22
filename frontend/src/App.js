@@ -15,6 +15,7 @@ import useSettings from "./hooks/useSettings";
 import Favicon from "react-favicon";
 import { getBackendURL } from "./services/config";
 
+import MobileTables from "./components/MobileTables";
 import Routes from "./routes";
 
 const queryClient = new QueryClient();
@@ -222,6 +223,7 @@ const App = () => {
         <PhoneCallProvider>
           <ThemeProvider theme={theme}>
             <CssBaseline />
+            <MobileTables />
             <QueryClientProvider client={queryClient}>
               <SocketContext.Provider value={socketManager}>
                 <Routes />

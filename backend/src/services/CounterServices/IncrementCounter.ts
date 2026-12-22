@@ -1,6 +1,7 @@
 import { Mutex } from "async-mutex";
 import sequelize from "../../database";
 import { getIO } from "../../libs/socket";
+import { room } from "../../libs/accessRooms";
 import Counter from "../../models/Counter";
 import { logger } from "../../utils/logger";
 
@@ -40,7 +41,7 @@ export async function incrementCounter(companyId: number, serie: string) {
 
     if (counter) {
       const io = getIO();
-      io.to(`company-${companyId}-admin`).emit("counter", counter.toJSON());
+      io.to(room.reports(companyId)).emit("counter", counter.toJSON());
     }
   });
 }

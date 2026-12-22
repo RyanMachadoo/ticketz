@@ -1,5 +1,7 @@
 import { checkCompanyCompliant } from "../../helpers/CheckCompanyCompliant";
 import { getIO } from "../../libs/socket";
+import { ticketRoom } from "../../libs/accessRooms";
+import { emitContact } from "../../helpers/emitScoped";
 import Contact from "../../models/Contact";
 import Message from "../../models/Message";
 import OldMessage from "../../models/OldMessage";
@@ -32,7 +34,10 @@ interface Request {
 
 export const websocketCreateMessage = (message: Message) => {
   const io = getIO();
+  const { ticket } = message;
   io.to(message.ticketId.toString())
+    // Quem vê só o que é dele: o responsável, ou a fila quando não tem dono
+    .to(ticketRoom(ticket))
     .to(`company-${message.companyId}-${message.ticket.status}`)
     .to(`company-${message.companyId}-notification`)
     .to(`queue-${message.ticket.queueId}-${message.ticket.status}`)
@@ -74,7 +79,7 @@ const CreateMessageService = async ({
           {
             model: Whatsapp,
             as: "whatsapp",
-            attributes: ["name", "id"]
+            attributes: ["name", "id", "channel"]
           }
         ]
       },
@@ -113,18 +118,15 @@ const CreateMessageService = async ({
     return message;
   }
 
-  const io = getIO();
-
   if (!skipWebsocket) {
     websocketCreateMessage(message);
   }
 
-  io.to(`company-${companyId}-mainchannel`).emit(
-    `company-${companyId}-contact`,
-    {
-      action: "update",
-      contact: message.ticket.contact
-    }
+  emitContact(
+    companyId,
+    { action: "update", contact: message.ticket.contact },
+    message.ticket.contact,
+    message.ticket
   );
   logger.debug(
     {

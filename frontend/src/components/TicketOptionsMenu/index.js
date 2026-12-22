@@ -10,6 +10,7 @@ import TransferTicketModalCustom from "../TransferTicketModalCustom";
 import toastError from "../../errors/toastError";
 import { Can } from "../Can";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 
 import ScheduleModal from "../ScheduleModal";
 
@@ -90,13 +91,12 @@ const TicketOptionsMenu = ({
         <MenuItem onClick={handleOpenScheduleModal}>
           {i18n.t("ticketOptionsMenu.schedule")}
         </MenuItem>
-        {(!ticket.isGroup || !showTabGroups || user.profile === "admin") && (
+        {(!ticket.isGroup || !showTabGroups || seesTeam(user)) && (
           <MenuItem onClick={handleOpenTransferModal}>
             {i18n.t("ticketOptionsMenu.transfer")}
           </MenuItem>
         )}
         <Can
-          role={user.profile}
           perform="ticket-options:deleteTicket"
           yes={() => (
             <MenuItem onClick={handleOpenConfirmationModal}>

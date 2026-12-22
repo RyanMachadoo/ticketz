@@ -7,8 +7,10 @@ import TicketTraking from "../../models/TicketTraking";
 import sequelize from "../../database";
 import {
   listCounterSerie,
+  listScopedSerie,
   TicketCounterSeries
 } from "../CounterServices/ListCounterSerie";
+import { Access, seesAll, ticketSql } from "../AccessServices/AccessService";
 
 type TicketTrackingStatistics = {
   avgWaitTime: number;
@@ -57,11 +59,28 @@ type UserReportData = {
   userReport: UserStatistics[];
 };
 
+/**
+ * Alcance do painel (22/12/2026): quem não vê a empresa toda só soma as
+ * conversas e as pessoas do setor dele.
+ */
+const trackingScope = (access: Access): string | null => {
+  const sql = ticketSql(access, "st");
+  return (
+    sql &&
+    `EXISTS (SELECT 1 FROM "Tickets" st WHERE st.id = "TicketTraking"."ticketId" AND ${sql})`
+  );
+};
+const peopleScope = (access: Access): any =>
+  seesAll(access) ? {} : { id: access.scope === "sector" ? access.teamIds : [access.userId] };
+
 export async function calculateTicketStatistics(
   companyId: number,
   start: Date,
-  end: Date
+  end: Date,
+  access: Access
 ): Promise<TicketTrackingStatistics> {
+  const scope = trackingScope(access);
+  const ticketScope = ticketSql(access, "t");
   const ticketStatistics = (await TicketTraking.findOne({
     attributes: [
       [fn("AVG", col("waitTime")), "avgWaitTime"],
@@ -75,7 +94,8 @@ export async function calculateTicketStatistics(
       },
       finishedAt: {
         [Op.between]: [start, end]
-      }
+      },
+      ...(scope ? { [Op.and]: [literal(scope)] } : {})
     },
     raw: true
   })) as unknown as TicketTrackingStatistics;
@@ -103,6 +123,7 @@ export async function calculateTicketStatistics(
         AND (tt."companyId" = :companyId)
         AND (tt."finishedAt" BETWEEN :startDate AND :endDate)
         AND (c."createdAt" BETWEEN :startDate AND :endDate)
+        ${ticketScope ? `AND ${ticketScope}` : ""}
   ) counters_list GROUP BY "contactId") counters_totals
   `;
 
@@ -120,12 +141,14 @@ export async function calculateTicketStatistics(
   return ticketStatistics;
 }
 
-export async function ticketsStatusSummary(companyId: number) {
+export async function ticketsStatusSummary(companyId: number, access: Access) {
+  const scope = ticketSql(access);
   const where: WhereOptions<Ticket> = {
     companyId,
     status: {
       [Op.or]: ["open", "pending"]
-    }
+    },
+    ...(scope ? { [Op.and]: [literal(scope)] } : {})
   };
 
   const groupsEnabled =
@@ -151,7 +174,7 @@ export async function ticketsStatusSummary(companyId: number) {
   return ticketsSummary;
 }
 
-export async function usersStatusSummary(companyId) {
+export async function usersStatusSummary(companyId: number, access: Access) {
   const usersSummary = await User.findAll({
     attributes: [
       "id",
@@ -168,7 +191,8 @@ export async function usersStatusSummary(companyId) {
       [fn("COUNT", col("tickets.id")), "openTicketsCount"]
     ],
     where: {
-      companyId
+      companyId,
+      ...peopleScope(access)
     },
     include: [
       {
@@ -187,7 +211,12 @@ export async function usersStatusSummary(companyId) {
   return usersSummary;
 }
 
-export async function userReport(companyId: number, start: Date, end: Date) {
+export async function userReport(
+  companyId: number,
+  start: Date,
+  end: Date,
+  access: Access
+) {
   const result = await User.findAll({
     attributes: [
       "id",
@@ -236,7 +265,8 @@ export async function userReport(companyId: number, start: Date, end: Date) {
       ]
     ],
     where: {
-      companyId
+      companyId,
+      ...peopleScope(access)
     },
     include: [
       {
@@ -281,15 +311,16 @@ export async function userReport(companyId: number, start: Date, end: Date) {
   return result as unknown[] as UserStatistics[];
 }
 
-export async function statusSummaryService(companyId: number) {
+export async function statusSummaryService(companyId: number, access: Access) {
   return {
-    ticketsStatusSummary: await ticketsStatusSummary(companyId),
-    usersStatusSummary: await usersStatusSummary(companyId)
+    ticketsStatusSummary: await ticketsStatusSummary(companyId, access),
+    usersStatusSummary: await usersStatusSummary(companyId, access)
   };
 }
 
 export async function ticketsStatisticsService(
   companyId: number,
+  access: Access,
   params: DashboardDateRange
 ): Promise<TicketsStatisticsData> {
   let start: Date;
@@ -305,24 +336,31 @@ export async function ticketsStatisticsService(
     throw new Error("Invalid date range");
   }
 
+  const scope = trackingScope(access);
+  const serie = (name: string) =>
+    scope
+      ? listScopedSerie(companyId, name, start, end, scope)
+      : listCounterSerie(companyId, name, start, end);
+
   return {
     ticketCounters: {
-      create: await listCounterSerie(companyId, "ticket-create", start, end),
-      accept: await listCounterSerie(companyId, "ticket-accept", start, end),
-      transfer: await listCounterSerie(
-        companyId,
-        "ticket-transfer",
-        start,
-        end
-      ),
-      close: await listCounterSerie(companyId, "ticket-close", start, end)
+      create: await serie("ticket-create"),
+      accept: await serie("ticket-accept"),
+      transfer: await serie("ticket-transfer"),
+      close: await serie("ticket-close")
     },
-    ticketStatistics: await calculateTicketStatistics(companyId, start, end)
+    ticketStatistics: await calculateTicketStatistics(
+      companyId,
+      start,
+      end,
+      access
+    )
   };
 }
 
 export async function usersReportService(
   companyId: number,
+  access: Access,
   params: DashboardDateRange
 ): Promise<UserReportData> {
   let start: Date;
@@ -339,6 +377,6 @@ export async function usersReportService(
   return {
     start: params.date_from,
     end: params.date_to,
-    userReport: await userReport(companyId, start, end)
+    userReport: await userReport(companyId, start, end, access)
   };
 }

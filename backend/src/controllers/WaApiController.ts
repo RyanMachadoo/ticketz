@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import AppError from "../errors/AppError";
 import Whatsapp from "../models/Whatsapp";
 import * as EvoHubProvider from "../services/EvoHubServices/EvoHubProvider";
+import { describeTemplate } from "../services/EvoHubServices/AttendantTemplateService";
 
 /**
  * Módulo "WA API": expõe os recursos da API oficial (via EvoHub) para o front.
@@ -75,7 +76,9 @@ export const templates = async (
     language: t.language,
     bodyText: getBodyText(t.components),
     variablesCount: countBodyVariables(t.components),
-    components: t.components
+    components: t.components,
+    // Dá para enviar pela conversa (fora: carrossel, código, etc.)?
+    attendant: !!describeTemplate(t)
   }));
 
   if (onlyApproved === "1" || onlyApproved === "true") {

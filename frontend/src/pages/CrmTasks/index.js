@@ -46,6 +46,7 @@ import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import { ContactSelect } from "../../components/ContactSelect";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
@@ -97,7 +98,7 @@ const CrmTasks = () => {
   const history = useHistory();
   const { user } = useContext(AuthContext);
   const socketManager = useContext(SocketContext);
-  const isAdmin = user.profile === "admin";
+  const isAdmin = seesTeam(user);
   const [status, setStatus] = useState("today");
   const [scope, setScope] = useState("mine");
   const [rows, setRows] = useState([]);

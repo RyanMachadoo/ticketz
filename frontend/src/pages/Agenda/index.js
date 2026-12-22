@@ -36,6 +36,7 @@ import Title from "../../components/Title";
 import AppointmentDialog from "../../components/Agenda/AppointmentDialog";
 import AgendaSettings from "../../components/Agenda/AgendaSettings";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
@@ -79,11 +80,14 @@ const useStyles = makeStyles(theme => ({
   week: {
     display: "grid",
     gridTemplateColumns: "repeat(7, minmax(140px, 1fr))",
-    gap: theme.spacing(1)
+    gap: theme.spacing(1),
+    // Celular: um dia embaixo do outro.
+    [theme.breakpoints.down("xs")]: { gridTemplateColumns: "1fr" }
   },
   day: {
     padding: theme.spacing(1),
     minHeight: 260,
+    [theme.breakpoints.down("xs")]: { minHeight: 0 },
     background: theme.palette.background.paper
   },
   today: { outline: `2px solid ${theme.palette.primary.main}` },
@@ -126,7 +130,7 @@ const Agenda = () => {
   const history = useHistory();
   const { user } = useContext(AuthContext);
   const socketManager = useContext(SocketContext);
-  const isAdmin = user.profile === "admin";
+  const isAdmin = can(user, "agenda.configure");
   const [tab, setTab] = useState("week");
   const [weekStart, setWeekStart] = useState(mondayOf(dateStr(localNow())));
   const [rows, setRows] = useState([]);

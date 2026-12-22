@@ -20,7 +20,8 @@ const ShowUserService = async (
       "whatsappNumber",
       "isSeller",
       "isReception",
-      "isSupport"
+      "isSupport",
+      "roleId"
     ],
     include: [
       {

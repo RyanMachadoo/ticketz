@@ -2,6 +2,8 @@ import { verify } from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
 import AppError from "../errors/AppError";
 import authConfig from "../config/auth";
+import { getAccess } from "../services/AccessServices/AccessService";
+import { authorizeRoute } from "../services/AccessServices/accessRules";
 
 interface TokenPayload {
   id: string;
@@ -13,7 +15,11 @@ interface TokenPayload {
   exp: number;
 }
 
-const isAuth = (req: Request, res: Response, next: NextFunction): void => {
+const isAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
   if (req?.user) {
     // previous middleware already authorized
     return next();
@@ -39,6 +45,13 @@ const isAuth = (req: Request, res: Response, next: NextFunction): void => {
   } catch (err) {
     throw new AppError("ERR_SESSION_EXPIRED", 403, "debug");
   }
+
+  // Perfis de acesso (22/12/2026): o perfil vem do banco, e não do token, para
+  // uma mudança valer na hora. A regra da rota é conferida aqui.
+  const access = await getAccess(Number(req.user.id));
+  req.user.profile = access.admin ? "admin" : "user";
+  req.access = access;
+  req.permissionGranted = await authorizeRoute(access, req);
 
   return next();
 };

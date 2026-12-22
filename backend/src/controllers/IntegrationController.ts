@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import IntegrationSource from "../models/IntegrationSource";
 import * as Sources from "../services/IntegrationServices/SourceService";
 import * as Records from "../services/IntegrationServices/RecordService";
@@ -12,7 +13,7 @@ import * as Records from "../services/IntegrationServices/RecordService";
  *    o CPF/CNPJ do contato.
  */
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") throw new AppError("ERR_NO_PERMISSION", 403);
+  if (!isAllowed(req)) throw new AppError("ERR_NO_PERMISSION", 403);
 };
 const id = (v: any): number => {
   const n = Number(v);

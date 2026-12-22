@@ -43,6 +43,13 @@ import { Server as SocketIO } from "socket.io";
 import { instrument } from "@socket.io/admin-ui";
 import { Server } from "http";
 import { verify } from "jsonwebtoken";
+import { room, syncAccessRooms } from "./accessRooms";
+import {
+  can,
+  canSeeTicket,
+  getAccess,
+  seesAll
+} from "../services/AccessServices/AccessService";
 import AppError from "../errors/AppError";
 import { logger, setSocketIo, socketSendBuffer } from "../utils/logger";
 import User from "../models/User";
@@ -74,7 +81,7 @@ const joinTicketChannel = async (
 
 const notifyOnlineChange = (companyId: number, userId: number, online) => {
   io.to("super")
-    .to(`company-${companyId}-admin`)
+    .to(room.reports(companyId))
     .emit("userOnlineChange", { userId, online });
 };
 
@@ -167,9 +174,8 @@ export const initIO = (httpServer: Server): SocketIO => {
       socket.join("super");
     }
 
-    if (user.profile === "admin") {
-      socket.join(`company-${user.companyId}-admin`);
-    }
+    const access = await getAccess(user.id);
+    syncAccessRooms(socket, access);
 
     const canAccessBackendlog = user.super || tokenData?.impersonated === true;
 
@@ -227,11 +233,12 @@ export const initIO = (httpServer: Server): SocketIO => {
           if (
             ticket &&
             ticket.companyId === user.companyId &&
-            (ticket.userId === user.id || user.profile === "admin")
+            (await canSeeTicket(await getAccess(user.id), ticket.id))
           ) {
             joinTicketChannel(socket, ticketId, user, counters);
           } else if (
-            ticket.isGroup &&
+            ticket?.isGroup &&
+            ticket.companyId === user.companyId &&
             (await GetCompanySetting(
               user.companyId,
               "groupsTab",
@@ -279,76 +286,67 @@ export const initIO = (httpServer: Server): SocketIO => {
       );
     });
 
-    socket.on("joinNotification", async () => {
-      const c = counters.incrementCounter("notification");
-      if (c === 1) {
-        if (user.profile === "admin") {
-          socket.join(`company-${user.companyId}-notification`);
-        } else {
-          user.queues.forEach(queue => {
-            logger.debug(
-              `User ${user.id} of company ${user.companyId} joined queue ${queue.id} channel.`
-            );
-            socket.join(`queue-${queue.id}-notification`);
-          });
-        }
+    // Avisos e listas ao vivo, conforme o alcance do perfil (22/12/2026):
+    //  - empresa toda: as salas da empresa;
+    //  - setor: as filas do setor (e as dele), em qualquer situação;
+    //  - só o dele: das filas dele, só o que está sem dono. O que é dele chega
+    //    pela sala do próprio usuário.
+    const liveRooms = async (kind: string): Promise<string[]> => {
+      const a = await getAccess(user.id);
+      if (seesAll(a)) return [`company-${user.companyId}-${kind}`];
+      const mine = a.myQueueIds.map(q => `queue-${q}-unassigned`);
+      if (a.scope !== "sector") {
+        return kind === "notification" || kind === "pending" ? mine : [];
       }
-      logger.debug(`joinNotification[${c}]: User: ${user.id}`);
-    });
+      return a.queueIds.map(q => `queue-${q}-${kind}`).concat(mine);
+    };
+    const joined = new Map<string, string[]>();
+    const joinLive = async (kind: string) => {
+      if (counters.incrementCounter(`live-${kind}`) !== 1) return;
+      const rooms = await liveRooms(kind);
+      joined.set(kind, rooms);
+      socket.join(rooms);
+    };
+    const leaveLive = (kind: string) => {
+      if (counters.decrementCounter(`live-${kind}`) !== 0) return;
+      const rooms = joined.get(kind) || [];
+      joined.delete(kind);
+      // uma sala pode servir a mais de uma lista aberta
+      const stillUsed = new Set(Array.from(joined.values()).flat());
+      rooms.filter(r => !stillUsed.has(r)).forEach(r => socket.leave(r));
+    };
 
-    socket.on("leaveNotification", async () => {
-      const c = counters.decrementCounter("notification");
-      if (c === 0) {
-        if (user.profile === "admin") {
-          socket.leave(`company-${user.companyId}-notification`);
-        } else {
-          user.queues.forEach(queue => {
-            logger.debug(
-              `User ${user.id} of company ${user.companyId} leaved queue ${queue.id} channel.`
-            );
-            socket.leave(`queue-${queue.id}-notification`);
-          });
-        }
-      }
-      logger.debug(`leaveNotification[${c}]: User: ${user.id}`);
-    });
+    // O perfil mudou com a tela aberta: refaz as listas ao vivo e fecha as
+    // conversas que saíram do alcance.
+    socket.data.resyncLive = async () => {
+      const before = Array.from(joined.values()).flat();
+      await Promise.all(
+        Array.from(joined.keys()).map(async kind =>
+          joined.set(kind, await liveRooms(kind))
+        )
+      );
+      const now = Array.from(joined.values()).flat();
+      before.filter(r => !now.includes(r)).forEach(r => socket.leave(r));
+      socket.join(now);
+      const a = await getAccess(user.id);
+      await Promise.all(
+        Array.from(socket.rooms)
+          .filter(r => /^\d+$/.test(r))
+          .map(async r => {
+            if (!(await canSeeTicket(a, Number(r)))) socket.leave(r);
+          })
+      );
+    };
 
+    socket.on("joinNotification", () => joinLive("notification"));
+    socket.on("leaveNotification", () => leaveLive("notification"));
+
+    const LISTS = ["open", "pending", "closed"];
     socket.on("joinTickets", (status: string) => {
-      if (counters.incrementCounter(`status-${status}`) === 1) {
-        if (user.profile === "admin") {
-          logger.debug(
-            `Admin ${user.id} of company ${user.companyId} joined ${status} tickets channel.`
-          );
-          socket.join(`company-${user.companyId}-${status}`);
-        } else if (status === "pending") {
-          user.queues.forEach(queue => {
-            logger.debug(
-              `User ${user.id} of company ${user.companyId} joined queue ${queue.id} pending tickets channel.`
-            );
-            socket.join(`queue-${queue.id}-pending`);
-          });
-        } else {
-          logger.debug(`User ${user.id} cannot subscribe to ${status}`);
-        }
-      }
+      if (LISTS.includes(status)) joinLive(status);
     });
-
     socket.on("leaveTickets", (status: string) => {
-      if (counters.decrementCounter(`status-${status}`) === 0) {
-        if (user.profile === "admin") {
-          logger.debug(
-            `Admin ${user.id} of company ${user.companyId} leaved ${status} tickets channel.`
-          );
-          socket.leave(`company-${user.companyId}-${status}`);
-        } else if (status === "pending") {
-          user.queues.forEach(queue => {
-            logger.debug(
-              `User ${user.id} of company ${user.companyId} leaved queue ${queue.id} pending tickets channel.`
-            );
-            socket.leave(`queue-${queue.id}-pending`);
-          });
-        }
-      }
+      if (LISTS.includes(status)) leaveLive(status);
     });
 
     socket.on("presenceUpdate", async parameters => {
@@ -363,6 +361,29 @@ export const initIO = (httpServer: Server): SocketIO => {
     return io;
   });
   return io;
+};
+
+/**
+ * O perfil, o setor ou o cadastro mudou: refaz as salas de quem está online,
+ * sem precisar sair e entrar de novo.
+ */
+export const refreshAccessRooms = async (companyId: number): Promise<void> => {
+  if (!io) return;
+  const sockets = Array.from(io.sockets.sockets.values()).filter(s =>
+    s.rooms.has(`company-${companyId}-mainchannel`)
+  );
+  await Promise.all(
+    sockets.map(async s => {
+      const own = Array.from(s.rooms).find(r => /^user-\d+$/.test(r));
+      if (!own) return;
+      try {
+        syncAccessRooms(s, await getAccess(Number(own.slice(5))));
+        await s.data.resyncLive?.();
+      } catch (e) {
+        s.disconnect(); // usuário apagado
+      }
+    })
+  );
 };
 
 export const getIO = (): SocketIO => {

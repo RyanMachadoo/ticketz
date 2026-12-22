@@ -1,3 +1,4 @@
+import { Access, asWhere } from "../AccessServices/AccessService";
 import { fn, col, Op } from "sequelize";
 import CtwaReferral from "../../models/CtwaReferral";
 import Contact from "../../models/Contact";
@@ -81,6 +82,14 @@ const buildDateWhere = (start?: string, end?: string): any => {
   return where;
 };
 
+/** Gerente de setor: só os leads que chegaram nas conexões do setor. */
+const bySector = (access?: Access) =>
+  asWhere(
+    access && !access.admin && access.scope === "sector"
+      ? `"CtwaReferral"."whatsappId" IN (${access.whatsappIds.length ? access.whatsappIds.join(",") : "-1"})`
+      : null
+  );
+
 /**
  * Relatório: leads agrupados por anúncio (sourceId), com contagem total e de
  * contatos distintos, no período informado.
@@ -88,10 +97,15 @@ const buildDateWhere = (start?: string, end?: string): any => {
 export async function getReport(
   companyId: number,
   start?: string,
-  end?: string
+  end?: string,
+  access?: Access
 ): Promise<any[]> {
   const rows = await CtwaReferral.findAll({
-    where: { companyId, ...buildDateWhere(start, end) },
+    where: {
+      companyId,
+      ...buildDateWhere(start, end),
+      [Op.and]: bySector(access)
+    },
     attributes: [
       "sourceId",
       "sourceType",
@@ -113,9 +127,14 @@ export async function listLeads(
   companyId: number,
   start?: string,
   end?: string,
-  sourceId?: string
+  sourceId?: string,
+  access?: Access
 ): Promise<CtwaReferral[]> {
-  const where: any = { companyId, ...buildDateWhere(start, end) };
+  const where: any = {
+    companyId,
+    ...buildDateWhere(start, end),
+    [Op.and]: bySector(access)
+  };
   if (sourceId) where.sourceId = sourceId;
   return CtwaReferral.findAll({
     where,

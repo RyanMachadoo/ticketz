@@ -40,6 +40,7 @@ import { i18n } from "../../translate/i18n";
 import toastError from "../../errors/toastError";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 
 const useStyles = makeStyles(theme => ({
   mainPaper: {
@@ -118,7 +119,7 @@ const WaUsage = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingBlock, setPendingBlock] = useState(null);
 
-  const isAdmin = user && user.profile === "admin";
+  const isAdmin = can(user, "connections.manage");
 
   const fetchUsage = async () => {
     setLoading(true);

@@ -19,7 +19,8 @@ const useStyles = makeStyles(theme => ({
   }
 }));
 
-const QueueSelect = ({ selectedQueueIds, onChange }) => {
+// onlyIds: mostra só estas filas (gerente escolhe entre as do setor dele).
+const QueueSelect = ({ selectedQueueIds, onChange, onlyIds = null }) => {
   const classes = useStyles();
   const [queues, setQueues] = useState([]);
 
@@ -76,11 +77,18 @@ const QueueSelect = ({ selectedQueueIds, onChange }) => {
             </div>
           )}
         >
-          {queues.map(queue => (
-            <MenuItem key={queue.id} value={queue.id}>
-              {queue.name}
-            </MenuItem>
-          ))}
+          {queues
+            .filter(
+              q =>
+                !onlyIds ||
+                onlyIds.includes(q.id) ||
+                selectedQueueIds?.includes(q.id)
+            )
+            .map(queue => (
+              <MenuItem key={queue.id} value={queue.id}>
+                {queue.name}
+              </MenuItem>
+            ))}
         </Select>
       </FormControl>
     </div>

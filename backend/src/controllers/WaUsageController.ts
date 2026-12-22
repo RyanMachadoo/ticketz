@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import Whatsapp from "../models/Whatsapp";
 import { getIO } from "../libs/socket";
 import {
@@ -15,7 +16,7 @@ import {
  */
 
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") {
+  if (!isAllowed(req)) {
     throw new AppError("ERR_NO_PERMISSION", 403);
   }
 };
@@ -36,7 +37,7 @@ const getOfficialConnection = async (
 
 const emitUpdate = (companyId: number, summary: any): void => {
   const io = getIO();
-  io.emit(`company-${companyId}-waUsage`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-waUsage`, {
     action: "update",
     record: summary
   });

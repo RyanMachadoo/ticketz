@@ -10,6 +10,7 @@ import {
   verifyMessage
 } from "../WbotServices/wbotMessageListener";
 import User from "../../models/User";
+import { getAccess } from "../AccessServices/AccessService";
 import CheckContactOpenTickets from "../../helpers/CheckContactOpenTickets";
 import CreateTicketService from "../TicketServices/CreateTicketService";
 import { getJidOf } from "../WbotServices/getJidOf";
@@ -22,6 +23,9 @@ const ForwardMessageService = async (
   queue: Queue
 ): Promise<Message> => {
   const { whatsapp } = message.ticket;
+  // As restrições de fila valem para quem só vê o que é dele.
+  const access = await getAccess(user.id);
+  const onlyOwn = !access.admin && access.scope === "own";
 
   if (!whatsapp) {
     throw new AppError("ERR_NO_DEF_WAPP_FOUND", 404);
@@ -47,13 +51,13 @@ const ForwardMessageService = async (
       throw new AppError("ERR_FORBIDDEN", 403);
     }
     if (
-      user.profile !== "admin" &&
+      onlyOwn &&
       !user.queues.find(q => q.id === ticket?.queueId)
     ) {
       throw new AppError("ERR_FORBIDDEN", 403);
     }
     if (
-      user.profile !== "admin" &&
+      onlyOwn &&
       (await GetCompanySetting(contact.companyId, "groupsTab", "disabled")) ===
         "disabled" &&
       ticket.userId !== user.id

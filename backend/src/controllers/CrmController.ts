@@ -1,16 +1,18 @@
 import { Request, Response } from "express";
 import AppError from "../errors/AppError";
+import isAllowed from "../helpers/isAllowed";
 import * as PipelineService from "../services/CrmServices/PipelineService";
+import { visiblePipelines } from "../services/AccessServices/accessRules";
 import * as DealService from "../services/CrmServices/DealService";
 import { getContactTimeline } from "../services/CrmServices/TimelineService";
 
 /**
  * CRM — Fase 1. Regras validadas com o Ryan (26/11/2026):
- *  - todos os usuários veem e movem negócios de todos os funis;
+ *  - cada um vê e move os negócios do seu alcance (perfis, 22/12/2026);
  *  - só admin cria/edita funis e etapas e exclui negócios.
  */
 const ensureAdmin = (req: Request): void => {
-  if (req.user.profile !== "admin") {
+  if (!isAllowed(req)) {
     throw new AppError("ERR_NO_PERMISSION", 403);
   }
 };
@@ -33,7 +35,11 @@ export const listPipelines = async (
     companyId,
     includeInactive
   );
-  return res.status(200).json(pipelines);
+  // Quem é de setor vê só os funis do setor.
+  const allowed = req.access ? visiblePipelines(req.access) : null;
+  return res
+    .status(200)
+    .json(allowed ? pipelines.filter(p => allowed.includes(p.id)) : pipelines);
 };
 
 export const createPipeline = async (
@@ -142,7 +148,8 @@ export const board = async (req: Request, res: Response): Promise<Response> => {
     {
       userId: req.query.userId ? Number(req.query.userId) : null,
       search: req.query.search ? String(req.query.search) : "",
-      closedDays: req.query.closedDays ? Number(req.query.closedDays) : 30
+      closedDays: req.query.closedDays ? Number(req.query.closedDays) : 30,
+      access: req.access
     }
   );
   return res.status(200).json(data);
@@ -242,7 +249,8 @@ export const contactDeals = async (
 ): Promise<Response> => {
   const deals = await DealService.listContactDeals(
     req.user.companyId,
-    id(req.params.contactId)
+    id(req.params.contactId),
+    req.access
   );
   return res.status(200).json(deals);
 };

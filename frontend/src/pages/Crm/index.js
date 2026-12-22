@@ -37,6 +37,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import DealModal from "../../components/Crm/DealModal";
 import PipelineSettingsModal from "../../components/Crm/PipelineSettingsModal";
@@ -116,7 +117,12 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 8
+    gap: 8,
+    // Celular: um filtro por linha; botão e engrenagem dividem a última.
+    [theme.breakpoints.down("xs")]: {
+      "& > .MuiFormControl-root": { flex: "1 1 100%" },
+      "& > .MuiFormControlLabel-root": { flex: "1 1 auto", marginLeft: -8 }
+    }
   }
 }));
 
@@ -124,7 +130,7 @@ const Crm = () => {
   const classes = useStyles();
   const { user } = useContext(AuthContext);
   const socketManager = useContext(SocketContext);
-  const isAdmin = user?.profile === "admin";
+  const canSetup = can(user, "pipelines.manage");
 
   const [pipelines, setPipelines] = useState([]);
   const [pipelineId, setPipelineId] = useState(null);
@@ -457,7 +463,7 @@ const Crm = () => {
               >
                 {i18n.t("crm.board.newDeal")}
               </Button>
-              {isAdmin && (
+              {canSetup && (
                 <Tooltip title={i18n.t("crm.board.settings")}>
                   <IconButton onClick={() => setSettingsOpen(true)}>
                     <SettingsIcon />
@@ -580,7 +586,7 @@ const Crm = () => {
           }
           onSaved={loadBoard}
         />
-        {isAdmin && (
+        {canSetup && (
           <PipelineSettingsModal
             open={settingsOpen}
             onClose={() => setSettingsOpen(false)}

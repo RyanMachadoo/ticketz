@@ -99,6 +99,10 @@ class Campaign extends Model<Campaign> {
   @Column
   completedAt: Date;
 
+  // Quem cadastrou (alcance por perfil, 22/12/2026)
+  @Column(DataType.INTEGER)
+  createdBy: number;
+
   @CreatedAt
   createdAt: Date;
 

@@ -5,6 +5,7 @@ import AppError from "../../errors/AppError";
 import Whatsapp from "../../models/Whatsapp";
 import ShowWhatsAppService from "./ShowWhatsAppService";
 import AssociateWhatsappQueue from "./AssociateWhatsappQueue";
+import { sanitizeAttendantTemplates } from "../EvoHubServices/AttendantTemplateService";
 import { backfillDefaultQueue, cleanDefaultQueueId } from "../TicketServices/DefaultQueue";
 
 export interface WhatsappData {
@@ -36,6 +37,8 @@ export interface WhatsappData {
   notifyWhatsappId?: number | null;
   qualityNumber?: string;
   defaultQueueId?: number | string | null;
+  // Templates que os atendentes podem enviar pela conversa (conexão oficial).
+  attendantTemplates?: { name: string; language: string }[];
 }
 
 const onlyDigits = (s: string): string => String(s || "").replace(/\D/g, "");
@@ -101,7 +104,8 @@ const UpdateWhatsAppService = async ({
     sellers,
     notifyWhatsappId,
     qualityNumber,
-    defaultQueueId
+    defaultQueueId,
+    attendantTemplates
   } = whatsappData;
 
   try {
@@ -171,6 +175,9 @@ const UpdateWhatsAppService = async ({
     // Fila padrão: conversas sem fila desta conexão entram nela.
     ...(defaultQueueId !== undefined
       ? { defaultQueueId: await cleanDefaultQueueId(companyId, defaultQueueId) }
+      : {}),
+    ...(attendantTemplates !== undefined
+      ? { attendantTemplates: sanitizeAttendantTemplates(attendantTemplates) }
       : {})
   });
 

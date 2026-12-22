@@ -8,6 +8,7 @@ interface Request {
   pageNumber?: string | number;
   profile?: string;
   companyId?: number;
+  onlyIds?: number[] | null; // gerente: só a equipe dele
 }
 
 interface Response {
@@ -19,7 +20,8 @@ interface Response {
 const ListUsersService = async ({
   searchParam = "",
   pageNumber = "1",
-  companyId
+  companyId,
+  onlyIds
 }: Request): Promise<Response> => {
   const whereCondition = {
     [Op.or]: [
@@ -34,7 +36,8 @@ const ListUsersService = async ({
     ],
     companyId: {
       [Op.eq]: companyId
-    }
+    },
+    ...(onlyIds ? { id: { [Op.in]: onlyIds } } : {})
   };
 
   const parsedPageNumber = +pageNumber;
@@ -49,7 +52,7 @@ const ListUsersService = async ({
 
   const users = await User.findAll({
     where: whereCondition,
-    attributes: ["name", "id", "email", "companyId", "profile", "createdAt", "whatsappNumber", "isSeller", "isReception", "isSupport"],
+    attributes: ["name", "id", "email", "companyId", "profile", "createdAt", "whatsappNumber", "isSeller", "isReception", "isSupport", "roleId"],
     order: [["createdAt", "DESC"]],
     include: [
       { model: Queue, as: "queues", attributes: ["id", "name", "color"] },

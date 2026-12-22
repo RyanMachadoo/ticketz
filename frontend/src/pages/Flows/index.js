@@ -33,6 +33,7 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { can } from "../../helpers/access";
 
 const useStyles = makeStyles(theme => ({
   mainPaper: {
@@ -49,7 +50,7 @@ const Flows = () => {
   const classes = useStyles();
   const history = useHistory();
   const { user } = useContext(AuthContext);
-  const isAdmin = user?.profile === "admin";
+  const isAdmin = can(user, "flows.manage");
 
   const [flows, setFlows] = useState([]);
   const [loading, setLoading] = useState(true);

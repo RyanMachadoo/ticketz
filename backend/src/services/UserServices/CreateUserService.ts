@@ -13,6 +13,7 @@ interface Request {
   queueIds?: number[];
   companyId?: number;
   profile?: string;
+  roleId?: number;
   whatsappNumber?: string;
   isSeller?: boolean;
   isReception?: boolean;
@@ -33,6 +34,7 @@ const CreateUserService = async ({
   queueIds = [],
   companyId,
   profile = "admin",
+  roleId,
   whatsappNumber,
   isSeller,
   isReception,
@@ -93,6 +95,7 @@ const CreateUserService = async ({
       name,
       companyId,
       profile,
+      roleId: roleId || null,
       whatsappNumber: String(whatsappNumber || "").replace(/\D/g, "") || null,
       isSeller: !!isSeller,
       isReception: !!isReception,

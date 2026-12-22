@@ -1,4 +1,4 @@
-import { QueryTypes } from "sequelize";
+import { Op, QueryTypes } from "sequelize";
 import sequelize from "../../database";
 import AppError from "../../errors/AppError";
 import Queue from "../../models/Queue";
@@ -6,15 +6,21 @@ import User from "../../models/User";
 import Whatsapp from "../../models/Whatsapp";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import ShowUserService from "../UserServices/ShowUserService";
+import {
+  getAccess,
+  seesAll,
+  ticketSql
+} from "../AccessServices/AccessService";
 
 /**
  * Pastas da tela de conversas (17/12/2026, validado com o Ryan).
  *
  * Contadores = conversas abertas (atendendo + aguardando) e quantas delas têm
  * mensagens não lidas. A visibilidade é a MESMA da lista de conversas:
- *  - admin vê a empresa inteira;
- *  - atendente vê as dele + as aguardando das filas dele.
- * Só o admin recebe a pasta por atendente.
+ *  - alcance total (admin): a empresa inteira;
+ *  - alcance por setor (gerente): as dos setores dele;
+ *  - só o dele: as dele + as aguardando, sem dono, das filas dele.
+ * Admin e gerente recebem a pasta por atendente.
  */
 
 type Counter = { total: number; unread: number };
@@ -33,7 +39,10 @@ const toMinutes = (raw: string, fallback: number): number => {
 
 export const ticketFolders = async (companyId: number, userId: number) => {
   const user = await ShowUserService(userId);
-  const isAdmin = user.profile === "admin";
+  const access = await getAccess(userId);
+  const isAdmin = seesAll(access);
+  // Gerente de setor também recebe as pastas por atendente (os da equipe).
+  const lead = !isAdmin && access.scope === "sector";
   const myQueueIds = (user.queues || []).map(q => q.id);
 
   const [groupsTab, ignoreGroups, waitYellow, waitRed] = await Promise.all([
@@ -44,10 +53,8 @@ export const ticketFolders = async (companyId: number, userId: number) => {
   ]);
   const splitGroups = groupsTab === "enabled";
 
-  const visibility = isAdmin
-    ? ""
-    : `AND (t."userId" = :userId OR t.status = 'pending')
-       AND (t."queueId" IN (:queueIds) OR t."userId" = :userId)`;
+  const sql = ticketSql(access, "t");
+  const visibility = sql ? `AND ${sql}` : "";
 
   const rows: any[] = await sequelize.query(
     `SELECT t."whatsappId", t."queueId", t."userId", t.status,
@@ -60,11 +67,7 @@ export const ticketFolders = async (companyId: number, userId: number) => {
         ${visibility}
       GROUP BY 1, 2, 3, 4, 5, 6`,
     {
-      replacements: {
-        companyId,
-        userId,
-        queueIds: myQueueIds.length ? myQueueIds : [-1]
-      },
+      replacements: { companyId },
       type: QueryTypes.SELECT
     }
   );
@@ -103,13 +106,18 @@ export const ticketFolders = async (companyId: number, userId: number) => {
       n,
       unread
     );
-    if (isAdmin && r.userId)
+    if ((isAdmin || lead) && r.userId)
       add(bucket(counts.byUser, String(r.userId)), n, unread);
   });
 
   const [connections, queues, users] = await Promise.all([
     Whatsapp.findAll({
-      where: { companyId },
+      where: {
+        companyId,
+        ...(lead && access.whatsappIds.length
+          ? { id: { [Op.in]: access.whatsappIds } }
+          : {})
+      },
       attributes: ["id", "name", "status"],
       order: [["name", "ASC"]]
     }),
@@ -119,17 +127,28 @@ export const ticketFolders = async (companyId: number, userId: number) => {
           attributes: ["id", "name", "color"],
           order: [["name", "ASC"]]
         })
-      : Promise.resolve(user.queues || []),
-    isAdmin
+      : lead
+        ? Queue.findAll({
+            where: {
+              companyId,
+              id: { [Op.in]: [...access.queueIds, ...myQueueIds] }
+            },
+            attributes: ["id", "name", "color"],
+            order: [["name", "ASC"]]
+          })
+        : Promise.resolve(user.queues || []),
+    isAdmin || lead
       ? User.findAll({
-          where: { companyId },
+          where: isAdmin
+            ? { companyId }
+            : { companyId, id: { [Op.in]: access.teamIds } },
           attributes: ["id", "name"],
           order: [["name", "ASC"]]
         })
       : Promise.resolve([])
   ]);
 
-  if (!isAdmin) counts.byUser = {};
+  if (!isAdmin && !lead) counts.byUser = {};
 
   const yellow = toMinutes(waitYellow, 5);
   const red = Math.max(toMinutes(waitRed, 15), yellow);

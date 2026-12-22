@@ -3,7 +3,6 @@ import {
   fn,
   where,
   col,
-  Filterable,
   Includeable,
   WhereOptions,
   literal
@@ -17,12 +16,18 @@ import Contact from "../../models/Contact";
 import Message from "../../models/Message";
 import Queue from "../../models/Queue";
 import User from "../../models/User";
-import ShowUserService from "../UserServices/ShowUserService";
+import {
+  asWhere,
+  getAccess,
+  seesAll,
+  ticketSql
+} from "../AccessServices/AccessService";
 import Tag from "../../models/Tag";
 import TicketTag from "../../models/TicketTag";
 import Whatsapp from "../../models/Whatsapp";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import ContactTag from "../../models/ContactTag";
+import { fillTicketsWindow } from "../EvoHubServices/MetaWindowService";
 
 interface Request {
   isSearch?: boolean;
@@ -107,26 +112,21 @@ const ListTicketsService = async ({
     !isSearch &&
     (await GetCompanySetting(companyId, "groupsTab", "disabled")) === "enabled";
 
-  const user = await ShowUserService(userId);
+  const access = await getAccess(Number(userId));
+  const seesEverything = seesAll(access);
 
-  const andedOrs: WhereOptions<Ticket>[] = [
-    {
-      [Op.or]: [{ userId }, { status: "pending" }]
-    }
-  ];
+  // Alcance do perfil (22/12/2026): só as dele e as aguardando sem dono das
+  // filas dele; as dos setores dele; ou todas. Vale para qualquer filtro.
+  const andedOrs: WhereOptions<Ticket>[] = seesEverything
+    ? [{ [Op.or]: [{ userId }, { status: "pending" }] }]
+    : asWhere(ticketSql(access));
 
-  // Não-admin: conversas das filas dele OU atribuídas a ele (mesmo sem fila
-  // ou de outra fila — antes sumiam da lista do próprio atendente).
-  let whereCondition: Filterable["where"] =
-    user.profile === "admin"
-      ? {
-          [Op.and]: andedOrs,
-          queueId: { [Op.or]: [queueIds, null] }
-        }
-      : {
-          [Op.and]: andedOrs,
-          [Op.or]: [{ queueId: { [Op.in]: queueIds || [] } }, { userId }]
-        };
+  let whereCondition: any = seesEverything
+    ? {
+        [Op.and]: andedOrs,
+        queueId: { [Op.or]: [queueIds, null] }
+      }
+    : { [Op.and]: andedOrs };
 
   if (groupsTab) {
     whereCondition.isGroup = groups === "true";
@@ -158,11 +158,11 @@ const ListTicketsService = async ({
     {
       model: Whatsapp,
       as: "whatsapp",
-      attributes: ["id", "name"]
+      attributes: ["id", "name", "channel"]
     }
   ];
 
-  if (showAll === "true" && user.profile === "admin") {
+  if (showAll === "true" && seesEverything) {
     andedOrs.length = 0;
     // allQueues: admin vendo a empresa inteira (pastas), sem depender das
     // filas marcadas no seletor.
@@ -393,6 +393,9 @@ const ListTicketsService = async ({
     ],
     subQuery: false
   });
+
+  // Conexões oficiais: até quando a janela de 24h da Meta fica aberta.
+  await fillTicketsWindow(companyId, tickets);
 
   return {
     tickets,

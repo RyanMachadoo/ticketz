@@ -9,7 +9,9 @@ import React, {
 import { useHistory } from "react-router-dom";
 import clsx from "clsx";
 
-import { makeStyles, alpha } from "@material-ui/core/styles";
+import { makeStyles, alpha, useTheme } from "@material-ui/core/styles";
+import useMediaQuery from "@material-ui/core/useMediaQuery";
+import Drawer from "@material-ui/core/Drawer";
 import Paper from "@material-ui/core/Paper";
 import InputBase from "@material-ui/core/InputBase";
 import IconButton from "@material-ui/core/IconButton";
@@ -28,6 +30,7 @@ import ToggleButtonGroup from "@material-ui/lab/ToggleButtonGroup";
 
 import SearchIcon from "@material-ui/icons/Search";
 import CloseIcon from "@material-ui/icons/Close";
+import FolderOpenIcon from "@material-ui/icons/FolderOpen";
 import MenuOpenIcon from "@material-ui/icons/MenuOpen";
 import ViewAgendaIcon from "@material-ui/icons/ViewAgenda";
 import ViewHeadlineIcon from "@material-ui/icons/ViewHeadline";
@@ -49,6 +52,7 @@ import NewTicketModal from "../NewTicketModal";
 import TicketsFolderList from "./TicketsFolderList";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { seesTeam } from "../../helpers/access";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
@@ -102,6 +106,12 @@ const useStyles = makeStyles(theme => ({
     padding: theme.spacing(1, 0.75),
     backgroundColor: alpha(theme.palette.text.primary, 0.015),
     ...theme.scrollbarStyles
+  },
+  // Celular: as pastas abrem num menu lateral, com alvos maiores para o dedo.
+  foldersDrawer: {
+    width: "min(300px, 86vw)",
+    "& $folders": { flex: 1, width: "100%", borderRight: 0 },
+    "& $folder": { padding: "11px 10px", fontSize: 15 }
   },
   section: {
     display: "flex",
@@ -169,6 +179,7 @@ const useStyles = makeStyles(theme => ({
     marginRight: -4,
     opacity: 0,
     "$folder:hover &": { opacity: 1 },
+    "@media (hover: none)": { opacity: 0.7 },
     "& svg": { fontSize: 14 }
   },
   emptyViews: {
@@ -291,7 +302,13 @@ const TicketsInbox = () => {
   const [newTicketOpen, setNewTicketOpen] = useState(false);
   const [listCount, setListCount] = useState(0);
 
-  const isAdmin = user.profile === "admin";
+  // Celular/tablet: a lista ocupa a tela e as pastas viram menu.
+  const theme = useTheme();
+  const single = useMediaQuery(theme.breakpoints.down("sm"), { noSsr: true });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Gerente e admin acompanham o setor/empresa; os demais, só o que é deles.
+  const isLeader = seesTeam(user);
 
   // ---------------- dados das pastas ----------------
   const loadFolders = useCallback(async () => {
@@ -346,12 +363,12 @@ const TicketsInbox = () => {
       (folder.type === "queue" &&
         (folder.id === "none" || meta.queues.some(q => q.id === folder.id))) ||
       (folder.type === "user" &&
-        isAdmin &&
+        isLeader &&
         meta.users.some(u => u.id === folder.id)) ||
       (folder.type === "groups" && meta.groupsEnabled) ||
       ["mine", "pending", "all", "closed"].includes(folder.type);
     if (!exists) setFolder({ type: "mine", id: null });
-  }, [meta, folder, isAdmin]);
+  }, [meta, folder, isLeader]);
 
   useEffect(() => writeLS(LS.folder, folder), [folder]);
   useEffect(() => writeLS(LS.compact, compact), [compact]);
@@ -376,6 +393,7 @@ const TicketsInbox = () => {
     setFolder(f);
     setStatusSeg("all");
     clearSearch();
+    setDrawerOpen(false);
   };
 
   // ---------------- filtro da lista ----------------
@@ -383,8 +401,8 @@ const TicketsInbox = () => {
 
   const filter = useMemo(() => {
     const base = {
-      queueIds: isAdmin ? [] : meta?.myQueueIds || user.queues.map(q => q.id),
-      allQueues: isAdmin,
+      queueIds: isLeader ? [] : meta?.myQueueIds || user.queues.map(q => q.id),
+      allQueues: isLeader,
       splitGroups: !!meta?.splitGroups,
       tags,
       unreadOnly
@@ -414,7 +432,7 @@ const TicketsInbox = () => {
       default:
         return { ...base, status: "open", userIds: [user.id] };
     }
-  }, [folder, statusSeg, tags, unreadOnly, isAdmin, meta, user]);
+  }, [folder, statusSeg, tags, unreadOnly, isLeader, meta, user]);
 
   // ---------------- textos ----------------
   const folderTitle = () => {
@@ -458,6 +476,7 @@ const TicketsInbox = () => {
 
   const applyView = v => {
     clearSearch();
+    setDrawerOpen(false);
     setFolder({ type: v.folder.type, id: v.folder.id ?? null });
     setStatusSeg(v.status || "all");
     setTags(v.tags || []);
@@ -556,12 +575,153 @@ const TicketsInbox = () => {
 
   const queueNone = counts?.byQueue?.none;
 
+  const toggleLabel = i18n.t(
+    single || !foldersOpen ? "inbox.showFolders" : "inbox.hideFolders"
+  );
+
+  const foldersNav = (
+    <nav className={classes.folders} data-testid="inbox-folders">
+      {folderButton({
+        f: { type: "mine", id: null },
+        icon: <PersonOutlineIcon />,
+        label: i18n.t("inbox.folders.mine"),
+        count: counts?.mine,
+        testid: "folder-mine"
+      })}
+      {folderButton({
+        f: { type: "pending", id: null },
+        icon: <HourglassEmptyIcon />,
+        label: i18n.t("inbox.folders.pending"),
+        count: counts?.pending,
+        testid: "folder-pending"
+      })}
+      {folderButton({
+        f: { type: "all", id: null },
+        icon: <InboxIcon />,
+        label: i18n.t("inbox.folders.all"),
+        count: counts?.all,
+        testid: "folder-all"
+      })}
+      {meta?.groupsEnabled &&
+        folderButton({
+          f: { type: "groups", id: null },
+          icon: <GroupIcon />,
+          label: i18n.t("inbox.folders.groups"),
+          count: counts?.groups,
+          testid: "folder-groups"
+        })}
+      {folderButton({
+        f: { type: "closed", id: null },
+        icon: <CheckCircleOutlineIcon />,
+        label: i18n.t("inbox.folders.closed"),
+        testid: "folder-closed"
+      })}
+
+      {section(
+        "views",
+        i18n.t("inbox.folders.views"),
+        <>
+          {views.length === 0 && (
+            <div className={classes.emptyViews}>{i18n.t("inbox.noViews")}</div>
+          )}
+          {views.map(v => {
+            const active = isActiveView(v);
+            return (
+              <div
+                key={v.id}
+                role="button"
+                tabIndex={0}
+                className={clsx(classes.folder, {
+                  [classes.folderActive]: active
+                })}
+                onClick={() => applyView(v)}
+                data-testid={`view-${v.id}`}
+                data-active={active ? "true" : "false"}
+              >
+                <BookmarkIcon />
+                <span className={classes.folderLabel} title={v.name}>
+                  {v.name}
+                </span>
+                <Tooltip title={i18n.t("inbox.deleteView")}>
+                  <IconButton
+                    size="small"
+                    className={classes.viewDelete}
+                    onClick={e => deleteView(e, v)}
+                    data-testid={`view-delete-${v.id}`}
+                  >
+                    <CloseIcon />
+                  </IconButton>
+                </Tooltip>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {meta?.connections?.length > 0 &&
+        section(
+          "connections",
+          i18n.t("inbox.folders.connections"),
+          meta.connections.map(c =>
+            folderButton({
+              f: { type: "connection", id: c.id },
+              icon: <WhatsAppIcon />,
+              label: c.name,
+              count: counts?.byConnection?.[c.id],
+              dim: !counts?.byConnection?.[c.id],
+              testid: `folder-connection-${c.id}`
+            })
+          )
+        )}
+
+      {(meta?.queues?.length > 0 || queueNone?.total > 0) &&
+        section("queues", i18n.t("inbox.folders.queues"), [
+          ...meta.queues.map(q =>
+            folderButton({
+              f: { type: "queue", id: q.id },
+              color: q.color || "#7C7C7C",
+              label: q.name,
+              count: counts?.byQueue?.[q.id],
+              dim: !counts?.byQueue?.[q.id],
+              testid: `folder-queue-${q.id}`
+            })
+          ),
+          (isLeader || queueNone?.total > 0) &&
+            folderButton({
+              f: { type: "queue", id: "none" },
+              color: "#BDBDBD",
+              label: i18n.t("inbox.folders.noQueue"),
+              count: queueNone,
+              dim: !queueNone,
+              testid: "folder-queue-none"
+            })
+        ])}
+
+      {isLeader &&
+        meta?.users?.length > 0 &&
+        section(
+          "users",
+          i18n.t("inbox.folders.users"),
+          meta.users.map(u =>
+            folderButton({
+              f: { type: "user", id: u.id },
+              icon: <PersonOutlineIcon />,
+              label: u.name,
+              count: counts?.byUser?.[u.id],
+              dim: !counts?.byUser?.[u.id],
+              testid: `folder-user-${u.id}`
+            })
+          )
+        )}
+    </nav>
+  );
+
   return (
     <Paper
       elevation={0}
       variant="outlined"
       className={classes.root}
-      style={{ width: foldersOpen ? 760 : 520 }}
+      style={{ width: single ? "100%" : foldersOpen ? 760 : 520 }}
       data-testid="tickets-inbox"
     >
       <NewTicketModal
@@ -572,165 +732,43 @@ const TicketsInbox = () => {
         }}
       />
 
-      {foldersOpen && (
-        <nav className={classes.folders} data-testid="inbox-folders">
-          {folderButton({
-            f: { type: "mine", id: null },
-            icon: <PersonOutlineIcon />,
-            label: i18n.t("inbox.folders.mine"),
-            count: counts?.mine,
-            testid: "folder-mine"
-          })}
-          {folderButton({
-            f: { type: "pending", id: null },
-            icon: <HourglassEmptyIcon />,
-            label: i18n.t("inbox.folders.pending"),
-            count: counts?.pending,
-            testid: "folder-pending"
-          })}
-          {folderButton({
-            f: { type: "all", id: null },
-            icon: <InboxIcon />,
-            label: i18n.t("inbox.folders.all"),
-            count: counts?.all,
-            testid: "folder-all"
-          })}
-          {meta?.groupsEnabled &&
-            folderButton({
-              f: { type: "groups", id: null },
-              icon: <GroupIcon />,
-              label: i18n.t("inbox.folders.groups"),
-              count: counts?.groups,
-              testid: "folder-groups"
-            })}
-          {folderButton({
-            f: { type: "closed", id: null },
-            icon: <CheckCircleOutlineIcon />,
-            label: i18n.t("inbox.folders.closed"),
-            testid: "folder-closed"
-          })}
-
-          {section(
-            "views",
-            i18n.t("inbox.folders.views"),
-            <>
-              {views.length === 0 && (
-                <div className={classes.emptyViews}>
-                  {i18n.t("inbox.noViews")}
-                </div>
-              )}
-              {views.map(v => {
-                const active = isActiveView(v);
-                return (
-                  <div
-                    key={v.id}
-                    role="button"
-                    tabIndex={0}
-                    className={clsx(classes.folder, {
-                      [classes.folderActive]: active
-                    })}
-                    onClick={() => applyView(v)}
-                    data-testid={`view-${v.id}`}
-                    data-active={active ? "true" : "false"}
-                  >
-                    <BookmarkIcon />
-                    <span className={classes.folderLabel} title={v.name}>
-                      {v.name}
-                    </span>
-                    <Tooltip title={i18n.t("inbox.deleteView")}>
-                      <IconButton
-                        size="small"
-                        className={classes.viewDelete}
-                        onClick={e => deleteView(e, v)}
-                        data-testid={`view-delete-${v.id}`}
-                      >
-                        <CloseIcon />
-                      </IconButton>
-                    </Tooltip>
-                  </div>
-                );
-              })}
-            </>
-          )}
-
-          {meta?.connections?.length > 0 &&
-            section(
-              "connections",
-              i18n.t("inbox.folders.connections"),
-              meta.connections.map(c =>
-                folderButton({
-                  f: { type: "connection", id: c.id },
-                  icon: <WhatsAppIcon />,
-                  label: c.name,
-                  count: counts?.byConnection?.[c.id],
-                  dim: !counts?.byConnection?.[c.id],
-                  testid: `folder-connection-${c.id}`
-                })
-              )
-            )}
-
-          {(meta?.queues?.length > 0 || queueNone?.total > 0) &&
-            section("queues", i18n.t("inbox.folders.queues"), [
-              ...meta.queues.map(q =>
-                folderButton({
-                  f: { type: "queue", id: q.id },
-                  color: q.color || "#7C7C7C",
-                  label: q.name,
-                  count: counts?.byQueue?.[q.id],
-                  dim: !counts?.byQueue?.[q.id],
-                  testid: `folder-queue-${q.id}`
-                })
-              ),
-              (isAdmin || queueNone?.total > 0) &&
-                folderButton({
-                  f: { type: "queue", id: "none" },
-                  color: "#BDBDBD",
-                  label: i18n.t("inbox.folders.noQueue"),
-                  count: queueNone,
-                  dim: !queueNone,
-                  testid: "folder-queue-none"
-                })
-            ])}
-
-          {isAdmin &&
-            meta?.users?.length > 0 &&
-            section(
-              "users",
-              i18n.t("inbox.folders.users"),
-              meta.users.map(u =>
-                folderButton({
-                  f: { type: "user", id: u.id },
-                  icon: <PersonOutlineIcon />,
-                  label: u.name,
-                  count: counts?.byUser?.[u.id],
-                  dim: !counts?.byUser?.[u.id],
-                  testid: `folder-user-${u.id}`
-                })
-              )
-            )}
-        </nav>
+      {single ? (
+        <Drawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          classes={{ paper: classes.foldersDrawer }}
+        >
+          {foldersNav}
+        </Drawer>
+      ) : (
+        foldersOpen && foldersNav
       )}
 
       <div className={classes.main}>
         <div className={classes.header}>
-          <Tooltip
-            title={
-              foldersOpen
-                ? i18n.t("inbox.hideFolders")
-                : i18n.t("inbox.showFolders")
-            }
-          >
+          <Tooltip title={toggleLabel}>
             <IconButton
               size="small"
-              onClick={() => setFoldersOpen(v => !v)}
+              aria-label={toggleLabel}
+              onClick={() =>
+                single ? setDrawerOpen(true) : setFoldersOpen(v => !v)
+              }
               data-testid="inbox-toggle-folders"
             >
-              <MenuOpenIcon
-                style={{ transform: foldersOpen ? "none" : "scaleX(-1)" }}
-              />
+              {single ? (
+                <FolderOpenIcon />
+              ) : (
+                <MenuOpenIcon
+                  style={{ transform: foldersOpen ? "none" : "scaleX(-1)" }}
+                />
+              )}
             </IconButton>
           </Tooltip>
-          <span className={classes.title} data-testid="inbox-title">
+          <span
+            className={classes.title}
+            onClick={single ? () => setDrawerOpen(true) : undefined}
+            data-testid="inbox-title"
+          >
             {folderTitle()}
             <small data-testid="inbox-count">
               {i18n.t("inbox.count", { count: listCount })}

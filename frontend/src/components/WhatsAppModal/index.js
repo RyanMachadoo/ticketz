@@ -31,6 +31,7 @@ import { getBackendURL } from "../../services/config";
 import { i18n } from "../../translate/i18n";
 import toastError from "../../errors/toastError";
 import QueueSelect from "../QueueSelect";
+import AttendantTemplatesField from "./AttendantTemplatesField";
 import HelpOutlineOutlinedIcon from "@material-ui/icons/HelpOutlineOutlined";
 import { copyToClipboard } from "../../helpers/copyToClipboard";
 
@@ -98,7 +99,9 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
     sellers: [],
     notifyWhatsappId: "",
     qualityNumber: "",
-    defaultQueueId: ""
+    defaultQueueId: "",
+    // Conexão oficial: templates que os atendentes podem enviar pela conversa.
+    attendantTemplates: []
   };
   const [whatsApp, setWhatsApp] = useState(initialState);
   const [selectedQueueIds, setSelectedQueueIds] = useState([]);
@@ -142,7 +145,8 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
             : [],
           notifyWhatsappId: data.notifyWhatsappId ?? "",
           qualityNumber: data.qualityNumber || "",
-          defaultQueueId: data.defaultQueueId ?? ""
+          defaultQueueId: data.defaultQueueId ?? "",
+          attendantTemplates: data.attendantTemplates || []
         }));
 
         const whatsQueueIds = data.queues?.map(queue => queue.id);
@@ -739,6 +743,13 @@ const WhatsAppModal = ({ open, onClose, whatsAppId }) => {
                     ))}
                   </Field>
                 </div>
+                {whatsAppId && values.channel === "whatsapp_oficial" && (
+                  <AttendantTemplatesField
+                    whatsAppId={whatsAppId}
+                    value={values.attendantTemplates}
+                    onChange={v => setFieldValue("attendantTemplates", v)}
+                  />
+                )}
                 <div>
                   <Field
                     as={SelectLanguage}

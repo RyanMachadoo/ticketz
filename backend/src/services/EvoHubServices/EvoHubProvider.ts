@@ -6,6 +6,7 @@ import {
   assertServiceSendAllowed,
   incrementUsage
 } from "../UsageServices/UsageService";
+import { assertMetaWindowOpen } from "./MetaWindowService";
 
 /**
  * Cliente do proxy oficial EvoHub (Meta Cloud API / Graph v23).
@@ -43,6 +44,8 @@ export async function sendText(
   to: string,
   body: string
 ): Promise<EvoHubSendResult> {
+  // Regra da Meta (22/12/2026): texto livre só dentro da janela de 24h.
+  await assertMetaWindowOpen(whatsapp, to);
   // Mensagem de serviço (atendimento): respeita o limite mensal de custo.
   await assertServiceSendAllowed(whatsapp);
   const api = client(whatsapp);
@@ -113,6 +116,8 @@ export async function sendMediaById(
   caption?: string,
   filename?: string
 ): Promise<EvoHubSendResult> {
+  // Regra da Meta (22/12/2026): mídia livre só dentro da janela de 24h.
+  await assertMetaWindowOpen(whatsapp, to);
   // Mídia enviada num atendimento também é mensagem de serviço.
   await assertServiceSendAllowed(whatsapp);
   const api = client(whatsapp);

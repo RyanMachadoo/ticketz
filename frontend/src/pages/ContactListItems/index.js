@@ -411,8 +411,7 @@ const ContactListItems = () => {
                       <EditIcon />
                     </IconButton>
                     <Can
-                      role={user.profile}
-                      perform="contacts-page:deleteContact"
+                      perform="contact-list:deleteItem"
                       yes={() => (
                         <IconButton
                           size="small"

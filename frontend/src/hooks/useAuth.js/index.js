@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext, useCallback } from "react";
 import { useHistory } from "react-router-dom";
-import { has, isArray } from "lodash";
+import { has, isArray, isEqual } from "lodash";
 
 import { toast } from "react-toastify";
 
@@ -11,6 +11,7 @@ import { SocketContext } from "../../context/Socket/SocketContext";
 import { clearAllCachedSettings } from "../../helpers/settingsCache";
 import moment from "moment";
 import { decodeToken } from "react-jwt";
+import { canOpen } from "../../helpers/access";
 
 let apiInterceptorsRegistered = false;
 
@@ -90,26 +91,42 @@ const useAuth = () => {
     })();
   }, []);
 
+  // Mudou o cadastro, o perfil ou o setor de alguém: quem está com o sistema
+  // aberto recarrega o próprio acesso, sem precisar sair e entrar.
   useEffect(() => {
     const companyId = localStorage.getItem("companyId");
-    if (!companyId) {
+    if (!companyId || !user?.id) {
       return () => {};
     }
     const socket = socketManager.GetSocket(companyId);
-
+    let timer = null;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          const { data } = await api.post("/auth/refresh_token");
+          localStorage.setItem("token", JSON.stringify(data.token));
+          api.defaults.headers.Authorization = `Bearer ${data.token}`;
+          socketManager.syncCurrentSocketToken?.(data.token);
+          setUser(prev => (isEqual(prev, data.user) ? prev : data.user));
+        } catch (err) {
+          // sem resposta agora: vale no próximo carregamento
+        }
+      }, 400);
+    };
     const onCompanyUserUseAuth = data => {
-      if (data.action === "update" && data.user.id === user.id) {
-        setUser(data.user);
-      }
+      if (data.action === "update" && data.user.id === user.id) refresh();
     };
 
     socket.on(`company-${companyId}-user`, onCompanyUserUseAuth);
+    socket.on(`company-${companyId}-access`, refresh);
 
     return () => {
+      clearTimeout(timer);
       socket.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user?.id]);
 
   const posLogin = (data, impersonated = false) => {
     const {
@@ -156,7 +173,7 @@ const useAuth = () => {
     } else {
       toast.success(i18n.t("auth.toasts.success"));
     }
-    if (data.user.profile === "admin" && !data.user.hideAdminUI) {
+    if (canOpen(data.user, "/") && !data.user.hideAdminUI) {
       history.push("/");
     } else {
       history.push("/tickets");

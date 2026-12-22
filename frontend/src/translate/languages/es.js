@@ -145,6 +145,7 @@ const messages = {
       },
       dashboard: {
         subtitle: "Resumen de la atención de la empresa",
+        subtitleSector: "Resumen de la atención de sus sectores",
         now: "Ahora",
         inPeriod: "En el período",
         usersOnline: "Usuarios en línea",
@@ -1899,6 +1900,13 @@ const messages = {
           defaultAgent: "Agente de IA predeterminado de esta conexión",
           defaultQueue: "Fila predeterminada",
           defaultQueueNone: "Ninguna",
+          attendantTemplates: "Plantillas que los agentes pueden enviar",
+          attendantTemplatesHelper:
+            "Aparecen en la conversación cuando se cierra la ventana de 24h. Vacío: solo envían los administradores.",
+          attendantTemplatesNone:
+            "Ninguna plantilla aprobada se puede usar en la conversación",
+          attendantTemplatesError:
+            "No se pudieron cargar las plantillas de esta conexión. Las ya habilitadas siguen valiendo.",
           defaultQueueHelper:
             "Las conversaciones que llegan sin fila entran en esta fila, para que los usuarios vinculados a ella las vean. Al guardar, las conversaciones abiertas/pendientes sin fila de esta conexión también pasan a ella.",
           defaultQueueMenuHelper:
@@ -2080,7 +2088,10 @@ const messages = {
           isSeller: "Vendedor (turno de la tienda y cartera)",
           isReception: "Recepción (registra visitas y distribuye clientes)",
           isSupport: "Apoyo (prueba de manejo, visita y evaluación)",
-          storeHint: "El vendedor ve solo su cartera. Recepción ve todas y registra visitas."
+          storeHint: "El vendedor ve solo su cartera. Recepción ve todas y registra visitas.",
+          sectors: "Sectores",
+          sectorsHint: "Define el equipo del gerente. Puede quedar vacío.",
+          noSectors: "Ningún sector registrado"
         },
         buttons: {
           okAdd: "Agregar",
@@ -2890,7 +2901,39 @@ const messages = {
           off: "En pausa"
         }
       },
+      metaWindow: {
+        left: "Ventana de 24h de Meta: {{time}} para responder",
+        closedTitle: "Ventana de 24h cerrada",
+        lastCustomer: "Último mensaje del cliente: {{date}}.",
+        neverSpoke: "Este cliente todavía no escribió a este número.",
+        closedHint: "Por la regla de Meta, ahora solo se puede enviar una plantilla. Cuando el cliente responda, el campo vuelve.",
+        acceptFirst: "Por la regla de Meta, solo se puede enviar una plantilla. Acepta la conversación para enviarla.",
+        sendTemplate: "Enviar plantilla",
+        badgeClosed: "24h cerrada",
+        badgeLeft: "24h: {{time}}",
+        category: { MARKETING: "Marketing", UTILITY: "Utilidad" },
+        dialog: {
+          template: "Plantilla",
+          field: "Variable {{name}} del texto",
+          headerField: "Variable {{name}} del título",
+          buttonField: 'Final del enlace del botón "{{name}}"',
+          example: "Ejemplo: {{value}}",
+          useName: 'Usar "{{name}}"',
+          cost: "Meta cobra por cada plantilla enviada.",
+          empty: "No hay plantillas habilitadas para ti en esta conexión. Pide a un administrador que las habilite en Conexiones.",
+          loadError: "No se pudieron cargar las plantillas. Inténtalo de nuevo en un momento.",
+          cancel: "Cancelar",
+          send: "Enviar",
+          sent: "Plantilla enviada.",
+          attach: {
+            IMAGE: "Adjuntar imagen",
+            VIDEO: "Adjuntar video",
+            DOCUMENT: "Adjuntar documento"
+          }
+        }
+      },
       inbox: {
+        back: "Volver a las conversaciones",
         folders: {
           mine: "Mías",
           pending: "Esperando",
@@ -3028,6 +3071,7 @@ const messages = {
           followUp: "Seguimiento de la IA",
           contents: "Contenidos",
           waUsage: "Costos / Uso",
+          access: "Perfiles y sectores",
           aiAgents: "Agentes de IA",
           aiTraces: "Observabilidad IA",
           ctwaReport: "Leads (Click-to-WhatsApp)",
@@ -3368,9 +3412,105 @@ const messages = {
       queueSelect: {
         inputLabel: "Colas"
       },
+      access: {
+        title: "Perfiles y sectores",
+        noPage: "Su perfil de acceso no incluye esta pantalla. Si la necesita, hable con el administrador.",
+        save: "Guardar",
+        cancel: "Cancelar",
+        editAction: "Editar",
+        deleteAction: "Eliminar",
+        confirmDelete: "¿Eliminar {{name}}?",
+        scopes: {
+          own: {
+            short: "Solo lo suyo",
+            label: "Solo lo que es suyo",
+            hint: "Conversaciones, clientes, negocios y tareas de los que es responsable, más las conversaciones en espera en sus colas."
+          },
+          sector: {
+            short: "Sus sectores",
+            label: "Sus sectores",
+            hint: "Todo lo de las colas, embudos y personas de los sectores en los que está."
+          },
+          company: {
+            short: "Toda la empresa",
+            label: "Toda la empresa",
+            hint: "Conversaciones, clientes, negocios y tareas de todos."
+          }
+        },
+        groups: {
+          team: "Equipo",
+          customers: "Clientes y registros",
+          marketing: "Marketing",
+          reports: "Informes",
+          setup: "Configuración del sistema"
+        },
+        permissions: {
+          team_reassign: "Redistribuir clientes, conversaciones y negocios",
+          users_manage: "Registrar y editar el equipo",
+          ai_approvals: "Decidir aprobaciones de la IA",
+          contacts_transfer: "Importar y exportar contactos",
+          contacts_delete: "Eliminar contactos",
+          tickets_delete: "Eliminar conversaciones",
+          deals_delete: "Eliminar negocios",
+          campaigns_manage: "Crear y enviar campañas",
+          contents_manage: "Crear contenidos recurrentes",
+          flows_manage: "Crear y publicar flujos",
+          reports_view: "Ver panel e informes",
+          costs_view: "Ver costos de WhatsApp",
+          agenda_configure: "Configurar la agenda",
+          pipelines_manage: "Configurar embudos y etapas",
+          queues_manage: "Configurar colas",
+          ai_manage: "Configurar los agentes de IA",
+          integrations_manage: "Configurar integraciones",
+          connections_manage: "Configurar conexiones",
+          settings_manage: "Configuración general y finanzas"
+        },
+        roles: {
+          tab: "Perfiles",
+          hint: "El perfil define de quién ve los datos la persona y qué puede hacer. Se elige en el registro de cada usuario y vale al instante.",
+          new: "Nuevo perfil",
+          edit: "Editar perfil",
+          name: "Nombre del perfil",
+          scope: "De quién ve los datos",
+          permissions: "Qué puede hacer",
+          permissionsHint: "Atender y usar el CRM, la agenda y las tareas ya es parte de todo perfil.",
+          users: "Personas con este perfil: {{n}}",
+          adminAll: "Acceso total. No se puede modificar.",
+          noPermissions: "Uso diario, sin permisos extra.",
+          saved: "Perfil guardado.",
+          deleted: "Perfil eliminado.",
+          deleteHint: "Solo se puede eliminar un perfil que nadie esté usando."
+        },
+        sectors: {
+          tab: "Sectores",
+          hint: "El sector agrupa personas, colas, embudos y conexiones. Quien tiene perfil de sector, como el Gerente, sigue todo lo que está en sus sectores. Una persona puede estar en más de uno.",
+          new: "Nuevo sector",
+          edit: "Editar sector",
+          name: "Nombre del sector",
+          namePlaceholder: "Ej.: Nuevos, Usados, Posventa",
+          empty: "Aún no hay sectores. Cree uno para cada área y agregue al gerente junto con su equipo.",
+          noOptions: "Nada para elegir",
+          links: {
+            userIds: "Personas",
+            queueIds: "Colas",
+            pipelineIds: "Embudos",
+            whatsappIds: "Conexiones"
+          },
+          linkHints: {
+            userIds: "El gerente y su equipo.",
+            queueIds: "El gerente ve todas las conversaciones de estas colas.",
+            pipelineIds: "El gerente ve todos los negocios de estos embudos.",
+            whatsappIds: "El gerente envía campañas por estas conexiones."
+          },
+          saved: "Sector guardado.",
+          deleted: "Sector eliminado.",
+          deleteHint: "Las personas, colas, embudos y conexiones siguen existiendo. Solo se deshace el grupo."
+        }
+      },
       users: {
         title: "Usuarios",
         table: {
+          sectors: "Sectores",
           name: "Nombre",
           email: "Correo electrónico",
           profile: "Perfil",
@@ -3769,6 +3909,7 @@ const messages = {
         openPaymentLink: "Abrir enlace de pago"
       },
       messagesInput: {
+        placeholderShort: "Mensaje",
         placeholderOpen: "Ingrese un mensaje",
         placeholderClosed:
           "Reabra o acepte este ticket para enviar un mensaje.",
@@ -3964,6 +4105,22 @@ const messages = {
           "Error de autenticación. Por favor, inténtelo de nuevo.",
         ERR_SENDING_WAPP_MSG:
           "Error al enviar mensaje de WhatsApp. Verifique la página de conexiones.",
+        ERR_WA_WINDOW_CLOSED:
+          "La ventana de 24h de Meta se cerró. Envía una plantilla para retomar la conversación.",
+        ERR_WA_TEMPLATES_UNAVAILABLE:
+          "No se pudieron cargar las plantillas de la conexión oficial. Inténtalo de nuevo en un momento.",
+        ERR_WA_TEMPLATE_NOT_ALLOWED:
+          "Esta plantilla no está habilitada para agentes en esta conexión.",
+        ERR_WA_TEMPLATE_TICKET_NOT_OPEN:
+          "Acepta o reabre la conversación antes de enviar la plantilla.",
+        ERR_WA_TEMPLATE_MISSING_FIELD:
+          "Completa todas las variables de la plantilla.",
+        ERR_WA_TEMPLATE_MISSING_MEDIA:
+          "Esta plantilla necesita un adjunto.",
+        ERR_WA_TEMPLATE_INVALID_MEDIA:
+          "El adjunto no es del tipo que acepta esta plantilla.",
+        ERR_WA_TEMPLATE_SEND_FAILED:
+          "Meta no aceptó la plantilla. Revisa las variables y el adjunto.",
         ERR_WA_OFFICIAL_LIMIT_REACHED:
           "Envío bloqueado: esta conexión oficial alcanzó su límite mensual de mensajes (o está bloqueada manualmente). Libérela en Costos / Uso.",
         ERR_DELETE_WAPP_MSG: "No se pudo eliminar el mensaje de WhatsApp.",
@@ -3972,6 +4129,18 @@ const messages = {
         ERR_SESSION_EXPIRED: "Sesión expirada. Por favor, inicie sesión.",
         ERR_USER_CREATION_DISABLED:
           "La creación de usuarios está deshabilitada por el administrador.",
+        ERR_NOT_FOUND: "Registro no encontrado.",
+        ERR_CONTACT_OTHER_OWNER: "Este número ya es cliente de otro vendedor. Hable con su gerente para transferirlo.",
+        ERR_SECTOR_NAME_REQUIRED: "Dé un nombre al sector.",
+        ERR_SECTOR_NOT_FOUND: "Sector no encontrado.",
+        ERR_ROLE_NOT_FOUND: "Perfil de acceso no encontrado.",
+        ERR_ROLE_ADMIN_LOCKED: "El perfil Administrador no se puede modificar.",
+        ERR_ROLE_NAME_REQUIRED: "Dé un nombre al perfil.",
+        ERR_ROLE_SCOPE_INVALID: "Elija de quién ve los datos el perfil.",
+        ERR_ROLE_DEFAULT_LOCKED: "Los perfiles listos se pueden editar, pero no eliminar.",
+        ERR_ROLE_IN_USE: "Este perfil está en uso. Cambie el perfil de las personas antes de eliminarlo.",
+        ERR_USER_SECTOR_REQUIRED: "Elija uno de sus sectores para esta persona.",
+        ERR_LAST_ADMIN: "La empresa necesita al menos un administrador.",
         ERR_NO_PERMISSION: "No tiene permisos para acceder a este recurso.",
         ERR_DUPLICATED_CONTACT: "Ya existe un contacto con este número.",
         ERR_NO_SETTING_FOUND:

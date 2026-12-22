@@ -16,6 +16,11 @@ import SendWhatsAppMessage from "../services/WbotServices/SendWhatsAppMessage";
 import CheckContactNumber from "../services/WbotServices/CheckNumber";
 import EditWhatsAppMessage from "../services/WbotServices/EditWhatsAppMessage";
 
+import {
+  getMetaWindow,
+  WINDOW_CLOSED_ERROR
+} from "../services/EvoHubServices/MetaWindowService";
+import { seesAll } from "../services/AccessServices/AccessService";
 import { logger } from "../utils/logger";
 import { MessageData } from "../helpers/SendMessage";
 import Message from "../models/Message";
@@ -45,16 +50,13 @@ type ForwardData = {
 export const index = async (req: Request, res: Response): Promise<Response> => {
   const { ticketId } = req.params;
   const { nextId, markAsRead, minUpdatedAt } = req.query as IndexQuery;
-  const { companyId, profile } = req.user;
+  const { companyId } = req.user;
   const queues: number[] = [];
 
-  if (profile !== "admin") {
-    const user = await User.findByPk(req.user.id, {
-      include: [{ model: Queue, as: "queues" }]
-    });
-    user.queues.forEach(queue => {
-      queues.push(queue.id);
-    });
+  // Alcance total vê tudo; o gerente, também as filas do setor (22/12/2026).
+  if (!seesAll(req.access)) {
+    queues.push(...req.access.myQueueIds);
+    if (req.access.scope === "sector") queues.push(...req.access.queueIds);
   }
 
   const {
@@ -143,6 +145,16 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
   // lançaria ERR_WAPP_NOT_INITIALIZED ("sessão não foi inicializada").
   const connection = await Whatsapp.findByPk(ticket.whatsappId);
   const isOfficial = connection?.channel === "whatsapp_oficial";
+
+  // Número oficial fora da janela de 24h da Meta: nada livre sai. Barra antes
+  // de gravar arquivo ou marcar como lido.
+  if (
+    isOfficial &&
+    !(await getMetaWindow(connection, ticket.contact.number)).open
+  ) {
+    (medias || []).forEach(m => fs.unlink(m.path, () => null));
+    throw new AppError(WINDOW_CLOSED_ERROR, 400);
+  }
 
   if (channel === "whatsapp" && !isOfficial) {
     await SetTicketMessagesAsRead(ticket);
@@ -274,7 +286,7 @@ export const forward = async (
   });
 
   if (
-    user.profile !== "admin" &&
+    req.access.scope === "own" &&
     queueId &&
     !user.queues.find(q => q.id === queueId)
   ) {

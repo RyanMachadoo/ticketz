@@ -189,7 +189,6 @@ const ModalUsers = ({ open, onClose, userId, companyId }) => {
                     margin="dense"
                   >
                     <Can
-                      role={loggedInUser.profile}
                       perform="user-modal:editProfile"
                       yes={() => (
                         <>
@@ -214,7 +213,6 @@ const ModalUsers = ({ open, onClose, userId, companyId }) => {
                   </FormControl>
                 </div>
                 <Can
-                  role={loggedInUser.profile}
                   perform="user-modal:editQueues"
                   yes={() => (
                     <QueueSelectCustom

@@ -29,7 +29,7 @@ const useStyles = makeStyles(theme => ({
   root: {
     "& .MuiTextField-root": {
       margin: theme.spacing(1),
-      width: "350px"
+      width: "min(350px, calc(100vw - 80px))"
     }
   },
   list: {
