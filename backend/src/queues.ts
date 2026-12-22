@@ -31,6 +31,7 @@ import { startFlowQueue } from "./queues/FlowQueue";
 import { startContentQueue } from "./queues/ContentQueue";
 import { startTaskQueue } from "./queues/TaskQueue";
 import { startFollowUpQueue } from "./queues/FollowUpQueue";
+import { startCrmWatchQueue } from "./queues/CrmWatchQueue";
 import { startAppointmentQueue } from "./queues/AppointmentQueue";
 import { clearRepeatableJobsFromQueues } from "./queues/repeatableJobs";
 import OutOfTicketMessage from "./models/OutOfTicketMessages";
@@ -671,6 +672,11 @@ export async function startQueueProcess() {
   // Follow-up autônomo da IA (18/12/2026)
   startFollowUpQueue().then(() => {
     logger.info("Follow-up processing functions started");
+  });
+
+  // CRM no atendimento humano (22/12/2026)
+  startCrmWatchQueue().then(() => {
+    logger.info("CRM watch processing functions started");
   });
 
   // Agendamentos (18/12/2026): lembretes

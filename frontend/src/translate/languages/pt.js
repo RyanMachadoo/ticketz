@@ -385,7 +385,15 @@ const messages = {
           name: "Nome",
           model: "Modelo",
           modelHint:
-            "Ex.: claude-3-5-sonnet-latest. Use um modelo válido da API da Anthropic.",
+            "Haiku é o mais barato e rápido. Sonnet e Opus erram menos em conversa difícil e custam mais.",
+          modelRetired:
+            "Este modelo saiu do ar na Anthropic: o agente não responde. Escolha outro.",
+          temperatureUnused: "Este modelo não usa temperatura.",
+          models: {
+            haiku: "rápido e barato",
+            sonnet: "equilibrado",
+            opus: "mais capaz"
+          },
           apiKey: "Chave da API (Anthropic)",
           apiKeyHint: "Cole a chave sk-ant-... do agente.",
           workspaceId: "Workspace ID da Anthropic (opcional)",
@@ -2625,6 +2633,7 @@ const messages = {
         notUsed: "não está em uso",
         actionsOn: "{{n}} ligada(s)",
         actionsOff: "nenhuma",
+        modelRetired: "saiu do ar",
         noKey: "sem chave da API",
         turnedOn: "ligou",
         turnedOff: "desligou",
@@ -2658,6 +2667,39 @@ const messages = {
           flows: {
             title: "IA nos fluxos",
             desc: "Blocos de IA dos fluxos: classificar, escrever, extrair dados e passar para agente. Desligada: os fluxos seguem pelo caminho sem IA."
+          },
+          humanCrm: {
+            title: "CRM no atendimento humano",
+            desc: "Enquanto uma pessoa atende, a IA lê a conversa e mantém negócio, etapa, tarefas e dados do cliente em dia, sem falar com o cliente. Lê após 15 minutos de pausa e ao finalizar. Desligada: o atendente atualiza na mão."
+          }
+        },
+        watch: {
+          queues: "Filas acompanhadas",
+          noQueue: "Nenhuma",
+          agent: "Agente padrão",
+          noAgent: "Nenhum",
+          agentHint: "Usa o agente da fila ou da conexão; o padrão vale onde não houver. O que ele registra sozinho ou pede para aprovar segue as Ações no sistema do agente.",
+          openRuns: "Últimas leituras",
+          runsTitle: "Últimas leituras da IA",
+          empty: "Nenhuma leitura ainda.",
+          openChat: "Abrir conversa",
+          waitingApproval: "aguardando aprovação",
+          loadMore: "Carregar mais",
+          close: "Fechar",
+          filter: {
+            all: "Todas",
+            done: "Com registro",
+            nothing: "Sem novidade",
+            failed: "Com falha"
+          },
+          runStatus: {
+            done: "Registrou no CRM",
+            nothing: "Nada a registrar",
+            failed: "Falhou"
+          },
+          trigger: {
+            pause: "conversa em pausa",
+            close: "atendimento finalizado"
           }
         },
         diag: {
@@ -2666,6 +2708,7 @@ const messages = {
           agent_missing: "{{where}}: o agente {{agent}} não existe mais.",
           agent_inactive: "{{where}}: o agente {{agent}} está desativado.",
           agent_nokey: "{{where}}: o agente {{agent}} está sem chave da API.",
+          agent_retired: "{{where}}: o agente {{agent}} usa um modelo que saiu do ar. Troque o modelo no cadastro do agente.",
           conn_disconnected: "Conexão {{conn}} desconectada ({{status}}).",
           actions_none: "Nenhum agente ativo tem ações no sistema ligadas.",
           actions_agents: "Agentes com ações ligadas: {{agents}}",
@@ -2685,7 +2728,15 @@ const messages = {
           appointments_no_support: "Agenda: nenhum colaborador de apoio (test-drive, visita e avaliação ficam sem horários).",
           appointments_no_cars: "Agenda: test-drive ligado sem carros cadastrados.",
           appointments_service_api: "Agenda: oficina ligada sem o endereço do API.",
-          appointments_no_reminder_tpl: "Agenda sem template de lembrete: {{types}} (só lembra quem conversou nas últimas 24h)."
+          appointments_no_reminder_tpl: "Agenda sem template de lembrete: {{types}} (só lembra quem conversou nas últimas 24h).",
+          watch_no_queue: "Nenhuma fila marcada: a IA não acompanha nenhum atendimento.",
+          watch_queues: "Acompanhando as filas: {{queues}}",
+          watch_actions_off: "\"Ações no sistema\" está desligada: a IA não consegue registrar nada.",
+          watch_agent_unusable: "O agente padrão {{agent}} está inativo, sem chave da API ou sem ações do CRM ligadas.",
+          watch_no_agent: "Sem agente para as filas: {{queues}}. Escolha um agente padrão com ações no sistema ligadas.",
+          watch_agent_partial: "Filas sem agente próprio: {{queues}}. Só acompanha as conexões que têm agente; escolha um padrão para cobrir todas.",
+          watch_today: "{{n}} conversa(s) lidas hoje, {{done}} com registro no CRM.",
+          watch_failed: "{{n}} leitura(s) com falha hoje. Veja o motivo em Últimas leituras."
         }
       },
       followUp: {

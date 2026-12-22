@@ -124,6 +124,10 @@ export interface SystemToolContext {
   contactId: number | null;
   agentId: number | null;
   agentName?: string;
+  // CRM no atendimento humano (22/12/2026): a IA só observa. Não desfaz o que
+  // a equipe fez (título, etapa anterior, negócio fechado).
+  observer?: boolean;
+  defaultAssigneeId?: number | null; // tarefa sem responsável vai para ele
 }
 
 export interface SystemToolResult {
@@ -684,6 +688,13 @@ async function stageIn(pipelineId: number, companyId: number) {
   });
 }
 
+const GOES_BACK =
+  "O negócio já está numa etapa mais adiantada; não volte de etapa.";
+const goesBack = (stages: CrmStage[], currentId: number, target: CrmStage) => {
+  const current = stages.find(st => st.id === currentId);
+  return !!current && target.position < current.position;
+};
+
 async function doDealSave(
   ctx: SystemToolContext,
   input: any
@@ -693,6 +704,8 @@ async function doDealSave(
   const Deals = require("../CrmServices/DealService");
   let deal: CrmDeal | null = null;
   if (input.negocio_id) deal = await resolveDeal(ctx, input.negocio_id);
+  if (ctx.observer && deal && deal.status !== "open")
+    return fail(`O negócio #${deal.id} já está fechado; não altere.`);
 
   const pipelines = await pipelinesWithStages(ctx.companyId);
   if (!pipelines.length) return fail("Nenhum funil cadastrado.");
@@ -729,6 +742,8 @@ async function doDealSave(
       );
     if (stage.kind === "won" || stage.kind === "lost")
       return fail("Para ganho ou perda use negocio_ganho / negocio_perdido.");
+    if (ctx.observer && deal && goesBack(stages, deal.stageId, stage))
+      return fail(GOES_BACK);
   }
   const notes = input.observacoes
     ? `${by(ctx)}: ${str(input.observacoes, 2000)}`
@@ -736,7 +751,8 @@ async function doDealSave(
 
   if (deal) {
     const patch: any = {};
-    if (input.titulo) patch.title = str(input.titulo, 160);
+    if (input.titulo && !(ctx.observer && deal.title))
+      patch.title = str(input.titulo, 160);
     if (input.valor !== undefined && input.valor !== null && input.valor !== "")
       patch.value = input.valor;
     if (notes) patch.notes = deal.notes ? `${deal.notes}\n${notes}` : notes;
@@ -781,6 +797,8 @@ async function moveToKind(
 ): Promise<SystemToolResult> {
   const deal = await resolveDeal(ctx, dealId);
   if (!deal) return fail("O cliente não tem negócio aberto.");
+  if (ctx.observer && deal.status !== "open")
+    return fail(`O negócio #${deal.id} já está fechado; não altere.`);
   const stages = await stageIn(deal.pipelineId, ctx.companyId);
   let target: CrmStage | null;
   if (kind) {
@@ -797,6 +815,8 @@ async function moveToKind(
       );
     if (target.kind === "won" || target.kind === "lost")
       return fail("Para ganho ou perda use negocio_ganho / negocio_perdido.");
+    if (ctx.observer && goesBack(stages, deal.stageId, target))
+      return fail(GOES_BACK);
   }
   // eslint-disable-next-line global-require
   const Deals = require("../CrmServices/DealService");
@@ -975,6 +995,10 @@ async function doTask(
     const users = await companyUsers(ctx.companyId);
     assignee = findUser(users, input.responsavel);
   }
+  if (!assignee && ctx.defaultAssigneeId)
+    assignee = await User.findOne({
+      where: { id: ctx.defaultAssigneeId, companyId: ctx.companyId }
+    });
   if (!assignee) assignee = await getOwner(contact);
   if (!assignee && ctx.ticketId) {
     const t = await Ticket.findByPk(ctx.ticketId, { attributes: ["userId"] });
@@ -1301,6 +1325,10 @@ export function describeAction(tool: string, input: any): string {
   if (i.texto) extra.push(`"${str(i.texto, 120)}"`);
   if (i.adicionar?.length) extra.push(`+ ${i.adicionar.join(", ")}`);
   if (i.remover?.length) extra.push(`- ${i.remover.join(", ")}`);
+  if (i.valor) extra.push(`valor ${money(i.valor) || i.valor}`);
+  if (i.observacoes) extra.push(`obs.: "${str(i.observacoes, 120)}"`);
+  if (Array.isArray(i.campos) && i.campos.length)
+    extra.push(i.campos.map((c: any) => `${c?.nome}: ${c?.valor}`).join(", "));
   if (i.nome) extra.push(`nome ${i.nome}`);
   if (i.email) extra.push(`e-mail ${i.email}`);
   return `${LABELS[tool] || tool}${extra.length ? ` — ${extra.join(", ")}` : ""}`.slice(

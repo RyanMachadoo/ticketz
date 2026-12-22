@@ -7,6 +7,7 @@ const aiControlRoutes = Router();
 
 aiControlRoutes.get("/ai-control", isAuth, C.show);
 aiControlRoutes.get("/ai-control/state", isAuth, C.state);
+aiControlRoutes.get("/ai-control/watch-runs", isAuth, C.watchRuns);
 aiControlRoutes.put("/ai-control", isAuth, C.update);
 aiControlRoutes.put("/ai-control/agents/:agentId", isAuth, C.setAgent);
 

@@ -386,7 +386,15 @@ const messages = {
           name: "Name",
           model: "Model",
           modelHint:
-            "E.g. claude-3-5-sonnet-latest. Use a valid Anthropic API model.",
+            "Haiku is the cheapest and fastest. Sonnet and Opus make fewer mistakes in hard conversations and cost more.",
+          modelRetired:
+            "Anthropic has retired this model: the agent does not reply. Choose another one.",
+          temperatureUnused: "This model does not use temperature.",
+          models: {
+            haiku: "fast and cheap",
+            sonnet: "balanced",
+            opus: "most capable"
+          },
           apiKey: "API key (Anthropic)",
           apiKeyHint: "Paste the agent's sk-ant-... key.",
           workspaceId: "Anthropic Workspace ID (optional)",
@@ -2623,6 +2631,7 @@ const messages = {
         notUsed: "not in use",
         actionsOn: "{{n}} on",
         actionsOff: "none",
+        modelRetired: "retired",
         noKey: "no API key",
         turnedOn: "turned on",
         turnedOff: "turned off",
@@ -2656,6 +2665,39 @@ const messages = {
           flows: {
             title: "AI in flows",
             desc: "AI blocks in flows: classify, write, extract data and hand over to an agent. Off: flows continue on the path without AI."
+          },
+          humanCrm: {
+            title: "CRM during human service",
+            desc: "While a person is serving the customer, the AI reads the conversation and keeps deal, stage, tasks and customer data up to date, without talking to the customer. It reads after a 15-minute pause and when the ticket is closed. Off: the agent updates by hand."
+          }
+        },
+        watch: {
+          queues: "Followed queues",
+          noQueue: "None",
+          agent: "Default agent",
+          noAgent: "None",
+          agentHint: "Uses the queue's or connection's agent; the default applies where there is none. What it records by itself or asks to approve follows the agent's System actions.",
+          openRuns: "Latest readings",
+          runsTitle: "Latest AI readings",
+          empty: "No readings yet.",
+          openChat: "Open conversation",
+          waitingApproval: "waiting for approval",
+          loadMore: "Load more",
+          close: "Close",
+          filter: {
+            all: "All",
+            done: "With updates",
+            nothing: "Nothing new",
+            failed: "Failed"
+          },
+          runStatus: {
+            done: "Updated the CRM",
+            nothing: "Nothing to record",
+            failed: "Failed"
+          },
+          trigger: {
+            pause: "conversation paused",
+            close: "ticket closed"
           }
         },
         diag: {
@@ -2664,6 +2706,7 @@ const messages = {
           agent_missing: "{{where}}: agent {{agent}} no longer exists.",
           agent_inactive: "{{where}}: agent {{agent}} is inactive.",
           agent_nokey: "{{where}}: agent {{agent}} has no API key.",
+          agent_retired: "{{where}}: agent {{agent}} uses a retired model. Change the model in the agent settings.",
           conn_disconnected: "Connection {{conn}} disconnected ({{status}}).",
           actions_none: "No active agent has system actions turned on.",
           actions_agents: "Agents with actions on: {{agents}}",
@@ -2683,7 +2726,15 @@ const messages = {
           appointments_no_support: "Schedule: no support staff (test drive, visit and appraisal have no times).",
           appointments_no_cars: "Schedule: test drive on without cars registered.",
           appointments_service_api: "Schedule: workshop on without the API address.",
-          appointments_no_reminder_tpl: "Schedule without reminder template: {{types}} (only reminds customers from the last 24h)."
+          appointments_no_reminder_tpl: "Schedule without reminder template: {{types}} (only reminds customers from the last 24h).",
+          watch_no_queue: "No queue selected: the AI is not following any conversation.",
+          watch_queues: "Following queues: {{queues}}",
+          watch_actions_off: "\"System actions\" is off: the AI cannot record anything.",
+          watch_agent_unusable: "The default agent {{agent}} is inactive, has no API key or has no CRM actions enabled.",
+          watch_no_agent: "No agent for queues: {{queues}}. Choose a default agent with system actions enabled.",
+          watch_agent_partial: "Queues without their own agent: {{queues}}. Only connections with an agent are followed; choose a default to cover all.",
+          watch_today: "{{n}} conversation(s) read today, {{done}} with CRM updates.",
+          watch_failed: "{{n}} failed reading(s) today. See the reason in Latest readings."
         }
       },
       followUp: {

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import AppError from "../errors/AppError";
 import User from "../models/User";
 import * as C from "../services/AIControlServices/AiControlService";
+import { listRuns } from "../services/CrmWatchServices/CrmWatchService";
 
 /** Central da IA (18/12/2026). Alterar e ver o diagnóstico: só admin. */
 
@@ -34,6 +35,15 @@ export const update = async (
     req.body || {}
   );
   return res.json(s);
+};
+
+/** Últimas leituras da IA nas conversas atendidas por pessoas (22/12/2026). */
+export const watchRuns = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  admin(req);
+  return res.json(await listRuns(cid(req), req.query as any));
 };
 
 export const setAgent = async (

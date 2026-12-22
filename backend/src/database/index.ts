@@ -76,6 +76,7 @@ import CrmTask from "../models/CrmTask";
 import AgentApproval from "../models/AgentApproval";
 import FollowUpRule from "../models/FollowUpRule";
 import FollowUpAction from "../models/FollowUpAction";
+import CrmWatchRun from "../models/CrmWatchRun";
 import AppointmentType from "../models/AppointmentType";
 import AppointmentResource from "../models/AppointmentResource";
 import Appointment from "../models/Appointment";
@@ -170,6 +171,7 @@ const models = [
   AgentApproval,
   FollowUpRule,
   FollowUpAction,
+  CrmWatchRun,
   AppointmentType,
   AppointmentResource,
   Appointment

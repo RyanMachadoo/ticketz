@@ -38,6 +38,7 @@ import { SocketContext } from "../../context/Socket/SocketContext";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
+import HumanCrmConfig from "./HumanCrmConfig";
 
 /**
  * Central da IA (18/12/2026): liga/desliga toda a IA (chave geral) e cada
@@ -152,6 +153,7 @@ const AIControl = () => {
     };
     socket.on(`company-${user.companyId}-aiControl`, refresh);
     socket.on(`company-${user.companyId}-followUp`, refresh);
+    socket.on(`company-${user.companyId}-crmWatch`, refresh);
     return () => {
       clearTimeout(timer.current);
       socket.disconnect();
@@ -319,14 +321,24 @@ const AIControl = () => {
                       </div>
                     ))}
                   </Box>
-                  <Box textAlign="right" mt={1}>
-                    <Button
-                      size="small"
-                      onClick={() => history.push(FEATURE_LINK[f.key])}
-                    >
-                      {t("configure")}
-                    </Button>
-                  </Box>
+                  {f.key === "humanCrm" ? (
+                    <HumanCrmConfig
+                      watch={state.watch}
+                      queues={data.queues}
+                      agents={data.agents}
+                      busy={busy}
+                      onSave={watch => save({ watch })}
+                    />
+                  ) : (
+                    <Box textAlign="right" mt={1}>
+                      <Button
+                        size="small"
+                        onClick={() => history.push(FEATURE_LINK[f.key])}
+                      >
+                        {t("configure")}
+                      </Button>
+                    </Box>
+                  )}
                 </Paper>
               </Grid>
             );
@@ -357,7 +369,16 @@ const AIControl = () => {
               )}
               {data.agents.map(a => (
                 <TableRow key={a.id}>
-                  <TableCell style={{ fontWeight: 600 }}>🤖 {a.name}</TableCell>
+                  <TableCell>
+                    <b>🤖 {a.name}</b>
+                    <div
+                      className={classes.muted}
+                      style={a.modelRetired ? { color: "#C62828" } : undefined}
+                    >
+                      {a.model}
+                      {a.modelRetired && ` (${t("modelRetired")})`}
+                    </div>
+                  </TableCell>
                   <TableCell>
                     {a.usedIn.length ? (
                       a.usedIn.map(u => (

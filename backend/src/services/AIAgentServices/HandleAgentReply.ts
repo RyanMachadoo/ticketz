@@ -12,8 +12,10 @@ import {
   callMessages,
   describeAnthropicError,
   extractText,
-  extractToolUses
+  extractToolUses,
+  plainHistory
 } from "./AnthropicProvider";
+import { lastCustomerImages, withImages } from "./CustomerImages";
 import {
   AgentToolContext,
   buildAnthropicTools,
@@ -213,14 +215,18 @@ export async function buildConversation(
   resetDays: number,
   freshStart = false
 ): Promise<ConversationBuild> {
-  const messages = await Message.findAll({
-    where: { ticketId, companyId },
-    order: [
-      ["createdAt", "ASC"],
-      ["id", "ASC"]
-    ],
-    limit: HISTORY_LIMIT
-  });
+  // As mensagens MAIS RECENTES, em ordem de conversa. Antes vinham as primeiras
+  // do ticket, e em conversa longa a IA não via o fim (22/12/2026).
+  const messages = (
+    await Message.findAll({
+      where: { ticketId, companyId },
+      order: [
+        ["createdAt", "DESC"],
+        ["id", "DESC"]
+      ],
+      limit: HISTORY_LIMIT
+    })
+  ).reverse();
 
   // Detecta o corte: o intervalo longo MAIS RECENTE entre mensagens consecutivas.
   let startIdx = 0;
@@ -297,7 +303,10 @@ export async function buildConversation(
   slice.forEach(m => {
     let text = (m.body || "").trim();
     if (!text && m.mediaType && m.mediaType !== "chat") {
-      text = `[cliente enviou uma mídia do tipo ${m.mediaType}]`;
+      text =
+        m.mediaType === "image"
+          ? `[${m.fromMe ? "a loja" : "cliente"} enviou uma foto]`
+          : `[cliente enviou uma mídia do tipo ${m.mediaType}]`;
     }
     if (!text) return;
     const role: "user" | "assistant" = m.fromMe ? "assistant" : "user";
@@ -488,6 +497,9 @@ export async function handleAgentReply(
     // devolve texto vazio por causa de rastros de despedida/transferência no
     // histórico — reprocessamos cortando só a última fala do cliente.
     const baseMessages: AnthropicMessage[] = messages.slice();
+    const images = await lastCustomerImages(ticketId, companyId).catch(
+      () => [] as any[]
+    );
 
     // Data/hora atual, para o agente interpretar "ontem", "semana passada" etc.
     // Ferramentas que o agente realmente tem — as regras fixas só citam o que
@@ -536,6 +548,9 @@ export async function handleAgentReply(
         ? "• Regras, condições, prazos, documentos, horários e procedimentos: consulte consultar_base ANTES e responda só com o que vier dela."
         : "",
       "• Memória (anotar_memoria): no máximo uma anotação curta por resposta, só de fato novo e útil, sem dados sensíveis; e ainda assim responda ao cliente no mesmo turno.",
+      images.length
+        ? "• Fotos: você vê as fotos que o cliente acabou de mandar. Use só o que dá para ver nelas; na dúvida, pergunte. Se for documento pessoal, não repita números na conversa nem anote na memória."
+        : "",
       "• Responda em português do Brasil.",
       (await aiEnabled(companyId, "systemActions")) ? systemToolsPrompt(agent) : "",
       flowSession
@@ -604,6 +619,20 @@ export async function handleAgentReply(
     }
 
     const maxSteps = agent.maxToolSteps || 5;
+
+    // Fotos da última fala do cliente vão junto (22/12/2026).
+    if (!transferred && images.length) {
+      const seen = withImages(messages, images);
+      messages.splice(0, messages.length, ...seen);
+    }
+    // A API exige que a conversa termine no cliente. Se um aviso automático
+    // saiu depois da mensagem dele, a IA ainda precisa responder.
+    if (messages[messages.length - 1].role === "assistant")
+      messages.push({
+        role: "user",
+        content:
+          "[AVISO DO SISTEMA, não é o cliente] Responda à última mensagem do cliente, sem repetir o que a loja já disse depois dela."
+      });
 
     // Controle de uso de ferramentas no turno:
     //  - externalCalls: só http/webhook/estoque contam para o guardrail (memória
@@ -791,7 +820,9 @@ export async function handleAgentReply(
       try {
         steps += 1;
         const closingMessages =
-          tryN === 0 ? messages : trimToLastCustomerBlock(baseMessages);
+          tryN === 0
+            ? plainHistory(messages)
+            : withImages(trimToLastCustomerBlock(baseMessages), images);
         const closing = await callMessages({
           apiKey: agent.apiKey,
           model: agent.model,
@@ -812,7 +843,6 @@ export async function handleAgentReply(
         }
       } catch (e) {
         describeAnthropicError(e);
-        break;
       }
     }
 

@@ -62,7 +62,7 @@ class AIAgent extends Model<AIAgent> {
   @Column(DataType.STRING)
   anthropicWorkspaceId: string;
 
-  @Default("claude-3-5-sonnet-latest")
+  @Default("claude-haiku-5-5")
   @Column(DataType.STRING)
   model: string;
 

@@ -8,6 +8,7 @@ import Flow from "../../models/Flow";
 import FlowVersion from "../../models/FlowVersion";
 import FollowUpRule from "../../models/FollowUpRule";
 import FollowUpAction from "../../models/FollowUpAction";
+import CrmWatchRun from "../../models/CrmWatchRun";
 import AgentApproval from "../../models/AgentApproval";
 import AppointmentType from "../../models/AppointmentType";
 import AppointmentResource from "../../models/AppointmentResource";
@@ -15,13 +16,15 @@ import AppError from "../../errors/AppError";
 import { getIO } from "../../libs/socket";
 import { logger } from "../../utils/logger";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
+import { isRetiredModel } from "../AIAgentServices/ClaudeModels";
 
 /**
  * Central da IA (18/12/2026, validado com o Ryan): um lugar só para ligar e
  * desligar a IA e ver o que está funcionando.
  *
  *  - chave geral (empresa toda): desligada, nenhuma IA age;
- *  - chaves por função: atendimento, ações no sistema, follow-up, IA nos fluxos;
+ *  - chaves por função: atendimento, ações no sistema, follow-up, IA nos fluxos
+ *    e CRM no atendimento humano (22/12/2026: só nas filas marcadas);
  *  - desligar o atendimento: a IA para de responder e as conversas ficam
  *    aguardando um atendente (nada é movido);
  *  - religar a geral devolve cada função ao estado em que estava.
@@ -32,7 +35,8 @@ export const AI_FEATURES = [
   "attendance",
   "systemActions",
   "followUp",
-  "flows"
+  "flows",
+  "humanCrm"
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
@@ -44,12 +48,19 @@ export interface AiControlChange {
   enabled: boolean;
 }
 
+/** Filas em que a IA lê o atendimento humano, desde quando, e agente padrão. */
+export interface AiWatchConfig {
+  queues: { id: number; since: string }[];
+  agentId: number | null;
+}
+
 export interface AiControlState {
   master: boolean;
   features: Record<AiFeature, boolean>;
   updatedAt: string | null;
   updatedBy: { id: number; name: string } | null;
   history: AiControlChange[];
+  watch: AiWatchConfig;
 }
 
 const KEY = "aiControl";
@@ -63,11 +74,13 @@ const defaults = (): AiControlState => ({
     attendance: true,
     systemActions: true,
     followUp: true,
-    flows: true
+    flows: true,
+    humanCrm: true
   },
   updatedAt: null,
   updatedBy: null,
-  history: []
+  history: [],
+  watch: { queues: [], agentId: null }
 });
 
 const parse = (raw: any): AiControlState => {
@@ -88,7 +101,13 @@ const parse = (raw: any): AiControlState => {
     features,
     updatedAt: v?.updatedAt || null,
     updatedBy: v?.updatedBy || null,
-    history: Array.isArray(v?.history) ? v.history.slice(0, HISTORY_MAX) : []
+    history: Array.isArray(v?.history) ? v.history.slice(0, HISTORY_MAX) : [],
+    watch: {
+      queues: (Array.isArray(v?.watch?.queues) ? v.watch.queues : []).filter(
+        (q: any) => Number(q?.id) > 0 && q?.since
+      ),
+      agentId: Number(v?.watch?.agentId) || null
+    }
   };
 };
 
@@ -120,10 +139,46 @@ export async function aiEnabled(
   }
 }
 
+const WATCH_SWITCHES = ["master", "systemActions", "humanCrm"];
+
+/** Filas/agente do acompanhamento: valida e guarda desde quando cada fila vale. */
+async function nextWatch(
+  companyId: number,
+  current: AiControlState,
+  patch: { queueIds?: any; agentId?: any } | undefined,
+  at: string
+): Promise<AiWatchConfig> {
+  const watch: AiWatchConfig = {
+    queues: [...current.watch.queues],
+    agentId: current.watch.agentId
+  };
+  if (Array.isArray(patch?.queueIds)) {
+    const rows = await Queue.findAll({
+      where: { companyId, id: patch.queueIds.map(Number).filter(Boolean) },
+      attributes: ["id"],
+      order: [["id", "ASC"]]
+    });
+    watch.queues = rows.map(
+      q => current.watch.queues.find(w => w.id === q.id) || { id: q.id, since: at }
+    );
+  }
+  if (patch?.agentId !== undefined) {
+    const id = Number(patch.agentId) || null;
+    if (id && !(await AIAgent.count({ where: { id, companyId } })))
+      throw new AppError("ERR_AI_AGENT_NOT_FOUND", 404);
+    watch.agentId = id;
+  }
+  return watch;
+}
+
 export async function setAiControl(
   companyId: number,
   user: { id: number; name: string } | null,
-  patch: { master?: any; features?: Record<string, any> }
+  patch: {
+    master?: any;
+    features?: Record<string, any>;
+    watch?: { queueIds?: any; agentId?: any };
+  }
 ): Promise<AiControlState> {
   const current = await getAiControl(companyId, true);
   const next: AiControlState = {
@@ -144,7 +199,13 @@ export async function setAiControl(
       changes.push({ at, ...by, target: f, enabled: v });
     }
   });
-  if (!changes.length) return current;
+  const watch = await nextWatch(companyId, current, patch?.watch, at);
+  // Ao religar, a IA acompanha dali em diante: não lê o que passou desligada.
+  if (changes.some(c => c.enabled && WATCH_SWITCHES.includes(c.target)))
+    watch.queues = watch.queues.map(q => ({ ...q, since: at }));
+  const watchChanged = JSON.stringify(watch) !== JSON.stringify(current.watch);
+  next.watch = watch;
+  if (!changes.length && !watchChanged) return current;
   next.updatedAt = at;
   next.updatedBy = user ? { id: user.id, name: user.name } : null;
   next.history = [...changes, ...current.history].slice(
@@ -258,7 +319,14 @@ export async function aiDiagnostics(companyId: number) {
     await Promise.all([
       AIAgent.findAll({
         where: { companyId },
-        attributes: ["id", "name", "isActive", "apiKey", "systemTools"],
+        attributes: [
+          "id",
+          "name",
+          "isActive",
+          "apiKey",
+          "systemTools",
+          "model"
+        ],
         order: [["name", "ASC"]]
       }),
       Whatsapp.findAll({
@@ -290,11 +358,12 @@ export async function aiDiagnostics(companyId: number) {
   const agentById = new Map(agents.map(a => [a.id, a]));
   const agentProblem = (
     id: number | null | undefined
-  ): "missing" | "inactive" | "nokey" | null => {
+  ): "missing" | "inactive" | "nokey" | "retired" | null => {
     const a = id ? agentById.get(id) : null;
     if (!a) return "missing";
     if (!a.isActive) return "inactive";
     if (!a.apiKey) return "nokey";
+    if (isRetiredModel(a.model)) return "retired";
     return null;
   };
   const eff = (f: AiFeature) => state.master && state.features[f];
@@ -441,7 +510,7 @@ export async function aiDiagnostics(companyId: number) {
   else if (agentProblem(taskRule.agentId))
     fu.push({
       level: "error",
-      code: "agent_inactive",
+      code: `agent_${agentProblem(taskRule.agentId)}`,
       params: {
         where: taskRule.name,
         agent: agentById.get(taskRule.agentId)?.name || "-"
@@ -507,6 +576,62 @@ export async function aiDiagnostics(companyId: number) {
       params: { n: aiFlows.length, flows: names(aiFlows.map(f => f.name)) }
     });
 
+  // ---------------- CRM no atendimento humano (22/12/2026)
+  const hc: DiagItem[] = [];
+  // eslint-disable-next-line global-require
+  const { canWatch } = require("../CrmWatchServices/CrmWatchService");
+  const watched = queues.filter(q => state.watch.queues.some(w => w.id === q.id));
+  const usable = (id: number | null | undefined) =>
+    canWatch(id ? agentById.get(id) : null);
+  if (!watched.length) hc.push({ level: "warn", code: "watch_no_queue" });
+  else {
+    if (!eff("systemActions"))
+      hc.push({ level: "error", code: "watch_actions_off" });
+    if (!usable(state.watch.agentId)) {
+      if (state.watch.agentId)
+        hc.push({
+          level: "error",
+          code: "watch_agent_unusable",
+          params: {
+            agent:
+              agentById.get(state.watch.agentId)?.name ||
+              `#${state.watch.agentId}`
+          },
+          link: "/ai-agents"
+        });
+      // sem agente na fila: depende da conexão ou do padrão
+      const uncovered = watched.filter(q => !usable(q.aiAgentId));
+      const connsOk = conns.filter(c => usable(c.defaultAiAgentId));
+      if (uncovered.length && connsOk.length < conns.length)
+        hc.push({
+          level: connsOk.length ? "warn" : "error",
+          code: connsOk.length ? "watch_agent_partial" : "watch_no_agent",
+          params: { queues: names(uncovered.map(q => q.name)) }
+        });
+    }
+    hc.push({
+      level: "ok",
+      code: "watch_queues",
+      params: { queues: names(watched.map(q => q.name)) }
+    });
+    const reads = await CrmWatchRun.findAll({
+      where: { companyId, createdAt: { [Op.gte]: startOfTodayBrt() } },
+      attributes: ["status"]
+    });
+    if (reads.length)
+      hc.push({
+        level: "info",
+        code: "watch_today",
+        params: {
+          n: reads.length,
+          done: reads.filter(r => r.status === "done").length
+        }
+      });
+    const failed = reads.filter(r => r.status === "failed").length;
+    if (failed)
+      hc.push({ level: "warn", code: "watch_failed", params: { n: failed } });
+  }
+
   const build = (key: AiFeature, items: DiagItem[]): FeatureDiag => ({
     key,
     enabled: state.features[key],
@@ -521,19 +646,26 @@ export async function aiDiagnostics(companyId: number) {
       build("attendance", att),
       build("systemActions", act),
       build("followUp", fu),
-      build("flows", fl)
+      build("flows", fl),
+      build("humanCrm", hc)
     ],
+    queues: queues.map(q => ({ id: q.id, name: q.name })),
     agents: agents.map(a => ({
       id: a.id,
       name: a.name,
       isActive: a.isActive,
       hasKey: !!a.apiKey,
+      model: a.model,
+      modelRetired: isRetiredModel(a.model),
       actions: Object.values(a.systemTools || {}).filter(m => m && m !== "off")
         .length,
       usedIn: [
         ...conns.filter(c => c.defaultAiAgentId === a.id).map(c => c.name),
         ...queues.filter(q => q.aiAgentId === a.id).map(q => q.name),
-        ...rules.filter(r => r.agentId === a.id && r.isActive).map(r => r.name)
+        ...rules.filter(r => r.agentId === a.id && r.isActive).map(r => r.name),
+        ...(state.watch.agentId === a.id && watched.length
+          ? ["CRM no atendimento"]
+          : [])
       ]
     }))
   };

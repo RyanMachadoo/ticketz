@@ -13,11 +13,20 @@ interface PriceEntry {
   output: number; // US$ / 1M tokens de saída
 }
 
-// Preços de referência (US$ por 1M tokens).
+// Preços de referência (US$ por 1M tokens), do mais específico ao mais geral.
+// Conferidos em 22/12/2026 na página de preços da Anthropic. O Haiku 5.5 cobra
+// mais em pedidos acima de 100 mil tokens, bem além do que um atendimento usa.
 const PRICING: Array<{ match: RegExp; price: PriceEntry }> = [
-  { match: /opus/i, price: { input: 15, output: 75 } },
+  { match: /haiku-5/i, price: { input: 0.1, output: 0.5 } },
+  { match: /haiku-4/i, price: { input: 1, output: 5 } },
   { match: /haiku/i, price: { input: 0.8, output: 4 } },
-  { match: /sonnet/i, price: { input: 3, output: 15 } }
+  { match: /sonnet-5/i, price: { input: 2, output: 10 } },
+  { match: /sonnet/i, price: { input: 3, output: 15 } },
+  { match: /opus-5-[5-9]/i, price: { input: 4, output: 20 } },
+  { match: /opus-(5|4-[5-8])/i, price: { input: 5, output: 25 } },
+  { match: /opus/i, price: { input: 15, output: 75 } },
+  { match: /fable-5-2/i, price: { input: 8, output: 40 } },
+  { match: /fable|mythos/i, price: { input: 10, output: 50 } }
 ];
 
 // Fallback caso o modelo não case com nenhum padrão conhecido.

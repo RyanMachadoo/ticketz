@@ -384,7 +384,15 @@ const messages = {
           name: "Nombre",
           model: "Modelo",
           modelHint:
-            "Ej.: claude-3-5-sonnet-latest. Use un modelo válido de la API de Anthropic.",
+            "Haiku es el más barato y rápido. Sonnet y Opus fallan menos en conversaciones difíciles y cuestan más.",
+          modelRetired:
+            "Anthropic retiró este modelo: el agente no responde. Elige otro.",
+          temperatureUnused: "Este modelo no usa temperatura.",
+          models: {
+            haiku: "rápido y barato",
+            sonnet: "equilibrado",
+            opus: "más capaz"
+          },
           apiKey: "Clave de API (Anthropic)",
           apiKeyHint: "Pegue la clave sk-ant-... del agente.",
           workspaceId: "Workspace ID de Anthropic (opcional)",
@@ -2628,6 +2636,7 @@ const messages = {
         notUsed: "no está en uso",
         actionsOn: "{{n}} encendida(s)",
         actionsOff: "ninguna",
+        modelRetired: "retirado",
         noKey: "sin clave de API",
         turnedOn: "encendió",
         turnedOff: "apagó",
@@ -2661,6 +2670,39 @@ const messages = {
           flows: {
             title: "IA en los flujos",
             desc: "Bloques de IA de los flujos: clasificar, escribir, extraer datos y pasar a un agente. Apagada: los flujos siguen por el camino sin IA."
+          },
+          humanCrm: {
+            title: "CRM en la atención humana",
+            desc: "Mientras una persona atiende, la IA lee la conversación y mantiene al día el negocio, la etapa, las tareas y los datos del cliente, sin hablar con el cliente. Lee tras 15 minutos de pausa y al finalizar. Apagada: el agente actualiza a mano."
+          }
+        },
+        watch: {
+          queues: "Colas acompañadas",
+          noQueue: "Ninguna",
+          agent: "Agente predeterminado",
+          noAgent: "Ninguno",
+          agentHint: "Usa el agente de la cola o de la conexión; el predeterminado vale donde no haya. Lo que registra solo o pide aprobar sigue las Acciones en el sistema del agente.",
+          openRuns: "Últimas lecturas",
+          runsTitle: "Últimas lecturas de la IA",
+          empty: "Aún no hay lecturas.",
+          openChat: "Abrir conversación",
+          waitingApproval: "esperando aprobación",
+          loadMore: "Cargar más",
+          close: "Cerrar",
+          filter: {
+            all: "Todas",
+            done: "Con registro",
+            nothing: "Sin novedad",
+            failed: "Con error"
+          },
+          runStatus: {
+            done: "Registró en el CRM",
+            nothing: "Nada que registrar",
+            failed: "Falló"
+          },
+          trigger: {
+            pause: "conversación en pausa",
+            close: "atención finalizada"
           }
         },
         diag: {
@@ -2669,6 +2711,7 @@ const messages = {
           agent_missing: "{{where}}: el agente {{agent}} ya no existe.",
           agent_inactive: "{{where}}: el agente {{agent}} está desactivado.",
           agent_nokey: "{{where}}: el agente {{agent}} no tiene clave de API.",
+          agent_retired: "{{where}}: el agente {{agent}} usa un modelo retirado. Cambia el modelo en el registro del agente.",
           conn_disconnected: "Conexión {{conn}} desconectada ({{status}}).",
           actions_none: "Ningún agente activo tiene acciones en el sistema encendidas.",
           actions_agents: "Agentes con acciones encendidas: {{agents}}",
@@ -2688,7 +2731,15 @@ const messages = {
           appointments_no_support: "Agenda: ningún colaborador de apoyo (prueba, visita y evaluación sin horarios).",
           appointments_no_cars: "Agenda: prueba de manejo encendida sin autos registrados.",
           appointments_service_api: "Agenda: taller encendido sin la dirección de la API.",
-          appointments_no_reminder_tpl: "Agenda sin plantilla de recordatorio: {{types}} (solo recuerda a quien conversó en las últimas 24h)."
+          appointments_no_reminder_tpl: "Agenda sin plantilla de recordatorio: {{types}} (solo recuerda a quien conversó en las últimas 24h).",
+          watch_no_queue: "Ninguna cola marcada: la IA no acompaña ninguna atención.",
+          watch_queues: "Acompañando las colas: {{queues}}",
+          watch_actions_off: "\"Acciones en el sistema\" está apagada: la IA no puede registrar nada.",
+          watch_agent_unusable: "El agente predeterminado {{agent}} está inactivo, sin clave de API o sin acciones del CRM activadas.",
+          watch_no_agent: "Sin agente para las colas: {{queues}}. Elige un agente predeterminado con acciones en el sistema activadas.",
+          watch_agent_partial: "Colas sin agente propio: {{queues}}. Solo acompaña las conexiones con agente; elige uno predeterminado para cubrir todas.",
+          watch_today: "{{n}} conversación(es) leídas hoy, {{done}} con registro en el CRM.",
+          watch_failed: "{{n}} lectura(s) con error hoy. Mira el motivo en Últimas lecturas."
         }
       },
       followUp: {

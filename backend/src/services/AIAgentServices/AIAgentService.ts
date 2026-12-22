@@ -2,6 +2,7 @@ import AppError from "../../errors/AppError";
 import AIAgent from "../../models/AIAgent";
 import Queue from "../../models/Queue";
 import { sanitizeSystemTools } from "./AgentSystemTools";
+import { DEFAULT_CLAUDE_MODEL } from "./ClaudeModels";
 
 /**
  * CRUD dos agentes de IA + vínculo com filas (Queue.aiAgentId).
@@ -188,7 +189,7 @@ export async function createAgent(
     name: data.name.trim(),
     apiKey: data.apiKey || null,
     anthropicWorkspaceId: data.anthropicWorkspaceId || null,
-    model: data.model || "claude-3-5-sonnet-latest",
+    model: data.model || DEFAULT_CLAUDE_MODEL,
     maxTokens: data.maxTokens ? Number(data.maxTokens) : 1024,
     temperature: clampTemp(data.temperature, 0.7),
     systemPrompt: data.systemPrompt || "",

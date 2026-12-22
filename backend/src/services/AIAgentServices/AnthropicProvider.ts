@@ -1,5 +1,10 @@
 import axios from "axios";
 import { logger } from "../../utils/logger";
+import {
+  acceptsForcedTool,
+  isLegacyModel,
+  outputLimit
+} from "./ClaudeModels";
 
 /**
  * Cliente da API da Anthropic (Claude) — Messages API.
@@ -70,13 +75,19 @@ export async function callMessages(
 
   const body: any = {
     model,
-    max_tokens: maxTokens || 1024,
-    temperature: temperature === undefined ? 0.7 : Number(temperature),
+    max_tokens: outputLimit(model, maxTokens),
     messages
   };
+  // Modelos novos recusam temperature (22/12/2026).
+  if (isLegacyModel(model))
+    body.temperature = temperature === undefined ? 0.7 : Number(temperature);
   if (system) body.system = system;
   if (tools && tools.length) body.tools = tools;
-  if (toolChoice && tools && tools.length) body.tool_choice = toolChoice;
+  if (toolChoice && tools && tools.length) {
+    if (acceptsForcedTool(model)) body.tool_choice = toolChoice;
+    else if (toolChoice.name)
+      body.system = `${system || ""}\n\nResponda SEMPRE chamando a ferramenta ${toolChoice.name}, sem escrever texto.`.trim();
+  }
 
   const headers: Record<string, string> = {
     "x-api-key": apiKey,
@@ -98,6 +109,42 @@ export async function callMessages(
     content: data?.content || [],
     raw: data
   };
+}
+
+/**
+ * Histórico sem blocos de ferramenta nem de pensamento, para uma chamada final
+ * sem ferramentas: a API recusa esses blocos quando as ferramentas ou as
+ * instruções mudam. O que foi consultado vira texto; as fotos continuam.
+ */
+export function plainHistory(messages: AnthropicMessage[]): AnthropicMessage[] {
+  const out: AnthropicMessage[] = [];
+  messages.forEach(m => {
+    if (typeof m.content === "string") {
+      out.push(m);
+      return;
+    }
+    const blocks: any[] = Array.isArray(m.content) ? m.content : [];
+    const content = blocks
+      .map(b => {
+        if (b?.type === "text" && b.text) return { type: "text", text: b.text };
+        if (b?.type === "image") return b;
+        if (b?.type === "tool_use")
+          return { type: "text", text: `[consultei ${b.name}]` };
+        if (b?.type === "tool_result")
+          return {
+            type: "text",
+            text: `[resultado da consulta, não é fala do cliente] ${
+              typeof b.content === "string"
+                ? b.content
+                : JSON.stringify(b.content)
+            }`
+          };
+        return null;
+      })
+      .filter(Boolean);
+    if (content.length) out.push({ role: m.role, content });
+  });
+  return out;
 }
 
 /** Extrai o texto final (concatena todos os blocos de texto da resposta). */

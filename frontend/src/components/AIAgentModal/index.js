@@ -27,6 +27,12 @@ import { AddCircleOutline, DeleteOutline } from "@material-ui/icons";
 
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
+import {
+  CLAUDE_MODELS,
+  DEFAULT_CLAUDE_MODEL,
+  isRetiredModel,
+  usesTemperature
+} from "../../helpers/claudeModels";
 import toastError from "../../errors/toastError";
 import SystemToolsSection from "./SystemToolsSection";
 
@@ -95,7 +101,7 @@ const defaultForm = {
   name: "",
   apiKey: "",
   anthropicWorkspaceId: "",
-  model: "claude-3-5-sonnet-latest",
+  model: DEFAULT_CLAUDE_MODEL,
   maxTokens: 1024,
   temperature: 0.7,
   maxToolSteps: 5,
@@ -202,7 +208,7 @@ const AIAgentModal = ({ open, onClose, agentId }) => {
             name: data.name || "",
             apiKey: "",
             anthropicWorkspaceId: data.anthropicWorkspaceId || "",
-            model: data.model || "claude-3-5-sonnet-latest",
+            model: data.model || DEFAULT_CLAUDE_MODEL,
             maxTokens: data.maxTokens || 1024,
             temperature:
               data.temperature !== undefined ? Number(data.temperature) : 0.7,
@@ -680,13 +686,30 @@ const AIAgentModal = ({ open, onClose, agentId }) => {
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField
+              select
               label={i18n.t("aiAgents.modal.model")}
-              helperText={i18n.t("aiAgents.modal.modelHint")}
+              helperText={
+                isRetiredModel(form.model)
+                  ? i18n.t("aiAgents.modal.modelRetired")
+                  : i18n.t("aiAgents.modal.modelHint")
+              }
+              error={isRetiredModel(form.model)}
               value={form.model}
               onChange={e => setField("model", e.target.value)}
               fullWidth
               margin="dense"
-            />
+              data-testid="agent-model"
+            >
+              {CLAUDE_MODELS.map(m => (
+                <MenuItem key={m.id} value={m.id}>
+                  {m.name} · {i18n.t(`aiAgents.modal.models.${m.hint}`)}
+                </MenuItem>
+              ))}
+              {/* modelo atual fora da lista (versão anterior) */}
+              {form.model && !CLAUDE_MODELS.some(m => m.id === form.model) && (
+                <MenuItem value={form.model}>{form.model}</MenuItem>
+              )}
+            </TextField>
           </Grid>
           <Grid item xs={12}>
             <TextField
@@ -732,6 +755,12 @@ const AIAgentModal = ({ open, onClose, agentId }) => {
               inputProps={{ step: 0.1, min: 0, max: 1 }}
               value={form.temperature}
               onChange={e => setField("temperature", e.target.value)}
+              disabled={!usesTemperature(form.model)}
+              helperText={
+                usesTemperature(form.model)
+                  ? ""
+                  : i18n.t("aiAgents.modal.temperatureUnused")
+              }
               fullWidth
               margin="dense"
             />
